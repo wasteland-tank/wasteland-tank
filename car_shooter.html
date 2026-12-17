@@ -598,7 +598,7 @@
     {id:'purple',name:'幽靈紫',color:'#aa00ff',glow:'#cc33ff',price:10000,unlocked:false},
     {id:'mymelody',name:'美樂蒂',color:'#ffb3d9',glow:'#ff7ec4',price:2000,unlocked:false,special:'mymelody'},
     {id:'cinnamoroll',name:'玉桂狗',color:'#eaf7ff',glow:'#8fd6ff',price:2000,unlocked:false,special:'cinnamoroll'},
-    {id:'kuromi',name:'庫洛米',color:'#6b3a8a',glow:'#c870ff',price:2000,unlocked:false,special:'kuromi'},
+    {id:'kuromi',name:'庫洛米',color:'#1a1a2e',glow:'#ff3399',price:2000,unlocked:false,special:'kuromi'},
     {id:'pochacco',name:'布丁狗',color:'#fefefe',glow:'#6ec6ff',price:2000,unlocked:false,special:'pochacco'},
   ];
 
@@ -775,13 +775,20 @@
         g.restore();
       }
     } else if(kru){
+      // Kuromi: black jester hat with pink skull, pointy ears
       for(const sd of [-1,1]){
-        g.save();g.translate(sd*9,-10);g.rotate(sd*0.3);
-        g.fillStyle='#3a1a5c';g.beginPath();g.roundRect(-5.5,-16,11,16,5.5);g.fill();
-        g.strokeStyle=line;g.lineWidth=1.5;g.stroke();
-        g.fillStyle='#c870ff';g.beginPath();g.roundRect(-3,-13,6,10,3);g.fill();
+        g.save();g.translate(sd*10,-14);g.rotate(sd*0.25);
+        g.fillStyle='#1a1a2e';g.beginPath();g.moveTo(0,-22);g.lineTo(-7,2);g.lineTo(7,2);g.closePath();g.fill();
+        g.strokeStyle='#333';g.lineWidth=1.5;g.stroke();
         g.restore();
       }
+      // Skull on forehead
+      g.save();g.translate(0,-28);
+      g.fillStyle='#ff3399';
+      g.beginPath();g.arc(0,-1,5,0,Math.PI*2);g.fill(); // skull head
+      g.fillStyle='#1a1a2e';g.beginPath();g.arc(-2,-1,1.2,0,Math.PI*2);g.fill();g.arc(2,-1,1.2,0,Math.PI*2);g.fill(); // eyes
+      g.beginPath();g.moveTo(-2,1);g.lineTo(2,1);g.lineTo(0,3);g.closePath();g.fill(); // nose
+      g.restore();
     } else {
       for(const sd of [-1,1]){
         g.save();g.translate(sd*8,-4);g.rotate(sd*0.85);
@@ -795,47 +802,68 @@
     g.strokeStyle=line;g.lineWidth=1.4;g.stroke();
     if(mel){g.strokeStyle='#ff9fd0';g.lineWidth=2.2;g.beginPath();g.arc(0,-1,11,-Math.PI*0.88,-Math.PI*0.12);g.stroke();}
     if(kru){
-      g.fillStyle='#ffffff';g.beginPath();g.moveTo(-7,-2);g.lineTo(-3,2);g.lineTo(1,-3);g.closePath();g.fill();
-      g.beginPath();g.moveTo(7,-2);g.lineTo(3,2);g.lineTo(-1,-3);g.closePath();g.fill();
-      g.strokeStyle='#c870ff';g.lineWidth=1.5;g.beginPath();g.arc(0,-1,9,0.2*Math.PI,0.8*Math.PI);g.stroke();
+      // Kuromi face: white face, black eyes, pink skull on hat already drawn
+      g.fillStyle='#ffffff';g.beginPath();g.arc(0,0,12.5,0,Math.PI*2);g.fill();
+      // Pointy ears on sides of face
+      for(const sd of [-1,1]){
+        g.save();g.translate(sd*12,0);g.rotate(sd*0.3);
+        g.fillStyle='#1a1a2e';g.beginPath();g.moveTo(0,-8);g.lineTo(-5,8);g.lineTo(5,8);g.closePath();g.fill();
+        g.strokeStyle='#333';g.lineWidth=1;g.stroke();
+        g.restore();
+      }
+      g.fillStyle='#1a1a2e';g.beginPath();g.arc(-4.5,1,2.2,0,Math.PI*2);g.fill();g.arc(4.5,1,2.2,0,Math.PI*2);g.fill(); // black eyes
+      g.fillStyle='#ff3399';g.beginPath();g.arc(-4.2,0.5,0.8,0,Math.PI*2);g.fill();g.arc(4.8,0.5,0.8,0,Math.PI*2);g.fill(); // pink highlights
+      g.strokeStyle='#ff3399';g.lineWidth=1.8;g.beginPath();g.arc(0,5,4,0.1*Math.PI,0.9*Math.PI);g.stroke(); // mischievous smile
     }
-    g.fillStyle=mel?'#3a2230':cin?'#3f6f8c':kru?'#4a1a5c':'#2a4a6a';
+    g.fillStyle=mel?'#3a2230':cin?'#3f6f8c':kru?'#1a1a2e':'#2a4a6a';
     g.beginPath();g.arc(-4.6,1.5,1.9,0,Math.PI*2);g.fill();
     g.beginPath();g.arc(4.6,1.5,1.9,0,Math.PI*2);g.fill();
-    g.fillStyle=mel?'rgba(255,140,190,0.6)':cin?'rgba(150,210,255,0.75)':kru?'rgba(200,112,255,0.6)':'rgba(120,200,255,0.6)';
+    g.fillStyle=mel?'rgba(255,140,190,0.6)':cin?'rgba(150,210,255,0.75)':kru?'rgba(255,51,153,0.6)':'rgba(120,200,255,0.6)';
     g.beginPath();g.arc(-8,5,2.4,0,Math.PI*2);g.fill();
     g.beginPath();g.arc(8,5,2.4,0,Math.PI*2);g.fill();
-    g.strokeStyle=mel?'#c85a92':cin?'#7fb2cc':kru?'#a85ad0':'#6ec6ff';g.lineWidth=1.1;
+    g.strokeStyle=mel?'#c85a92':cin?'#7fb2cc':kru?'#ff3399':'#6ec6ff';g.lineWidth=1.1;
     g.beginPath();g.arc(0,4.5,2.3,0.15*Math.PI,0.85*Math.PI);g.stroke();
     if(cin){g.strokeStyle='#8fd6ff';g.lineWidth=1.6;g.beginPath();g.arc(0,-8,2.6,0,Math.PI*1.6);g.stroke();}
-    if(kru){g.fillStyle='#c870ff';g.beginPath();g.arc(0,-6,2.2,0,Math.PI*2);g.fill();}
+    if(kru){g.fillStyle='#ff3399';g.beginPath();g.arc(0,-6,2.2,0,Math.PI*2);g.fill();}
     g.restore();
   }
 
   function drawSanrioTank(p,kind){
     const mel=kind==='mymelody', cin=kind==='cinnamoroll', kru=kind==='kuromi', poc=kind==='pochacco';
-    const bodyC=mel?'#ffc2e2':cin?'#f2fbff':kru?'#7a3d9c':'#ffffff', lineC=mel?'#c85a92':cin?'#8fb8d0':kru?'#a85ad0':'#5ab0e6';
+    const bodyC=mel?'#ffc2e2':cin?'#f2fbff':kru?'#1a1a2e':'#ffffff', lineC=mel?'#c85a92':cin?'#8fb8d0':kru?'#ff3399':'#5ab0e6';
     ctx.save();ctx.translate(p.x,p.y);
     ctx.fillStyle='rgba(0,0,0,0.25)';ctx.beginPath();ctx.ellipse(0,8,26,9,0,0,Math.PI*2);ctx.fill();
     ctx.rotate(p.bodyA);
     const sp=Math.hypot(p.vx||0,p.vy||0),rc=state.t*sp*0.5%14;
     for(let sd=-1;sd<=1;sd+=2){
       const x=sd*24;
-      ctx.fillStyle=kru?'#3a1a5c':poc?'#2a2a2a':'#2b2233';ctx.beginPath();ctx.roundRect(x-8,-26,16,52,6);ctx.fill();
-      ctx.fillStyle=kru?'#5a2a7c':poc?'#4a4a4a':'#4a3b52';for(let i=-20;i<=20;i+=13){ctx.beginPath();ctx.arc(x,i+rc,5,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle=kru?'#0d0d1a':poc?'#2a2a2a':'#2b2233';ctx.beginPath();ctx.roundRect(x-8,-26,16,52,6);ctx.fill();
+      ctx.fillStyle=kru?'#1a1a3a':poc?'#4a4a4a':'#4a3b52';for(let i=-20;i<=20;i+=13){ctx.beginPath();ctx.arc(x,i+rc,5,0,Math.PI*2);ctx.fill();}
       ctx.strokeStyle=state.carGlow;ctx.globalAlpha=0.5;ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(x-8,-26);ctx.lineTo(x-8,26);ctx.stroke();ctx.globalAlpha=1;
     }
     const bg=ctx.createLinearGradient(-20,-18,20,18);
-    bg.addColorStop(0,bodyC);bg.addColorStop(0.5,'#ffffff');bg.addColorStop(1,bodyC);
+    bg.addColorStop(0,bodyC);bg.addColorStop(0.5,kru?'#2a1a3a':'#ffffff');bg.addColorStop(1,bodyC);
     ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(-21,-20,42,40,13);ctx.fill();
     ctx.strokeStyle=lineC;ctx.lineWidth=1.8;ctx.stroke();
+    // Kuromi skull on tank side
+    if(kru){
+      ctx.fillStyle='#ff3399';ctx.beginPath();ctx.arc(-16,0,7,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-17.5,-1,1.5,0,Math.PI*2);ctx.fill();ctx.arc(-14.5,-1,1.5,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(-18,2);ctx.lineTo(-14,2);ctx.lineTo(-16,4);ctx.closePath();ctx.fill();
+    }
     ctx.save();ctx.rotate(p.aimA-p.bodyA);
-    ctx.fillStyle=kru?'#5a1a7c':'#3a2c40';ctx.beginPath();ctx.roundRect(2,-4,28,8,4);ctx.fill();
+    ctx.fillStyle=kru?'#0d0d1a':'#3a2c40';ctx.beginPath();ctx.roundRect(2,-4,28,8,4);ctx.fill();
     ctx.fillStyle=state.carGlow;ctx.beginPath();ctx.roundRect(26,-5,5,10,2.5);ctx.fill();
     ctx.restore();
     drawCharHead(ctx,kind,1);
-    if(kru){ctx.save();ctx.translate(0,-22);ctx.strokeStyle='#c870ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-2,5,0,Math.PI*2);ctx.stroke();ctx.restore();}
+    if(kru){
+      ctx.save();ctx.translate(0,-28);
+      ctx.fillStyle='#ff3399';ctx.beginPath();ctx.arc(0,0,9,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#1a1a2e';ctx.beginPath();ctx.arc(-3,-1,1.8,0,Math.PI*2);ctx.fill();ctx.arc(3,-1,1.8,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.moveTo(-4,3);ctx.lineTo(4,3);ctx.lineTo(0,5);ctx.closePath();ctx.fill();
+      ctx.restore();
+    }
     if(poc){ctx.save();ctx.translate(0,-20);ctx.fillStyle='#5ab0e6';ctx.beginPath();ctx.arc(0,0,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill();ctx.restore();}
     ctx.restore();
   }
