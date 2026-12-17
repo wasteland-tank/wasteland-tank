@@ -1,0 +1,9 @@
+# Game files only — ignore everything else in this folder
+*
+!car_shooter.html
+!index.html
+!manifest.json
+!.gitignore
+!.github/
+!.github/workflows/
+!.github/workflows/*.yml

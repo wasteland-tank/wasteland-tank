@@ -2,7 +2,7 @@
   "name": "荒野戰車・車友會",
   "short_name": "荒野戰車",
   "description": "WASD移動+滑鼠瞄準的生存射擊，收集7色戰車",
-  "start_url": ".",
+  "start_url": "./car_shooter.html",
   "display": "standalone",
   "background_color": "#0a0f0d",
   "theme_color": "#0a0f0d",
