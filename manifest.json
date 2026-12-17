@@ -1,0 +1,35 @@
+{
+  "name": "荒野戰車・車友會",
+  "short_name": "荒野戰車",
+  "description": "WASD移動+滑鼠瞄準的生存射擊，收集7色戰車",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0a0f0d",
+  "theme_color": "#0a0f0d",
+  "orientation": "landscape-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["games", "entertainment"],
+  "shortcuts": [
+    {
+      "name": "開始遊戲",
+      "short_name": "遊戲",
+      "description": "直接進入遊戲",
+      "url": "/?play=1",
+      "icons": []
+    },
+    {
+      "name": "車庫",
+      "short_name": "車庫",
+      "description": "查看收藏戰車",
+      "url": "/?garage=1",
+      "icons": []
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:  # 手動觸發
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build APK with Bubblewrap
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26c
+          emulator: false
+
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+
+      - name: Configure Bubblewrap
+        # 建立 bubblewrap 配置（只需第一次，之後會用缓存）
+        run: |
+          cat > twa-manifest.json << 'EOF'
+          {
+            "packageId": "com.wasteland.tank",
+            "host": "REPLACE_WITH_YOUR_DOMAIN",
+            "name": "荒野戰車・車友會",
+            "shortName": "荒野戰車",
+            "description": "WASD移動+滑鼠瞄準的生存射擊，收集7色戰車",
+            "themeColor": "#0a0f0d",
+            "backgroundColor": "#0a0f0d",
+            "startUrl": "/",
+            "display": "standalone",
+            "orientation": "landscape",
+            "icons": [
+              {
+                "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>",
+                "sizes": "512x512",
+                "type": "image/svg+xml",
+                "purpose": "any maskable"
+              }
+            ],
+            "shortcuts": [
+              {
+                "name": "開始遊戲",
+                "shortName": "遊戲",
+                "url": "/?play=1"
+              },
+              {
+                "name": "車庫",
+                "shortName": "車庫",
+                "url": "/?garage=1"
+              }
+            ],
+            "signingKey": {
+              "path": "android.keystore",
+              "alias": "android"
+            }
+          }
+          EOF
+        shell: bash
+
+      - name: Generate Keystore (for GitHub Actions)
+        # CI 環境自動產生簽名金鑰（僅用於測試安裝，上架需換成你自己的）
+        run: |
+          keytool -genkeypair \
+            -alias android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -keystore android.keystore \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Wasteland Tank, OU=Games, O=Personal, L=City, S=State, C=HK" \
+            -noprompt
+        shell: bash
+
+      - name: Initialize Bubblewrap Project
+        run: |
+          bubblewrap init --manifest twa-manifest.json --directory . --skipVerification
+        shell: bash
+
+      - name: Build APK
+        run: |
+          bubblewrap build --keystore android.keystore --storePass android --keyPass android
+        shell: bash
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasteland-tank-apk
+          path: |
+            app/release-signed.apk
+            app/release.apex
+          retention-days: 30
+
+      - name: Upload AAB (for Play Store)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasteland-tank-aab
+          path: app/release.aab
+          retention-days: 30
+
+  # 可選：發布到 GitHub Releases
+  release:
+    name: Create GitHub Release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: wasteland-tank-apk
+          path: artifacts
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: artifacts/app-release-signed.apk
+          generate_release_notes: true
