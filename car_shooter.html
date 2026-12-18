@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-const APP_VERSION = 'v23'; // 部署時手動改版本號，或用 CI 自動注入
+const APP_VERSION = 'v24'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -1606,6 +1606,8 @@ const APP_VERSION = 'v23'; // 部署時手動改版本號，或用 CI 自動注�
   // ========== INPUT ==========
   console.log('[Init] Script loaded, canvas:', !!canvas);
   document.body.style.border = '5px solid #0f0';
+  window.addEventListener('error', e=>{console.error('[GlobalError]', e.message, e.filename, e.lineno);});
+  window.addEventListener('unhandledrejection', e=>{console.error('[UnhandledRejection]', e.reason);});
   window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code))e.preventDefault();tryStartMusic();});
   window.addEventListener('keyup',e=>{keys[e.code]=false;});
   canvas.addEventListener('mousemove',getMousePos);
@@ -1654,7 +1656,20 @@ const APP_VERSION = 'v23'; // 部署時手動改版本號，或用 CI 自動注�
   addTE(startBtn, 'touchstart', e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
 
   // Garage button
-  addTE(garageBtn, 'click', e=>{e.preventDefault();garageModal.classList.add('active');renderGarage();updateCoinDisplay();});
+  const openGarage = e=>{
+    console.log('[Garage] Button clicked/touched');
+    e.preventDefault();
+    try {
+      garageModal.classList.add('active');
+      renderGarage();
+      updateCoinDisplay();
+      console.log('[Garage] Modal opened, active class:', garageModal.classList.contains('active'));
+    } catch (err) {
+      console.error('[Garage] Error:', err);
+      alert('Garage error: ' + err.message);
+    }
+  };
+  addTE(garageBtn, 'click', openGarage);
   addTE(garageBtn, 'touchstart', e=>{e.preventDefault();garageModal.classList.add('active');renderGarage();updateCoinDisplay();},{passive:false});
 
   // Garage close
