@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-const APP_VERSION = 'v21'; // 部署時手動改版本號，或用 CI 自動注入
+const APP_VERSION = 'v22'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -1604,11 +1604,11 @@ const APP_VERSION = 'v21'; // 部署時手動改版本號，或用 CI 自動注�
   function loop(ts){const dt=(ts-lastTime)/1000||0;lastTime=ts;update(dt);draw();requestAnimationFrame(loop);}
 
   // ========== INPUT ==========
+  console.log('[Init] Script loaded, canvas:', !!canvas);
   window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code))e.preventDefault();tryStartMusic();});
   window.addEventListener('keyup',e=>{keys[e.code]=false;});
   canvas.addEventListener('mousemove',getMousePos);
   canvas.addEventListener('mousedown',e=>{mouse.down=true;getMousePos(e);tryStartMusic();});
-  window.addEventListener('mouseup',()=>mouse.down=false);
 
   // Touch controls - use direct addEventListener for reliability
   const addTE = (el, type, fn, opts) => el && el.addEventListener(type, fn, opts);
@@ -1679,6 +1679,7 @@ const APP_VERSION = 'v21'; // 部署時手動改版本號，或用 CI 自動注�
   updateCoinDisplay();
   reset(false);
   requestAnimationFrame(loop);
+  console.log('[Init] Game loop started');
 })();
 </script>
 </body>
