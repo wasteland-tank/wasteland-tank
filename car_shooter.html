@@ -46,7 +46,7 @@
   #overlay .stats{display:flex;gap:24px;margin-top:6px;font-size:13px;color:#8aa88a;justify-content:center;flex-wrap:wrap}
   #overlay .stat{display:flex;flex-direction:column;gap:2px}
   #overlay .stat b{font-size:22px;color:#39c5bb}
-  button#startBtn{background:linear-gradient(135deg,#39c5bb,#1db954);color:#0a0a0a;border:none;padding:16px 48px;font-size:18px;font-weight:800;letter-spacing:1px;border-radius:999px;cursor:pointer;box-shadow:0 4px 20px rgba(57,197,187,0.3);-webkit-tap-highlight-color:transparent;}
+  button#startBtn{background:linear-gradient(135deg,#39c5bb,#1db954);color:#0a0a0a;border:none;padding:16px 48px;font-size:18px;font-weight:800;letter-spacing:1px;border-radius:999px;cursor:pointer;box-shadow:0 4px 20px rgba(57,197,187,0.3);-webkit-tap-highlight-color:transparent;z-index:200;position:relative;}
   button#startBtn:active{transform:scale(0.98);}
   .keys{display:none;}
   
@@ -66,7 +66,7 @@
   
   #musicToggle{position:fixed;bottom:20px;right:120px;z-index:100;background:rgba(20,29,25,0.9);border:1px solid rgba(57,197,187,0.5);border-radius:50px;padding:8px 16px;color:#39c5bb;font-family:inherit;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-tap-highlight-color:transparent;}
   #musicToggle:active{border-color:#39c5bb;background:rgba(57,197,187,0.1);}
-  #garageBtn{position:fixed;bottom:20px;left:20px;z-index:100;background:rgba(20,29,25,0.9);border:1px solid rgba(255,204,0,0.5);border-radius:50px;padding:8px 16px;color:#ffcc00;font-family:inherit;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-tap-highlight-color:transparent;}
+  #garageBtn{position:fixed;bottom:20px;left:20px;z-index:200;background:rgba(20,29,25,0.9);border:1px solid rgba(255,204,0,0.5);border-radius:50px;padding:8px 16px;color:#ffcc00;font-family:inherit;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:8px;-webkit-tap-highlight-color:transparent;}
   #garageBtn:active{border-color:#ffcc00;background:rgba(255,204,0,0.1);}
   #garageModal{position:fixed;inset:0;background:rgba(0,0,0,0.9);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
   #garageModal.active{display:flex;}
@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-const APP_VERSION = 'v16'; // 部署時手動改版本號，或用 CI 自動注入
+const APP_VERSION = 'v17'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -1604,51 +1604,66 @@ const APP_VERSION = 'v16'; // 部署時手動改版本號，或用 CI 自動注�
   function loop(ts){const dt=(ts-lastTime)/1000||0;lastTime=ts;update(dt);draw();requestAnimationFrame(loop);}
 
   // ========== INPUT ==========
-  function safeAddListener(el, event, handler, options) {
-    if (el) el.addEventListener(event, handler, options);
-    else console.warn('[Input] Element not found for event:', event);
-  }
-
   window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code))e.preventDefault();tryStartMusic();});
   window.addEventListener('keyup',e=>{keys[e.code]=false;});
   canvas.addEventListener('mousemove',getMousePos);
   canvas.addEventListener('mousedown',e=>{mouse.down=true;getMousePos(e);tryStartMusic();});
   window.addEventListener('mouseup',()=>mouse.down=false);
 
-  // Touch controls
-  safeAddListener(joystickArea, 'touchstart', e=>{e.preventDefault();const t=e.changedTouches[0];touch.joystick.active=true;touch.joystick.id=t.identifier;touch.joystick.startX=t.clientX;touch.joystick.startY=t.clientY;joystickStick.classList.add('active');},{passive:false});
-  safeAddListener(joystickArea, 'touchmove', e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){const rect=joystickBase.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const maxR=rect.width/2-25;const len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}touch.joystick.dx=dx;touch.joystick.dy=dy;joystickStick.style.transform=`translate(-50%,-50%) translate(${dx}px,${dy}px)`;break;}}},{passive:false});
-  safeAddListener(joystickArea, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){touch.joystick.active=false;touch.joystick.id=null;touch.joystick.dx=0;touch.joystick.dy=0;joystickStick.style.transform='translate(-50%,-50%)';joystickStick.classList.remove('active');break;}}},{passive:false});
+  // Touch controls - use direct addEventListener for reliability
+  const addTE = (el, type, fn, opts) => el && el.addEventListener(type, fn, opts);
+
+  addTE(joystickArea, 'touchstart', e=>{e.preventDefault();const t=e.changedTouches[0];touch.joystick.active=true;touch.joystick.id=t.identifier;touch.joystick.startX=t.clientX;touch.joystick.startY=t.clientY;joystickStick.classList.add('active');},{passive:false});
+  addTE(joystickArea, 'touchmove', e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){const rect=joystickBase.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const maxR=rect.width/2-25;const len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}touch.joystick.dx=dx;touch.joystick.dy=dy;joystickStick.style.transform=`translate(-50%,-50%) translate(${dx}px,${dy}px)`;break;}}},{passive:false});
+  addTE(joystickArea, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){touch.joystick.active=false;touch.joystick.id=null;touch.joystick.dx=0;touch.joystick.dy=0;joystickStick.style.transform='translate(-50%,-50%)';joystickStick.classList.remove('active');break;}}},{passive:false});
 
   // Right side aim area (whole canvas except joystick)
-  safeAddListener(canvas, 'touchstart', e=>{for(const t of e.changedTouches){const rect=canvas.getBoundingClientRect();const x=t.clientX-rect.left;if(x>rect.width*0.4&&!touch.aim.active){touch.aim.active=true;touch.aim.id=t.identifier;touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
-  safeAddListener(canvas, 'touchmove', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
-  safeAddListener(canvas, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.active=false;touch.aim.id=null;break;}}},{passive:false});
+  addTE(canvas, 'touchstart', e=>{for(const t of e.changedTouches){const rect=canvas.getBoundingClientRect();const x=t.clientX-rect.left;if(x>rect.width*0.4&&!touch.aim.active){touch.aim.active=true;touch.aim.id=t.identifier;touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
+  addTE(canvas, 'touchmove', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
+  addTE(canvas, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.active=false;touch.aim.id=null;break;}}},{passive:false});
 
   // Fire button
-  safeAddListener(fireBtn, 'touchstart', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();},{passive:false});
-  safeAddListener(fireBtn, 'touchend', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');},{passive:false});
-  safeAddListener(fireBtn, 'mousedown', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();});
-  safeAddListener(fireBtn, 'mouseup', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');});
-  safeAddListener(fireBtn, 'mouseleave', e=>{touch.fire=false;fireBtn.classList.remove('pressed');});
+  addTE(fireBtn, 'touchstart', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();},{passive:false});
+  addTE(fireBtn, 'touchend', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');},{passive:false});
+  addTE(fireBtn, 'mousedown', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();});
+  addTE(fireBtn, 'mouseup', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');});
+  addTE(fireBtn, 'mouseleave', e=>{touch.fire=false;fireBtn.classList.remove('pressed');});
 
   // Dash button
-  safeAddListener(dashBtn, 'touchstart', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();},{passive:false});
-  safeAddListener(dashBtn, 'touchend', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');},{passive:false});
-  safeAddListener(dashBtn, 'mousedown', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();});
-  safeAddListener(dashBtn, 'mouseup', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');});
-  safeAddListener(dashBtn, 'mouseleave', e=>{touch.dash=false;dashBtn.classList.remove('pressed');});
+  addTE(dashBtn, 'touchstart', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();},{passive:false});
+  addTE(dashBtn, 'touchend', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');},{passive:false});
+  addTE(dashBtn, 'mousedown', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();});
+  addTE(dashBtn, 'mouseup', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');});
+  addTE(dashBtn, 'mouseleave', e=>{touch.dash=false;dashBtn.classList.remove('pressed');});
+
+  // Start button - ensure both click and touchstart work
+  const startGame = e=>{e.preventDefault();reset(true);canvas.focus();};
+  addTE(startBtn, 'click', startGame);
+  addTE(startBtn, 'touchstart', e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
+
+  // Garage button
+  addTE(garageBtn, 'click', e=>{e.preventDefault();garageModal.classList.add('active');renderGarage();updateCoinDisplay();});
+  addTE(garageBtn, 'touchstart', e=>{e.preventDefault();garageModal.classList.add('active');renderGarage();updateCoinDisplay();},{passive:false});
+
+  // Garage close
+  addTE(garageClose, 'click', e=>{e.preventDefault();garageModal.classList.remove('active');});
+  addTE(garageClose, 'touchstart', e=>{e.preventDefault();garageModal.classList.remove('active');},{passive:false});
+  addTE(garageModal, 'click', e=>{if(e.target===garageModal)garageModal.classList.remove('active');});
+
+  // Difficulty buttons
+  document.querySelectorAll('.diff-btn').forEach(btn=>{
+    const d=+btn.dataset.d;
+    btn.addEventListener('click', e=>{e.preventDefault();setDiffUI(d);});
+    btn.addEventListener('touchstart', e=>{e.preventDefault();setDiffUI(d);},{passive:false});
+  });
 
   // Prevent context menu
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.addEventListener('touchstart',()=>tryStartMusic(),{passive:true,once:true});
 
-  safeAddListener(startBtn, 'click', e=>{e.preventDefault();reset(true);canvas.focus();});
-  safeAddListener(startBtn, 'touchstart', e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
   window.addEventListener('keydown',e=>{if(e.code==='Enter'&&!running){reset(true);canvas.focus();}});
 
-  // Debug: log input system ready
-  console.log('[Input] System ready', {startBtn:!!startBtn, fireBtn:!!fireBtn, dashBtn:!!dashBtn, joystickArea:!!joystickArea, canvas:!!canvas});
+  console.log('[Input] System ready', {startBtn:!!startBtn, fireBtn:!!fireBtn, dashBtn:!!dashBtn, joystickArea:!!joystickArea, canvas:!!canvas, garageBtn:!!garageBtn});
 
   updateCoinDisplay();
   reset(false);
