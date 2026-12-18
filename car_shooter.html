@@ -703,11 +703,15 @@ const APP_VERSION = 'v15'; // 部署時手動改版本號，或用 CI 自動注�
   let camShake = 0, camShakeX = 0, camShakeY = 0;
   
   function worldToScreen(wx, wy) {
-    return {x: (wx - camX) * camZoom + W/2, y: (wy - camY) * camZoom + H/2};
+    return {x: (wx - camX + camShakeX) * camZoom + W/2, y: (wy - camY + camShakeY) * camZoom + H/2};
   }
 
   function screenToWorld(sx, sy) {
-    return {x: (sx - W/2) / camZoom + camX, y: (sy - H/2) / camZoom + camY};
+    return {x: (sx - W/2) / camZoom + camX - camShakeX, y: (sy - H/2) / camZoom + camY - camShakeY};
+  }
+
+  function addCamShake(intensity) {
+    camShake = Math.max(camShake, intensity);
   }
 
   function updateCamera(dt) {
@@ -761,10 +765,6 @@ const APP_VERSION = 'v15'; // 部署時手動改版本號，或用 CI 自動注�
     return {x: (sx - W/2) / camZoom + camX - camShakeX, y: (sy - H/2) / camZoom + camY - camShakeY};
   }
 
-  function addCamShake(intensity) {
-    camShake = Math.max(camShake, intensity);
-  }
-
   const scoreEl=document.getElementById('score'),hpEl=document.getElementById('hp'),hpCard=document.getElementById('hpCard'),energyEl=document.getElementById('energy'),energyCard=document.getElementById('energyCard'),timeEl=document.getElementById('time'),enemiesEl=document.getElementById('enemies'),weaponEl=document.getElementById('weapon'),comboEl=document.getElementById('combo'),overlay=document.getElementById('overlay'),msgTitle=document.getElementById('msgTitle'),msgBody=document.getElementById('msgBody'),finalStats=document.getElementById('finalStats'),startBtn=document.getElementById('startBtn'),diffSelect=document.getElementById('diffSelect'),diffLabel=document.getElementById('diffLabel'),musicToggle=document.getElementById('musicToggle'),garageBtn=document.getElementById('garageBtn'),garageModal=document.getElementById('garageModal'),garageClose=document.getElementById('garageClose'),touchControls=document.getElementById('touchControls'),joystickArea=document.getElementById('joystickArea'),joystickBase=document.getElementById('joystickBase'),joystickStick=document.getElementById('joystickStick'),fireBtn=document.getElementById('fireBtn'),dashBtn=document.getElementById('dashBtn');
 
   const DIFFS=[{name:'EASY',hp:150,energy:150,spawnMul:0.7,speedMul:0.75,dmgMul:0.5,energyLossMul:0.5,pickupMul:1.5,scoreMul:0.8,coinMul:0.8,color:'#00ff88'},{name:'NORMAL',hp:100,energy:100,spawnMul:1,speedMul:1,dmgMul:1,energyLossMul:1,pickupMul:1,scoreMul:1,coinMul:1,color:'#39c5bb'},{name:'HARD',hp:80,energy:80,spawnMul:1.4,speedMul:1.25,dmgMul:1.35,energyLossMul:1.4,pickupMul:0.7,scoreMul:1.5,coinMul:1.5,color:'#1db954'},{name:'NIGHTMARE',hp:50,energy:60,spawnMul:2,speedMul:1.55,dmgMul:1.8,energyLossMul:2,pickupMul:0.4,scoreMul:2.5,coinMul:2.5,color:'#ff3344'}];
@@ -787,7 +787,7 @@ const APP_VERSION = 'v15'; // 部署時手動改版本號，或用 CI 自動注�
   let state=null,lastTime=0,running=false,showingUpgrade=false;
   const keys={},mouse={x:0,y:0,down:false},touch={joystick:{active:false,id:null,startX:0,startY:0,dx:0,dy:0},fire:false,dash:false,aim:{active:false,id:null,x:0,y:0}};
 
-  function getMousePos(e){const r=canvas.getBoundingClientRect();const sx=W/r.width,sy=H/r.height;const cx=e.touches?e.touches[0].clientX:e.clientX;const cy=e.touches?e.touches[0].clientY:e.clientY;const screenPos = {x: (cx-r.left)*sx, y: (cy-r.top)*sy}; const worldPos = screenToWorld(screenPos.x, screenPos.y); mouse.x = worldPos.x; mouse.y = worldPos.y;}
+  function getMousePos(e){try{const r=canvas.getBoundingClientRect();const sx=W/r.width,sy=H/r.height;const cx=e.touches?e.touches[0].clientX:e.clientX;const cy=e.touches?e.touches[0].clientY:e.clientY;const screenPos = {x: (cx-r.left)*sx, y: (cy-r.top)*sy}; const worldPos = screenToWorld(screenPos.x, screenPos.y); mouse.x = worldPos.x; mouse.y = worldPos.y;}catch(e){console.error('[getMousePos] Error:', e);}}
 
   function reset(startNow=false){tryStartMusic();resize();const D=DIFFS[diffIdx];const car=getSelectedCar();
     // Initialize camera at player position
@@ -1604,6 +1604,11 @@ const APP_VERSION = 'v15'; // 部署時手動改版本號，或用 CI 自動注�
   function loop(ts){const dt=(ts-lastTime)/1000||0;lastTime=ts;update(dt);draw();requestAnimationFrame(loop);}
 
   // ========== INPUT ==========
+  function safeAddListener(el, event, handler, options) {
+    if (el) el.addEventListener(event, handler, options);
+    else console.warn('[Input] Element not found for event:', event);
+  }
+
   window.addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','KeyW','KeyS','KeyA','KeyD'].includes(e.code))e.preventDefault();tryStartMusic();});
   window.addEventListener('keyup',e=>{keys[e.code]=false;});
   canvas.addEventListener('mousemove',getMousePos);
@@ -1611,36 +1616,39 @@ const APP_VERSION = 'v15'; // 部署時手動改版本號，或用 CI 自動注�
   window.addEventListener('mouseup',()=>mouse.down=false);
 
   // Touch controls
-  joystickArea.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];touch.joystick.active=true;touch.joystick.id=t.identifier;touch.joystick.startX=t.clientX;touch.joystick.startY=t.clientY;joystickStick.classList.add('active');},{passive:false});
-  joystickArea.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){const rect=joystickBase.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const maxR=rect.width/2-25;const len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}touch.joystick.dx=dx;touch.joystick.dy=dy;joystickStick.style.transform=`translate(-50%,-50%) translate(${dx}px,${dy}px)`;break;}}},{passive:false});
-  joystickArea.addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){touch.joystick.active=false;touch.joystick.id=null;touch.joystick.dx=0;touch.joystick.dy=0;joystickStick.style.transform='translate(-50%,-50%)';joystickStick.classList.remove('active');break;}}},{passive:false});
+  safeAddListener(joystickArea, 'touchstart', e=>{e.preventDefault();const t=e.changedTouches[0];touch.joystick.active=true;touch.joystick.id=t.identifier;touch.joystick.startX=t.clientX;touch.joystick.startY=t.clientY;joystickStick.classList.add('active');},{passive:false});
+  safeAddListener(joystickArea, 'touchmove', e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){const rect=joystickBase.getBoundingClientRect();const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const maxR=rect.width/2-25;const len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}touch.joystick.dx=dx;touch.joystick.dy=dy;joystickStick.style.transform=`translate(-50%,-50%) translate(${dx}px,${dy}px)`;break;}}},{passive:false});
+  safeAddListener(joystickArea, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.joystick.id){touch.joystick.active=false;touch.joystick.id=null;touch.joystick.dx=0;touch.joystick.dy=0;joystickStick.style.transform='translate(-50%,-50%)';joystickStick.classList.remove('active');break;}}},{passive:false});
 
   // Right side aim area (whole canvas except joystick)
-  canvas.addEventListener('touchstart',e=>{for(const t of e.changedTouches){const rect=canvas.getBoundingClientRect();const x=t.clientX-rect.left;if(x>rect.width*0.4&&!touch.aim.active){touch.aim.active=true;touch.aim.id=t.identifier;touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
-  canvas.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
-  canvas.addEventListener('touchend',e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.active=false;touch.aim.id=null;break;}}},{passive:false});
+  safeAddListener(canvas, 'touchstart', e=>{for(const t of e.changedTouches){const rect=canvas.getBoundingClientRect();const x=t.clientX-rect.left;if(x>rect.width*0.4&&!touch.aim.active){touch.aim.active=true;touch.aim.id=t.identifier;touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
+  safeAddListener(canvas, 'touchmove', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.x=t.clientX;touch.aim.y=t.clientY;getMousePos(t);break;}}},{passive:false});
+  safeAddListener(canvas, 'touchend', e=>{for(const t of e.changedTouches){if(t.identifier===touch.aim.id){touch.aim.active=false;touch.aim.id=null;break;}}},{passive:false});
 
   // Fire button
-  fireBtn.addEventListener('touchstart',e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();},{passive:false});
-  fireBtn.addEventListener('touchend',e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');},{passive:false});
-  fireBtn.addEventListener('mousedown',e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();});
-  fireBtn.addEventListener('mouseup',e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');});
-  fireBtn.addEventListener('mouseleave',e=>{touch.fire=false;fireBtn.classList.remove('pressed');});
+  safeAddListener(fireBtn, 'touchstart', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();},{passive:false});
+  safeAddListener(fireBtn, 'touchend', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');},{passive:false});
+  safeAddListener(fireBtn, 'mousedown', e=>{e.preventDefault();touch.fire=true;fireBtn.classList.add('pressed');tryStartMusic();});
+  safeAddListener(fireBtn, 'mouseup', e=>{e.preventDefault();touch.fire=false;fireBtn.classList.remove('pressed');});
+  safeAddListener(fireBtn, 'mouseleave', e=>{touch.fire=false;fireBtn.classList.remove('pressed');});
 
   // Dash button
-  dashBtn.addEventListener('touchstart',e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();},{passive:false});
-  dashBtn.addEventListener('touchend',e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');},{passive:false});
-  dashBtn.addEventListener('mousedown',e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();});
-  dashBtn.addEventListener('mouseup',e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');});
-  dashBtn.addEventListener('mouseleave',e=>{touch.dash=false;dashBtn.classList.remove('pressed');});
+  safeAddListener(dashBtn, 'touchstart', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();},{passive:false});
+  safeAddListener(dashBtn, 'touchend', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');},{passive:false});
+  safeAddListener(dashBtn, 'mousedown', e=>{e.preventDefault();touch.dash=true;dashBtn.classList.add('pressed');tryStartMusic();});
+  safeAddListener(dashBtn, 'mouseup', e=>{e.preventDefault();touch.dash=false;dashBtn.classList.remove('pressed');});
+  safeAddListener(dashBtn, 'mouseleave', e=>{touch.dash=false;dashBtn.classList.remove('pressed');});
 
   // Prevent context menu
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   document.body.addEventListener('touchstart',()=>tryStartMusic(),{passive:true,once:true});
 
-  startBtn.addEventListener('click',e=>{e.preventDefault();reset(true);canvas.focus();});
-  startBtn.addEventListener('touchstart',e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
+  safeAddListener(startBtn, 'click', e=>{e.preventDefault();reset(true);canvas.focus();});
+  safeAddListener(startBtn, 'touchstart', e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
   window.addEventListener('keydown',e=>{if(e.code==='Enter'&&!running){reset(true);canvas.focus();}});
+
+  // Debug: log input system ready
+  console.log('[Input] System ready', {startBtn:!!startBtn, fireBtn:!!fireBtn, dashBtn:!!dashBtn, joystickArea:!!joystickArea, canvas:!!canvas});
 
   updateCoinDisplay();
   reset(false);
