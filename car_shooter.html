@@ -640,6 +640,43 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
   };
 }
 
+// ========== AUTO-UPDATE DETECTOR ==========
+const APP_VERSION = 'v12'; // 部署時手動改版本號，或用 CI 自動注入
+(function() {
+  // 1. 檢查 Service Worker 更新
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (navigator.serviceWorker.controller) {
+        console.log('[AutoUpdate] SW updated, reloading...');
+        location.reload();
+      }
+    });
+    // 定期檢查 SW 更新
+    setInterval(() => navigator.serviceWorker.ready.then(reg => reg.update()), 30000);
+  }
+
+  // 2. 檢查 HTML 版本號（每 60 秒）
+  async function checkVersion() {
+    try {
+      const res = await fetch(location.href, {cache: 'no-store', headers: {'Cache-Control': 'no-cache'}});
+      const text = await res.text();
+      const match = text.match(/const APP_VERSION = '([^']+)';/);
+      if (match && match[1] !== APP_VERSION) {
+        console.log('[AutoUpdate] New version detected:', match[1], '-> reloading');
+        // 清除 SW 缓存再重載
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+          caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+        }
+        location.reload();
+      }
+    } catch(e) { console.warn('[AutoUpdate] check failed:', e); }
+  }
+  setInterval(checkVersion, 60000);
+  checkVersion(); // 啟動即檢查
+})();
+
 // ========== GAME ==========
   const canvas=document.getElementById('c');
   const ctx=canvas.getContext('2d');
