@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-const APP_VERSION = 'v20'; // 部署時手動改版本號，或用 CI 自動注入
+const APP_VERSION = 'v21'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -812,7 +812,7 @@ const APP_VERSION = 'v20'; // 部署時手動改版本號，或用 CI 自動注�
     };
     mouse.x=WORLD_W/2;mouse.y=WORLD_H/2;
     for(let i=0;i<8;i++)spawnEnemy(true);
-    running=startNow;if(startNow){overlay.classList.add('hidden');touchControls.classList.add('active');}else{overlay.classList.remove('hidden');startBtn.classList.remove('hidden');touchControls.classList.remove('active');}syncHud();}
+    running=startNow;if(startNow){overlay.classList.add('hidden');touchControls.classList.add('active');console.log('[Reset] Game started, overlay hidden, touchControls active');}else{overlay.classList.remove('hidden');startBtn.classList.remove('hidden');touchControls.classList.remove('active');}syncHud();}
 
   function generateTerrain() {
     const terrain = [];
@@ -1637,7 +1637,18 @@ const APP_VERSION = 'v20'; // 部署時手動改版本號，或用 CI 自動注�
   addTE(dashBtn, 'mouseleave', e=>{touch.dash=false;dashBtn.classList.remove('pressed');});
 
   // Start button - ensure both click and touchstart work
-  const startGame = e=>{e.preventDefault();reset(true);canvas.focus();};
+  const startGame = e=>{
+    console.log('[StartGame] Button clicked/touched');
+    e.preventDefault();
+    try {
+      reset(true);
+      canvas.focus();
+      console.log('[StartGame] Game started successfully');
+    } catch (err) {
+      console.error('[StartGame] Error:', err);
+      alert('Start error: ' + err.message);
+    }
+  };
   addTE(startBtn, 'click', startGame);
   addTE(startBtn, 'touchstart', e=>{e.preventDefault();reset(true);canvas.focus();},{passive:false});
 
