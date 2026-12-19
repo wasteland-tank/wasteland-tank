@@ -193,7 +193,7 @@ var VEHICLES=[
   {id:'maltese',name:'線條小狗', price:2000,  kind:'maltese',color:0xffffff, accent:0x9fd8f0, css:'#ffffff'},
   {id:'golden', name:'小金毛',   price:2000,  kind:'golden', color:0xf2d5a0, accent:0xff6b81, css:'#f2d5a0'}
 ];
-var APP_VERSION='3d-v3-christmas-snow';
+var APP_VERSION='3d-v4-detailed-houses';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -909,24 +909,236 @@ function buildArena(){
     gift.rotation.y=ga;
     scene.add(gift);
   }
-  var buildingColors=[0xe8d8c8,0xd9c2b0,0xc9d6e8,0xe5cdd5,0xd5e2d0];
-  for(var b=0;b<9;b++){                                      /* 雪屋 */
-    var ba=b/9*Math.PI*2+0.35, bd=58+(b%3)*17;
-    var bw=7+(b%3)*2.5, bh=6+(b%4)*2.6;
-    var house=new THREE.Group();
-    house.add(box(bw,bh,bw*0.85,buildingColors[b%buildingColors.length],0,bh/2,0));
-    var roof=cone(bw*0.78,2.6,0xa63d2f,0,bh+1.25,0); roof.rotation.y=Math.PI/4; house.add(roof);
-    var snowRoof=cone(bw*0.6,1.9,0xffffff,0,bh+1.85,0); snowRoof.rotation.y=Math.PI/4; house.add(snowRoof);
-    for(var wn=0;wn<4;wn++){
-      var win=box(0.9,1.1,0.08,0xffe9a8,-bw/4+(wn%2)*bw/2,2+Math.floor(wn/2)*2.4,bw*0.43);
-      win.material=new THREE.MeshBasicMaterial({color:0xffe9a8}); house.add(win);
+  /* 精細薑餅屋村（共用 geometry/material） */
+  var houseStyles=[
+    {wall:0x8a5a33,roof:0x6e3f22,trim:0xffffff,door:0x4a2a16,accent:0xff5d7a,ginger:true},
+    {wall:0x9c6a3d,roof:0x7a4a26,trim:0xfff6e8,door:0x54301a,accent:0x38b6ff,ginger:true},
+    {wall:0x7d4e2a,roof:0x5f3719,trim:0xffffff,door:0x3d2110,accent:0x51c878,ginger:true},
+    {wall:0xa87444,roof:0x86552e,trim:0xfff1d6,door:0x5b351c,accent:0xc77dff,ginger:true},
+    {wall:0xf3e3cf,roof:0xa63d2f,trim:0xffffff,door:0x7a3b2e,accent:0xff5d7a,ginger:false},
+    {wall:0x8a5a33,roof:0x6e3f22,trim:0xffffff,door:0x4a2a16,accent:0xffb703,ginger:true},
+    {wall:0xdcefe6,roof:0x2f6f5e,trim:0xffffff,door:0x27594c,accent:0xff7b1c,ginger:false},
+    {wall:0x96653a,roof:0x74451f,trim:0xfff6e8,door:0x4a2a16,accent:0xff3355,ginger:true}
+  ];
+  var candyColors=[0xff5d7a,0xffb703,0x38b6ff,0x51c878,0xc77dff,0xff7b1c,0xffffff];
+  function hMat(color,emissive,opacity){
+    var k=(emissive?'e':'m')+color+'_'+(opacity===undefined?1:opacity);
+    if(!houseMatCache[k]){
+      houseMatCache[k]=emissive?new THREE.MeshBasicMaterial({color:color,transparent:opacity!==undefined,opacity:opacity===undefined?1:opacity})
+        :new THREE.MeshStandardMaterial({color:color,roughness:0.82,metalness:0.02,transparent:opacity!==undefined,opacity:opacity===undefined?1:opacity});
     }
-    var wreath=torus(0.55,0.16,0x25854a,0,2.6,bw*0.45); house.add(wreath);  /* 聖誕花環 */
-    house.add(xmasBall(0.13,0xff3355,0,2.05,bw*0.48,false));
-    house.position.set(Math.cos(ba)*bd,0,Math.sin(ba)*bd);
-    house.rotation.y=-ba+Math.PI/2;
-    addObstacle(house,bw*0.62);
+    return houseMatCache[k];
   }
+  function hGeo(kind,a,b,c){
+    var k=kind+'_'+a+'_'+b+'_'+c;
+    if(!houseGeoCache[k]){
+      if(kind==='box') houseGeoCache[k]=new THREE.BoxGeometry(a,b,c);
+      else if(kind==='sph') houseGeoCache[k]=new THREE.SphereGeometry(a,14,10);
+      else if(kind==='cyl') houseGeoCache[k]=new THREE.CylinderGeometry(a,b,c,12);
+      else if(kind==='cone') houseGeoCache[k]=new THREE.ConeGeometry(a,b,12);
+      else if(kind==='tor') houseGeoCache[k]=new THREE.TorusGeometry(a,b,10,24);
+      else if(kind==='prism'){
+        var shape=new THREE.Shape();
+        shape.moveTo(-0.5,0); shape.lineTo(0.5,0); shape.lineTo(0,1); shape.closePath();
+        houseGeoCache[k]=new THREE.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false});
+        houseGeoCache[k].translate(0,0,-0.5);
+      }
+    }
+    return houseGeoCache[k];
+  }
+  function hMesh(geo,color,x,y,z,emissive,shadow){
+    var m=new THREE.Mesh(geo,hMat(color,emissive));
+    m.position.set(x||0,y||0,z||0);
+    m.castShadow=!!shadow; m.receiveShadow=true;
+    return m;
+  }
+  function hBox(w,h,d,color,x,y,z,shadow){ return hMesh(hGeo('box',w,h,d),color,x,y,z,false,shadow); }
+  function hBall(r,color,x,y,z,emissive){ return hMesh(hGeo('sph',r),color,x,y,z,emissive,false); }
+  function hCyl(rt,rb,h,color,x,y,z){ return hMesh(hGeo('cyl',rt,rb,h),color,x,y,z,false,false); }
+  function hCone(r,h,color,x,y,z){ return hMesh(hGeo('cone',r,h),color,x,y,z,false,false); }
+  function addWindow(house,x,y,z,ry,st,idx){
+    var win=new THREE.Group();
+    win.add(hBox(1.25,1.45,0.14,0xffffff,0,0,0));                       /* 白糖霜窗框 */
+    var pane=hMesh(hGeo('box',1.02,1.22,0.1),0xffdf8e,0,0,0.05,true,false);
+    win.add(pane);                                                      /* 暖光窗 */
+    win.add(hBox(0.09,1.22,0.06,0xffffff,0,0,0.12));                   /* 十字窗欞 */
+    win.add(hBox(1.02,0.09,0.06,0xffffff,0,0,0.12));
+    [-1,1].forEach(function(s){                                         /* 糖果百葉窗 */
+      win.add(hBox(0.34,1.3,0.08,st.accent,s*0.82,0,0.02));
+    });
+    win.add(hBox(1.5,0.16,0.34,0xffffff,0,-0.82,0.12));                /* 窗台積雪 */
+    win.add(hBox(1.3,0.3,0.34,0x6e3f22,0,-1.02,0.14));                 /* 花箱 */
+    for(var f=0;f<3;f++) win.add(hBall(0.13,candyColors[(idx+f)%candyColors.length],-0.38+f*0.38,-0.8,0.3,false));
+    win.position.set(x,y,z); win.rotation.y=ry;
+    house.add(win);
+  }
+  function addCandyCane(house,x,z,flip){
+    var cane=new THREE.Group();
+    for(var i=0;i<6;i++) cane.add(hCyl(0.11,0.11,0.42,i%2?0xffffff:0xd90429,0,0.25+i*0.4,0));
+    var hook=hMesh(hGeo('tor',0.34,0.11),0xd90429,flip*0.34,2.62,0,false,false);
+    hook.rotation.z=flip>0?0:Math.PI;
+    cane.add(hook);
+    cane.position.set(x,0,z);
+    house.add(cane);
+  }
+  function addLollipop(house,x,z,idx){
+    var pop=new THREE.Group();
+    pop.add(hCyl(0.06,0.06,1.7,0xffffff,0,0.85,0));
+    var disc=hCyl(0.52,0.52,0.14,candyColors[idx%candyColors.length],0,2.05,0);
+    disc.rotation.x=Math.PI/2; pop.add(disc);
+    var swirl=hMesh(hGeo('tor',0.3,0.09),0xffffff,0,2.05,0.1,false,false); pop.add(swirl);
+    pop.add(hBall(0.14,0xffffff,0,2.05,0.14,false));
+    pop.position.set(x,0,z);
+    house.add(pop);
+  }
+  function buildDetailedHouse(idx){
+    var st=houseStyles[idx%houseStyles.length];
+    var bw=7.4+(idx%3)*1.3, bh=5.4+(idx%4)*0.85, bd=bw*0.86, roofH=2.7+(idx%3)*0.45;
+    var house=new THREE.Group();
+    var front=bd/2;
+    /* 地基 + 牆身 + 糖霜牆角柱 */
+    house.add(hBox(bw+0.7,0.55,bd+0.7,0xd8cfc4,0,0.27,0,true));
+    house.add(hBox(bw,bh,bd,st.wall,0,bh/2+0.4,0,true));
+    [-1,1].forEach(function(sx){ [-1,1].forEach(function(sz){
+      house.add(hCyl(0.17,0.17,bh,0xffffff,sx*bw/2,bh/2+0.4,sz*bd/2));  /* 糖霜唧邊 */
+    });});
+    for(var sl=0;sl<3;sl++) house.add(hBox(bw+0.06,0.13,bd+0.06,0xffffff,0,1.6+sl*(bh-2.2)/2,0)); /* 糖霜橫線 */
+    /* 山牆 + 斜屋頂 + 糖霜雪頂 */
+    var gable=hMesh(hGeo('prism'),st.wall,0,bh+0.4,0,false,true);
+    gable.scale.set(bw,roofH,bd); house.add(gable);
+    var slopeLen=Math.sqrt(Math.pow(bw/2+0.75,2)+roofH*roofH);
+    var slopeAng=Math.atan2(roofH,bw/2+0.75);
+    [-1,1].forEach(function(s){
+      var slab=hBox(slopeLen,0.3,bd+1.15,st.roof,s*(bw/4+0.32),bh+0.4+roofH/2+0.1,0,true);
+      slab.rotation.z=-s*slopeAng; house.add(slab);
+      var icing=hBox(slopeLen*0.98,0.17,bd+1.2,0xffffff,s*(bw/4+0.32),bh+0.4+roofH/2+0.34,0,false);
+      icing.rotation.z=-s*slopeAng; house.add(icing);
+      for(var gd=0;gd<5;gd++){                                          /* 屋頂軟糖粒 */
+        var t=gd/4, gx=s*(0.5+t*(bw/2-0.1)), gy=bh+0.4+roofH*(1-t)+0.52;
+        for(var gz=-1;gz<=1;gz+=2) house.add(hBall(0.17,candyColors[(idx+gd+gz+7)%candyColors.length],gx,gy,gz*bd*0.3,false));
+      }
+    });
+    house.add(hCyl(0.2,0.2,bd+1.1,0xffffff,0,bh+0.4+roofH+0.32,0)).children;
+    var ridge=house.children[house.children.length-1]; ridge.rotation.x=Math.PI/2;
+    for(var rl=0;rl<6;rl++) house.add(hBall(0.16,candyColors[(idx+rl)%candyColors.length],0,bh+0.4+roofH+0.55,-bd/2+rl*bd/5,false));
+    /* 屋簷糖霜冰柱 + 彩燈串 */
+    for(var ic=0;ic<7;ic++){
+      var ix=-bw/2+ic*bw/6;
+      var icicle=hCone(0.11,0.55+(ic%3)*0.22,0xeaf7ff,ix,bh+0.12,front+0.52);
+      icicle.rotation.x=Math.PI; house.add(icicle);
+      house.add(hBall(0.11,candyColors[(idx+ic)%candyColors.length],ix,bh+0.42,front+0.58,true));
+    }
+    /* 煙囪 + 煙 */
+    var chimX=bw*0.27;
+    house.add(hBox(0.95,2.3,0.95,0x9a4a38,chimX,bh+roofH-0.15,-bd*0.16,true));
+    house.add(hBox(1.2,0.3,1.2,0xffffff,chimX,bh+roofH+1.05,-bd*0.16));
+    for(var sm=0;sm<3;sm++){
+      var puff=hMesh(hGeo('sph',0.42+sm*0.16),0xffffff,chimX+sm*0.34,bh+roofH+1.55+sm*0.62,-bd*0.16,false,false);
+      puff.material=hMat(0xffffff,false,0.55-sm*0.09);
+      puff.scale.y=0.78; house.add(puff);
+    }
+    /* 閣樓圓窗 */
+    var attic=hMesh(hGeo('tor',0.52,0.13),0xffffff,0,bh+1.55,front+0.06,false,false); house.add(attic);
+    var atticPane=hCyl(0.48,0.48,0.1,0xffdf8e,0,bh+1.55,front+0.02);
+    atticPane.rotation.x=Math.PI/2; atticPane.material=hMat(0xffdf8e,true); house.add(atticPane);
+    house.add(hBox(0.08,0.92,0.06,0xffffff,0,bh+1.55,front+0.1));
+    house.add(hBox(0.92,0.08,0.06,0xffffff,0,bh+1.55,front+0.1));
+    /* 門廊：柱、簷篷、朱古力門、花環、台階 */
+    var porchZ=front+0.95;
+    [-1,1].forEach(function(s){
+      house.add(hCyl(0.15,0.17,3.1,0xffffff,s*1.45,1.95,porchZ));
+      for(var ps=0;ps<4;ps++) house.add(hBall(0.13,ps%2?0xd90429:0xffffff,s*1.45,0.95+ps*0.72,porchZ+0.1,false));
+    });
+    var awning=hBox(3.7,0.24,1.9,st.roof,0,3.72,front+0.55,true); awning.rotation.x=0.32; house.add(awning);
+    var awnSnow=hBox(3.75,0.15,1.95,0xffffff,0,3.9,front+0.55); awnSnow.rotation.x=0.32; house.add(awnSnow);
+    for(var al=0;al<5;al++) house.add(hBall(0.1,candyColors[(idx+al+2)%candyColors.length],-1.5+al*0.75,3.48,porchZ+0.18,true));
+    house.add(hBox(1.75,3.05,0.2,0xffffff,0,1.92,front+0.03));          /* 門框糖霜 */
+    house.add(hBox(1.45,2.8,0.22,st.door,0,1.8,front+0.1,true));        /* 朱古力門 */
+    house.add(hBox(1.1,0.95,0.08,0xffdf8e,0,2.62,front+0.23));          /* 門窗暖光 */
+    house.children[house.children.length-1].material=hMat(0xffdf8e,true);
+    house.add(hBall(0.13,0xffd76a,0.52,1.72,front+0.28,true));          /* 金門鈕 */
+    var wreath=hMesh(hGeo('tor',0.44,0.15),0x25854a,0,1.55,front+0.26,false,false); house.add(wreath);
+    for(var wb=0;wb<5;wb++){ var wa=wb/5*Math.PI*2;
+      house.add(hBall(0.09,candyColors[(idx+wb)%candyColors.length],Math.cos(wa)*0.44,1.55+Math.sin(wa)*0.44,front+0.4,false)); }
+    house.add(hBox(2.5,0.3,1.15,0xd8cfc4,0,0.32,front+0.62));           /* 台階 */
+    house.add(hBox(2.05,0.3,0.85,0xe8e0d4,0,0.58,front+0.45));
+    var porchLamp=hBall(0.2,0xffe9a8,1.72,3.05,front+0.3,true); house.add(porchLamp);
+    /* 窗：正面兩扇、側面各一扇 */
+    addWindow(house,-bw*0.3,3.15,front+0.08,0,st,idx);
+    addWindow(house,bw*0.3,3.15,front+0.08,0,st,idx+3);
+    if(bh>6.2){ addWindow(house,-bw*0.3,5.35,front+0.08,0,st,idx+1); addWindow(house,bw*0.3,5.35,front+0.08,0,st,idx+4); }
+    addWindow(house,bw/2+0.08,3.15,0,Math.PI/2,st,idx+2);
+    addWindow(house,-bw/2-0.08,3.15,0,-Math.PI/2,st,idx+5);
+    /* 糖果裝飾：門邊拐杖糖、棒棒糖、軟糖路邊 */
+    addCandyCane(house,-2.15,front+0.75,1);
+    addCandyCane(house,2.15,front+0.75,-1);
+    if(st.ginger){ addLollipop(house,-bw/2-0.7,front+0.5,idx); addLollipop(house,bw/2+0.7,front+0.5,idx+2); }
+    /* 籬笆（中間留門口）+ 石板路 */
+    [-1,1].forEach(function(s){
+      for(var fp=0;fp<4;fp++){
+        var fx=s*(2.15+fp*1.05);
+        if(Math.abs(fx)>bw/2+0.6) continue;
+        house.add(hBox(0.16,1.05,0.16,0xffffff,fx,0.85,front+1.85));
+        house.add(hCone(0.15,0.3,0xffffff,fx,1.52,front+1.85));
+      }
+      house.add(hBox(Math.min(3.4,bw/2-0.7),0.14,0.1,0xf3e3cf,s*(2.1+Math.min(3.4,bw/2-0.7)/2),1.12,front+1.85));
+      house.add(hBox(Math.min(3.4,bw/2-0.7),0.14,0.1,0xf3e3cf,s*(2.1+Math.min(3.4,bw/2-0.7)/2),0.62,front+1.85));
+    });
+    for(var stp=0;stp<4;stp++){
+      var stone=hCyl(0.62,0.72,0.14,stp%2?0xcfd8e2:0xe8eef4,(stp%2?0.28:-0.28),0.1,front+1.35+stp*0.95);
+      stone.scale.z=0.78; house.add(stone);
+    }
+    /* 街燈 */
+    var lamp=new THREE.Group();
+    lamp.add(hCyl(0.09,0.13,3.4,0x33404d,0,1.7,0));
+    lamp.add(hBall(0.34,0xffe9a8,0,3.65,0,true));
+    var glow=hMesh(hGeo('sph',0.62),0xffdf8e,0,3.65,0,true,false);
+    glow.material=hMat(0xffdf8e,true,0.22); lamp.add(glow);
+    lamp.add(hCone(0.52,0.5,0xffffff,0,4.12,0));
+    lamp.position.set(bw/2+1.15,0,front+1.7);
+    house.add(lamp);
+    /* 屋邊小景：雪人 / 禮物 / 小聖誕樹 / 木柴 輪替 */
+    var decor=idx%4, dx=-bw/2-1.05, dz=front-0.4;
+    if(decor===0){
+      var sm2=new THREE.Group();
+      sm2.add(hBall(0.62,0xffffff,0,0.58,0)); sm2.add(hBall(0.44,0xffffff,0,1.42,0));
+      var nose=hCone(0.13,0.55,0xff7b1c,0,1.42,0.55); nose.rotation.x=Math.PI/2; sm2.add(nose);
+      sm2.add(hBall(0.07,0x222222,-0.16,1.58,0.4)); sm2.add(hBall(0.07,0x222222,0.16,1.58,0.4));
+      var scarf=hMesh(hGeo('tor',0.4,0.13),0xd90429,0,1.12,0,false,false); scarf.rotation.x=Math.PI/2; sm2.add(scarf);
+      sm2.position.set(dx,0,dz+0.9); house.add(sm2);
+    }else if(decor===1){
+      for(var gb=0;gb<3;gb++){
+        var gcol=candyColors[(idx+gb)%candyColors.length];
+        house.add(hBox(0.85-gb*0.14,0.65,0.85-gb*0.14,gcol,dx+(gb%2)*0.75,0.35+Math.floor(gb/2)*0.66,dz+0.7));
+        house.add(hBox(0.9-gb*0.14,0.14,0.22,0xffd76a,dx+(gb%2)*0.75,0.72+Math.floor(gb/2)*0.66,dz+0.7));
+      }
+    }else if(decor===2){
+      var miniTree=buildChristmasTree(0.42,idx+70);
+      miniTree.position.set(dx,0,dz+0.7); house.add(miniTree);
+    }else{
+      for(var log=0;log<5;log++){
+        var wood=hCyl(0.21,0.21,1.35,0x7a4a26,dx,0.24+Math.floor(log/3)*0.42,dz+0.35+(log%3)*0.45);
+        wood.rotation.z=Math.PI/2; house.add(wood);
+      }
+      house.add(hBox(1.5,0.16,1.5,0xffffff,dx,1.05,dz+0.8));
+    }
+    /* 郵箱 */
+    house.add(hBox(0.14,1.15,0.14,0x6e3f22,-2.5,0.58,front+2.15));
+    house.add(hBox(0.72,0.5,0.5,0xd90429,-2.5,1.38,front+2.15));
+    house.add(hBox(0.76,0.14,0.54,0xffffff,-2.5,1.68,front+2.15));
+    return {group:house,radius:bw*0.62};
+  }
+  var houseGeoCache={}, houseMatCache={};
+  var houseSpots=[];
+  for(var hb=0;hb<9;hb++) houseSpots.push({a:hb/9*Math.PI*2+0.32,d:88+(hb%3)*4.5});
+  for(var hb2=0;hb2<3;hb2++) houseSpots.push({a:hb2/3*Math.PI*2+0.95,d:64+(hb2%2)*7});
+  houseSpots.forEach(function(spot,hi){
+    var built=buildDetailedHouse(hi);
+    var hx=Math.cos(spot.a)*spot.d, hz=Math.sin(spot.a)*spot.d;
+    built.group.position.set(hx,0,hz);
+    built.group.rotation.y=Math.atan2(-hx,-hz);   /* 屋面朝向場中央 */
+    addObstacle(built.group,built.radius);
+  });
   for(var c=0;c<9;c++){
     var cloud=new THREE.Group();
     for(var s=0;s<4;s++){ cloud.add(ball(2.4-s*0.35,0xffffff,s*2.1-3,0,0,1.35,0.62,1)); }
