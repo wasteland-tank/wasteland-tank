@@ -123,6 +123,7 @@
   <div class="subtitle">立體戰場・第一身 / 第三身自由切換</div>
   <button id="startBtn" class="bigBtn">啟動戰車</button>
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
+  <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
   <div class="hint">左搖桿移動・右邊拖動瞄準・開火掣射擊<br>電腦：WASD 移動・空白鍵開火・C / V 切換視角・Shift 衝刺</div>
 </div>
 
@@ -149,6 +150,11 @@
   <h2 style="font-size:40px;color:#ffd76a;text-shadow:0 4px 18px #000;">⏸ 暫停</h2>
   <div style="margin:18px 0;font-size:17px;">瞄準靈敏度 <span id="sensVal">1.0</span><br>
     <input id="sensSlider" type="range" min="0.4" max="2" step="0.1" value="1" style="width:min(280px,75vw);height:36px;">
+  </div>
+  <div class="rowBtns" style="padding-bottom:6px;">
+    <button id="pauseMusicBtn" class="bigBtn blue">🎵 音樂：開</button>
+    <button id="pauseSfxBtn" class="bigBtn blue">🔊 音效：開</button>
+    <button id="pauseVibrateBtn" class="bigBtn blue">📳 震動：開</button>
   </div>
   <button id="resumeBtn" class="bigBtn">繼續戰鬥</button>
   <button id="pauseRestartBtn" class="bigBtn blue">重新開始</button>
@@ -184,33 +190,223 @@ var VEHICLES=[
   {id:'cinnamon',name:'玉桂狗',  price:2000,  kind:'cinnamon',color:0xffffff, accent:0x7cc7ff, css:'#e8f6ff'},
   {id:'kuromi', name:'庫洛米',   price:2000,  kind:'kuromi', color:0xb8a9e8, accent:0x8b6fd8, css:'#b8a9e8'},
   {id:'purin',  name:'布甸狗',   price:2000,  kind:'purin', color:0xfff3b0, accent:0x8a5a2b, css:'#fff3b0'},
-  {id:'maltese',name:'線條小狗', price:2000,  kind:'maltese',color:0xffffff, accent:0x9fd8f0, css:'#ffffff'}
+  {id:'maltese',name:'線條小狗', price:2000,  kind:'maltese',color:0xffffff, accent:0x9fd8f0, css:'#ffffff'},
+  {id:'golden', name:'小金毛',   price:2000,  kind:'golden', color:0xf2d5a0, accent:0xff6b81, css:'#f2d5a0'}
 ];
+var APP_VERSION='3d-v2-music-golden';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
   try{
     var raw=localStorage.getItem(SAVE_KEY);
-    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)) return s; }
+    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)){ if(s.musicOn===undefined)s.musicOn=true; if(s.sfxOn===undefined)s.sfxOn=true; if(s.vibrateOn===undefined)s.vibrateOn=true; return s; } }
   }catch(e){}
-  return {coins:2000, owned:['red'], equipped:'red'};
+  return {coins:2000, owned:['red'], equipped:'red', musicOn:true, sfxOn:true, vibrateOn:true};
 }
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
 function vehicleById(id){ for(var i=0;i<VEHICLES.length;i++){ if(VEHICLES[i].id===id) return VEHICLES[i]; } return VEHICLES[0]; }
 
-/* ---------- 音效（失敗絕不阻遊戲） ---------- */
-var audioCtx=null;
-function beep(freq,dur,type,vol){
+/* ---------- 音樂與音效（全部原創合成，失敗絕不阻遊戲） ----------
+   所有旋律均為原創：卡通車用可愛音樂盒/晶片風、主頁用日式史詩風，
+   不使用任何既有角色主題曲或動畫主題曲旋律。 */
+var audioCtx=null, musicGain=null, sfxGain=null;
+var desiredTrack=null, playingTrack=null, musicTimer=null, musicStep=0, nextStepTime=0;
+var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
+function ensureAudio(){
   try{
-    if(!audioCtx){ var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return; audioCtx=new AC(); }
+    if(!audioCtx){
+      var AC=window.AudioContext||window.webkitAudioContext; if(!AC) return false;
+      audioCtx=new AC();
+      musicGain=audioCtx.createGain(); musicGain.gain.value=0.5; musicGain.connect(audioCtx.destination);
+      sfxGain=audioCtx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(audioCtx.destination);
+    }
     if(audioCtx.state==='suspended') audioCtx.resume();
+    return true;
+  }catch(e){ return false; }
+}
+function midiHz(m){ return 440*Math.pow(2,(m-69)/12); }
+function toneAt(freq,when,dur,type,vol,dest,slideTo){
+  try{
     var o=audioCtx.createOscillator(), g=audioCtx.createGain();
-    o.type=type||'square'; o.frequency.value=freq;
-    g.gain.setValueAtTime(vol||0.05,audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+(dur||0.12));
-    o.connect(g); g.connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime+(dur||0.12));
+    o.type=type||'sine'; o.frequency.setValueAtTime(freq,when);
+    if(slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30,slideTo),when+dur);
+    g.gain.setValueAtTime(0.0001,when);
+    g.gain.exponentialRampToValueAtTime(vol||0.08,when+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+    o.connect(g); g.connect(dest||sfxGain);
+    o.start(when); o.stop(when+dur+0.05);
   }catch(e){}
+}
+function noiseAt(when,dur,vol,filterFreq,type,dest){
+  try{
+    var len=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
+    var buf=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+    var data=buf.getChannelData(0);
+    for(var i=0;i<len;i++) data[i]=(Math.random()*2-1)*(1-i/len);
+    var src=audioCtx.createBufferSource(); src.buffer=buf;
+    var f=audioCtx.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=filterFreq||900;
+    var g=audioCtx.createGain(); g.gain.setValueAtTime(vol||0.12,when);
+    g.gain.exponentialRampToValueAtTime(0.0001,when+dur);
+    src.connect(f); f.connect(g); g.connect(dest||sfxGain);
+    src.start(when);
+  }catch(e){}
+}
+function beep(freq,dur,type,vol){
+  if(!save.sfxOn) return;
+  if(!ensureAudio()) return;
+  toneAt(freq,audioCtx.currentTime,dur||0.12,type||'square',(vol||0.05)*1.4,sfxGain);
+}
+function vibrate(pattern){
+  try{
+    if(!save.vibrateOn) return;
+    if(navigator&&typeof navigator.vibrate==='function') navigator.vibrate(pattern);
+  }catch(e){}
+}
+function vibrateHit(){
+  var now=Date.now();
+  if(now-lastVibrateAt<260) return;
+  lastVibrateAt=now;
+  vibrate(60);
+}
+function sfx(name){
+  if(!save.sfxOn) return;
+  if(!ensureAudio()) return;
+  try{
+    var t=audioCtx.currentTime;
+    if(name==='shoot'){ noiseAt(t,0.09,0.10,2600,'bandpass'); toneAt(520,t,0.1,'sawtooth',0.05,sfxGain,140); }
+    else if(name==='enemyShoot'){
+      var now=Date.now(); if(now-lastEnemyShotAt<180) return; lastEnemyShotAt=now;
+      toneAt(300,t,0.08,'square',0.018,sfxGain,150);
+    }
+    else if(name==='enemyHit'){
+      var n2=Date.now(); if(n2-lastHitSfxAt<90) return; lastHitSfxAt=n2;
+      toneAt(820,t,0.06,'triangle',0.05,sfxGain,520); noiseAt(t,0.05,0.05,3200,'highpass');
+    }
+    else if(name==='explosion'){ noiseAt(t,0.5,0.22,420,'lowpass'); toneAt(120,t,0.45,'sine',0.16,sfxGain,38); }
+    else if(name==='playerHit'){ toneAt(150,t,0.16,'sawtooth',0.09,sfxGain,70); noiseAt(t,0.14,0.1,700,'lowpass'); }
+    else if(name==='dash'){ noiseAt(t,0.28,0.09,1400,'bandpass'); toneAt(500,t,0.26,'sine',0.05,sfxGain,1250); }
+    else if(name==='coin'){ toneAt(1180,t,0.09,'sine',0.06); toneAt(1560,t+0.07,0.14,'sine',0.06); }
+    else if(name==='click'){ toneAt(720,t,0.06,'sine',0.045); }
+    else if(name==='buy'){ [784,988,1175,1568].forEach(function(f,i){ toneAt(f,t+i*0.08,0.16,'triangle',0.07); }); }
+    else if(name==='equip'){ toneAt(660,t,0.1,'triangle',0.06); toneAt(990,t+0.08,0.16,'triangle',0.06); }
+    else if(name==='error'){ toneAt(180,t,0.18,'square',0.06); toneAt(150,t+0.12,0.2,'square',0.06); }
+    else if(name==='wave'){ toneAt(392,t,0.22,'sawtooth',0.055); toneAt(523,t+0.16,0.3,'sawtooth',0.055); noiseAt(t,0.3,0.05,500,'lowpass'); }
+    else if(name==='gameover'){ [523,440,349,262].forEach(function(f,i){ toneAt(f,t+i*0.24,0.34,'triangle',0.09); }); noiseAt(t,0.7,0.14,380,'lowpass'); }
+  }catch(e){}
+}
+/* 原創旋律（MIDI 音高，0=休止；每小節 8 個八分音符，共 4 小節循環） */
+var TRACKS={
+  menu:{bpm:96,wave:'triangle',vol:0.11,drum:'taiko',flute:[69,0,72,0,76,0,72,0],
+    mel:[69,0,72,74,76,0,74,72, 69,0,67,69,72,0,0,0, 65,0,69,72,74,0,72,69, 67,0,64,67,69,0,0,0],
+    bass:[45,0,0,0,43,0,0,0, 41,0,0,0,43,0,0,0]},
+  battle:{bpm:142,wave:'sawtooth',vol:0.055,drum:'battle',
+    mel:[62,0,62,65,62,0,60,62, 64,0,64,67,64,0,62,60, 62,0,62,65,69,0,67,65, 64,62,60,62,0,0,59,0],
+    bass:[38,38,0,38,41,0,38,0, 36,36,0,36,43,0,41,0]},
+  melody:{bpm:112,wave:'sine',vol:0.13,drum:'cute',box:true,
+    mel:[72,76,79,76,81,79,76,72, 74,77,81,77,79,0,76,0, 72,76,79,76,84,81,79,76, 77,74,72,74,72,0,0,0],
+    bass:[48,0,55,0,53,0,55,0, 48,0,55,0,50,0,55,0]},
+  cinnamon:{bpm:94,wave:'triangle',vol:0.11,drum:'soft',
+    mel:[77,0,81,0,84,0,81,77, 79,0,76,0,74,0,0,0, 77,0,81,0,86,0,84,81, 79,0,77,0,77,0,0,0],
+    bass:[53,0,0,60,0,0,57,0, 53,0,0,60,0,0,53,0]},
+  kuromi:{bpm:134,wave:'square',vol:0.05,drum:'cute',
+    mel:[69,72,76,75,72,69,68,69, 71,74,79,76,74,71,0,0, 69,72,76,75,81,79,76,75, 72,71,68,71,69,0,0,0],
+    bass:[45,0,45,0,41,0,43,0, 45,0,45,0,40,0,43,0]},
+  purin:{bpm:100,wave:'triangle',vol:0.12,drum:'soft',
+    mel:[79,0,76,74,72,0,74,0, 76,0,79,0,81,0,79,0, 79,0,76,74,72,74,76,0, 74,0,71,0,72,0,0,0],
+    bass:[43,0,50,0,48,0,50,0, 43,0,50,0,47,0,43,0]},
+  maltese:{bpm:120,wave:'triangle',vol:0.11,drum:'cute',
+    mel:[74,78,81,78,83,81,78,74, 76,79,83,79,81,0,78,0, 74,78,81,86,83,81,78,76, 78,76,74,76,74,0,0,0],
+    bass:[50,0,57,0,55,0,57,0, 50,0,57,0,52,0,57,0]},
+  golden:{bpm:126,wave:'square',vol:0.045,drum:'cute',
+    mel:[76,80,83,80,88,83,80,76, 78,81,85,81,83,0,80,0, 76,80,83,88,85,83,80,78, 81,78,76,78,76,0,0,0],
+    bass:[52,0,59,0,57,0,59,0, 52,0,59,0,54,0,59,0]}
+};
+function trackForVehicle(id){
+  return TRACKS[id]?id:'battle';
+}
+function scheduleStep(track,step,when){
+  var mel=track.mel[step%track.mel.length];
+  if(mel){
+    toneAt(midiHz(mel),when,0.34,track.wave,track.vol,musicGain);
+    if(track.box) toneAt(midiHz(mel+12),when,0.2,'sine',track.vol*0.35,musicGain);
+  }
+  if(step%2===0){
+    var b=track.bass[(step/2)%track.bass.length];
+    if(b) toneAt(midiHz(b),when,0.42,'triangle',0.1,musicGain);
+  }
+  if(track.flute&&step%8===0){
+    var f=track.flute[(step/8)%track.flute.length];
+    if(f){
+      try{
+        var o=audioCtx.createOscillator(), g=audioCtx.createGain(), lfo=audioCtx.createOscillator(), lg=audioCtx.createGain();
+        o.type='sine'; o.frequency.value=midiHz(f+12);
+        lfo.frequency.value=5.2; lg.gain.value=4; lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0.0001,when);
+        g.gain.exponentialRampToValueAtTime(0.045,when+0.18);
+        g.gain.exponentialRampToValueAtTime(0.0001,when+1.5);
+        o.connect(g); g.connect(musicGain);
+        o.start(when); lfo.start(when); o.stop(when+1.6); lfo.stop(when+1.6);
+      }catch(e){}
+    }
+  }
+  var beat=step%8;
+  if(track.drum==='taiko'){
+    if(beat===0||beat===3||beat===6){ toneAt(95,when,0.4,'sine',0.24,musicGain,48); noiseAt(when,0.08,0.05,600,'lowpass',musicGain); }
+    if(beat===4) noiseAt(when,0.06,0.035,2400,'bandpass',musicGain);
+  }else if(track.drum==='battle'){
+    if(beat%2===0){ toneAt(85,when,0.3,'sine',0.2,musicGain,45); }
+    if(beat===2||beat===6) noiseAt(when,0.09,0.07,1800,'bandpass',musicGain);
+    if(beat%2===1) noiseAt(when,0.03,0.025,6000,'highpass',musicGain);
+  }else if(track.drum==='cute'){
+    if(beat===0||beat===4) toneAt(150,when,0.18,'sine',0.1,musicGain,80);
+    if(beat===2||beat===6) noiseAt(when,0.05,0.04,3200,'bandpass',musicGain);
+    if(beat%2===1) noiseAt(when,0.025,0.018,7000,'highpass',musicGain);
+  }else if(track.drum==='soft'){
+    if(beat===0||beat===4) toneAt(130,when,0.22,'sine',0.07,musicGain,75);
+    if(beat===6) noiseAt(when,0.04,0.025,4000,'highpass',musicGain);
+  }
+}
+function musicSchedulerTick(){
+  try{
+    if(!playingTrack||!audioCtx) return;
+    var track=TRACKS[playingTrack];
+    var stepDur=60/track.bpm/2;
+    while(nextStepTime<audioCtx.currentTime+0.28){
+      scheduleStep(track,musicStep,nextStepTime);
+      musicStep++; nextStepTime+=stepDur;
+    }
+  }catch(e){}
+}
+function playMusic(id){
+  desiredTrack=id;
+  try{
+    if(!save.musicOn){ stopMusic(true); return; }
+    if(playingTrack===id&&musicTimer) return;
+    if(!ensureAudio()) return;
+    try{ if(musicGain&&gameState!=='paused') musicGain.gain.value=0.5; }catch(e){}
+    stopMusic(true);
+    playingTrack=id; musicStep=0;
+    nextStepTime=audioCtx.currentTime+0.06;
+    musicSchedulerTick();
+    musicTimer=setInterval(musicSchedulerTick,90);
+  }catch(e){}
+}
+function stopMusic(keepDesired){
+  try{ if(musicTimer) clearInterval(musicTimer); }catch(e){}
+  musicTimer=null; playingTrack=null;
+  if(!keepDesired) desiredTrack=null;
+}
+function updateMusicLabels(){
+  var m='🎵 音樂：'+(save.musicOn?'開':'關');
+  var mb=document.getElementById('musicBtn'); if(mb) mb.textContent=m;
+  var pm=document.getElementById('pauseMusicBtn'); if(pm) pm.textContent=m;
+  var ps=document.getElementById('pauseSfxBtn'); if(ps) ps.textContent='🔊 音效：'+(save.sfxOn?'開':'關');
+  var pv=document.getElementById('pauseVibrateBtn'); if(pv) pv.textContent='📳 震動：'+(save.vibrateOn?'開':'關');
+}
+function setMusicOn(on){
+  save.musicOn=on; persist(); updateMusicLabels();
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -394,12 +590,57 @@ function buildMaltese(v){
   var flake=ball(0.09,0xffffff,-0.35,0.08,0.82); t.add(flake);
   return finishCartoon(g,0x9fd8f0);
 }
+function outlinedBallC(r,color,x,y,z,sx,sy,sz){
+  var grp=new THREE.Group();
+  var outline=new THREE.Mesh(new THREE.SphereGeometry(r*1.08,24,18),
+    new THREE.MeshBasicMaterial({color:0x2a2118,side:THREE.BackSide}));
+  outline.scale.set(sx||1,sy||1,sz||1);
+  var inner=ball(r,color,0,0,0,sx,sy,sz);
+  grp.add(outline); grp.add(inner); grp.position.set(x,y,z);
+  return grp;
+}
+function buildGolden(v){
+  var g=cartoonBase(0xf2d5a0,0xff6b81), t=g.userData.turret;
+  /* 圓頭連粗黑手繪外框（跟參考圖） */
+  t.add(outlinedBallC(0.84,0xf6dcb2,0,0.66,0,1.05,0.95,0.92));
+  [-1,1].forEach(function(s){
+    var ear=outlinedBallC(0.4,0xecc98f,s*0.84,0.52,0,0.6,1.5,0.78);
+    ear.rotation.z=s*0.35; t.add(ear);
+  });
+  /* 淺色口鼻 */
+  t.add(ball(0.42,0xfff6e3,0,0.42,0.62,1.15,0.8,0.7));
+  t.add(eye(-0.3,0.78,0.76,0.08,0x2a2118)); t.add(eye(0.3,0.78,0.76,0.08,0x2a2118));
+  t.add(ball(0.1,0x2a2118,0,0.6,0.94,1.2,0.85,0.6));
+  [-1,1].forEach(function(s){
+    var smile=torus(0.15,0.032,0x2a2118,s*0.15,0.52,0.92,Math.PI*0.9);
+    smile.rotation.z=Math.PI+(s>0?-0.12:0.12); t.add(smile);
+  });
+  /* 張口笑 + 粉紅脷 */
+  t.add(ball(0.19,0x6b3436,0,0.3,0.86,0.95,1.1,0.5));
+  t.add(ball(0.13,0xff8fa3,0,0.24,0.94,0.9,1.15,0.45));
+  /* 紅粉色頸圈 */
+  var collar=torus(0.74,0.11,0xff6b81,0,-0.08,0.1);
+  collar.rotation.x=Math.PI/2-0.15; collar.scale.set(1,1.12,1); t.add(collar);
+  /* 舉起揮手嘅前爪（連肉球） */
+  var arm=cyl(0.17,0.2,0.95,0xf2d5a0,0.92,0.55,0.42,14);
+  arm.rotation.z=-0.22; t.add(arm);
+  var paw=outlinedBallC(0.3,0xf6dcb2,1.04,1.12,0.5,0.85,1.15,0.7); t.add(paw);
+  t.add(ball(0.09,0x2a2118,1.04,1.02,0.74,1,1.2,0.5));
+  [[-0.13,1.24],[0,1.3],[0.13,1.24]].forEach(function(o){
+    t.add(ball(0.05,0x2a2118,1.04+o[0],o[1],0.72,1,1.2,0.5));
+  });
+  /* 另一隻前爪放低 + 尾巴 */
+  t.add(outlinedBallC(0.26,0xf6dcb2,-0.72,-0.28,0.55,1.1,0.6,0.95));
+  var tail=ball(0.3,0xecc98f,0.55,0.75,-1.55,0.7,1.5,0.7); tail.rotation.x=-0.6; g.add(tail);
+  return finishCartoon(g,0xff6b81);
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
   if(v.kind==='cinnamon') return buildCinnamon(v);
   if(v.kind==='kuromi') return buildKuromi(v);
   if(v.kind==='purin') return buildPurin(v);
+  if(v.kind==='golden') return buildGolden(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -571,6 +812,7 @@ var cameraMode='third'; /* third | first */
 var player=null, playerVel=new THREE.Vector3(), bodyYaw=0, turretYaw=0, aimYaw=0, camYaw=0;
 var hp=100, shield=50, energy=100, score=0, kills=0, runCoins=0, survival=0;
 var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
+var waveCount=1, waveTimer=45;
 var enemies=[], bullets=[], particles=[];
 var keys={};
 var fireHeld=false, dashQueued=false;
@@ -613,7 +855,7 @@ function toggleCamera(){
   cameraMode=cameraMode==='third'?'first':'third';
   updateCameraBtn();
   toast(cameraMode==='first'?'第一身視角':'第三身視角',900);
-  beep(660,0.07,'sine',0.04);
+  sfx('click');
 }
 function fmtTime(sec){
   var m=Math.floor(sec/60), s=Math.floor(sec%60);
@@ -739,7 +981,7 @@ function playerShoot(){
   muzzleFlash.material.opacity=0.95;
   muzzleFlash.scale.setScalar(1.25);
   muzzleLight.position.copy(tipPos); muzzleLight.intensity=2.4;
-  beep(180,0.1,'sawtooth',0.045);
+  sfx('shoot');
 }
 function damagePlayer(amount){
   if(gameState!=='playing') return;
@@ -747,7 +989,7 @@ function damagePlayer(amount){
   if(shield>0){ var absorbed=Math.min(shield,left); shield-=absorbed; left-=absorbed; }
   hp-=left;
   shake=Math.min(0.7,shake+0.3);
-  beep(90,0.16,'sawtooth',0.06);
+  sfx('playerHit'); vibrateHit();
   if(hp<=0){ hp=0; gameOver(); }
   updateHUD();
 }
@@ -761,7 +1003,7 @@ function killEnemy(index){
   var gain=e.kind==='tank'?90:(e.kind==='spider'?130:70);
   runCoins+=gain;
   toast('擊毀敵軍 +'+gain+' 🪙',850);
-  beep(520,0.14,'triangle',0.06);
+  sfx('explosion'); setTimeout(function(){ sfx('coin'); },160);
 }
 function clearField(){
   enemies.forEach(function(e){ scene.remove(e.mesh); disposeGroup(e.mesh); });
@@ -777,6 +1019,7 @@ function startGame(){
   playerVel.set(0,0,0);
   hp=100; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
   fireCooldown=0; dashCooldown=0; dashTime=0; recoil=0; spawnTimer=0.4; shake=0;
+  waveCount=1; waveTimer=45;
   gameState='playing';
   el('startScreen').classList.add('hidden');
   el('garageScreen').classList.add('hidden');
@@ -785,7 +1028,9 @@ function startGame(){
   showGameUI(true); updateCameraBtn(); updateHUD();
   for(var i=0;i<4;i++) spawnEnemy();
   toast('戰鬥開始！',1200);
-  beep(440,0.12,'triangle',0.05);
+  ensureAudio();
+  playMusic(trackForVehicle(save.equipped));
+  sfx('wave');
 }
 function endToMenu(){
   if(runCoins>0){ save.coins+=runCoins; runCoins=0; persist(); }
@@ -798,6 +1043,7 @@ function endToMenu(){
   el('gameOverScreen').classList.add('hidden');
   el('garageScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
+  playMusic('menu');
 }
 function gameOver(){
   gameState='over';
@@ -811,15 +1057,19 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
-  beep(140,0.5,'sawtooth',0.07);
+  stopMusic();
+  sfx('gameover'); vibrate([100,50,100]);
 }
 function pauseGame(on){
   if(on&&gameState==='playing'){
     gameState='paused';
     el('pauseScreen').classList.remove('hidden');
+    updateMusicLabels();
+    try{ if(musicGain) musicGain.gain.value=0.16; }catch(e){}
   }else if(!on&&gameState==='paused'){
     gameState='playing';
     el('pauseScreen').classList.add('hidden');
+    try{ if(musicGain) musicGain.gain.value=0.5; }catch(e){}
     clock.getDelta();
   }
 }
@@ -872,7 +1122,8 @@ function renderGarage(){
       '<div class="vprice'+(owned?' owned':'')+'">'+
       (save.equipped===v.id?'已裝備 ✓':(owned?'已擁有':v.price+' 🪙'))+'</div>';
     card.addEventListener('click',function(){
-      selectedId=v.id; renderGarage(); refreshPreview(); beep(700,0.06,'sine',0.035);
+      selectedId=v.id; renderGarage(); refreshPreview(); sfx('click');
+      ensureAudio(); playMusic(TRACKS[v.id]?v.id:'menu');
     });
     grid.appendChild(card);
   });
@@ -885,24 +1136,28 @@ function openGarage(){
   el('garageScreen').classList.remove('hidden');
   selectedId=save.equipped;
   renderGarage();
+  ensureAudio(); playMusic(TRACKS[selectedId]?selectedId:'menu');
 }
 el('buyEquipBtn').addEventListener('click',function(){
   var v=vehicleById(selectedId);
   var owned=save.owned.indexOf(v.id)>=0;
   if(!owned){
-    if(save.coins<v.price){ toast('金幣不足！需要 '+v.price+' 🪙，打多幾場儲金幣啦',2200); beep(160,0.18,'square',0.05); return; }
+    if(save.coins<v.price){ toast('金幣不足！需要 '+v.price+' 🪙，打多幾場儲金幣啦',2200); sfx('error'); return; }
     save.coins-=v.price; save.owned.push(v.id);
     toast('已購買 '+v.name+'！',1600);
+    sfx('buy'); vibrate(30);
   }
   save.equipped=v.id; persist();
   setPlayerVehicle();
   renderGarage();
-  beep(880,0.12,'triangle',0.055);
+  sfx('equip');
+  ensureAudio(); playMusic(TRACKS[v.id]?v.id:'menu');
 });
 el('garageBackBtn').addEventListener('click',function(){
   el('garageScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
   gameState='menu';
+  playMusic('menu');
 });
 el('garageBtn').addEventListener('click',openGarage);
 el('startBtn').addEventListener('click',startGame);
@@ -1078,7 +1333,7 @@ function updatePlayer(dt){
     dashQueued=false;
     if(dashCooldown<=0&&energy>=22){
       dashTime=0.3; dashCooldown=2.5; energy-=22;
-      beep(980,0.14,'sine',0.05);
+      sfx('dash'); vibrate(25);
       explode(player.position.clone().add(new THREE.Vector3(0,0.5,0)),0x7df9ff,8);
     }else if(dashCooldown>0){
       toast('衝刺冷卻中…',700);
@@ -1132,7 +1387,7 @@ function updateEnemies(dt){
       e.mesh.userData.barrelTip.getWorldPosition(tipPos);
       var spread=(Math.random()-0.5)*0.07;
       fireBullet(tipPos,yaw+spread,false,34,e.kind==='tank'?13:9,0xff5252);
-      beep(150,0.08,'square',0.018);
+      sfx('enemyShoot');
     }
     e.bar.lookAt(camera.position.x,e.mesh.position.y+e.bar.position.y,camera.position.z);
     var frac=Math.max(0,e.hp/e.maxHp);
@@ -1174,7 +1429,7 @@ function updateBullets(dt){
           e.hp-=b.damage; e.flash=0.13;
           explode(b.mesh.position.clone(),0xffd76a,7);
           score+=10;
-          beep(760,0.06,'triangle',0.035);
+          sfx('enemyHit');
           if(e.hp<=0) killEnemy(j);
           dead=true; break;
         }
@@ -1244,6 +1499,8 @@ function animate(){
   if(gameState==='playing'){
     survival+=dt;
     score+=dt*2;
+    waveTimer-=dt;
+    if(waveTimer<=0){ waveTimer=45; waveCount++; toast('第 '+waveCount+' 波敵軍來襲！',1600); sfx('wave'); vibrate(40); }
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
@@ -1260,6 +1517,20 @@ function animate(){
   updateCamera(dt);
   renderer.render(scene,camera);
 }
+el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); if(save.musicOn&&gameState==='menu') playMusic('menu'); });
+el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
+el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
+el('pauseVibrateBtn').addEventListener('click',function(){ save.vibrateOn=!save.vibrateOn; persist(); updateMusicLabels(); if(save.vibrateOn) vibrate(40); });
+var firstGestureDone=false;
+function firstGesture(){
+  if(firstGestureDone) return; firstGestureDone=true;
+  ensureAudio();
+  if(gameState==='menu') playMusic('menu');
+  else if(gameState==='garage') playMusic(TRACKS[selectedId]?selectedId:'menu');
+}
+document.addEventListener('pointerdown',firstGesture);
+document.addEventListener('keydown',firstGesture);
+updateMusicLabels();
 updateCameraBtn();
 animate();
 }
