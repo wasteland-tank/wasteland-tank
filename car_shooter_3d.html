@@ -94,6 +94,16 @@
     .hint { margin-top:8px; font-size:12px; }
   }
   @media (max-width:560px){ .barOuter{width:27vw;} #previewWrap{height:185px;} }
+  #lobbyScreen { background:rgba(8,12,28,.94); justify-content:flex-start; overflow-y:auto; touch-action:pan-y; padding-top:5vh; }
+  #lobbyScreen h2 { font-size:34px; color:#ffd76a; text-shadow:0 4px 18px #000; margin-bottom:6px; }
+  #lobbyStatus { max-width:min(520px,92vw); text-align:center; color:#cfe8ff; font-size:16px; line-height:1.65; margin:8px 0 14px; }
+  #lobbyCodeInput { width:min(280px,78vw); padding:15px; font-size:26px; font-weight:900; letter-spacing:.35em; text-align:center; text-transform:uppercase; color:#10203c; background:#eaf6ff; border:3px solid #38b6ff; border-radius:16px; outline:none; }
+  #lobbyCodeBig { font-size:clamp(38px,11vw,56px); font-weight:900; letter-spacing:.28em; color:#ffd76a; text-shadow:0 4px 0 #8a3403,0 8px 24px #000; margin:4px 0 2px; }
+  #lobbyCount { font-size:19px; font-weight:800; color:#8ef0b3; margin:8px 0; }
+  #lobbyPlayers { width:min(420px,92vw); margin:6px 0 14px; }
+  .lobbyRow { display:flex; align-items:center; gap:10px; background:rgba(22,35,63,.9); border:2px solid #33507e; border-radius:14px; padding:12px 16px; margin:7px 0; font-size:18px; }
+  .lobbyDot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; flex:none; }
+  .bigBtn:disabled { cursor:default; }
 </style>
 </head>
 <body>
@@ -130,9 +140,30 @@
   <h1 class="title">荒野戰車 3D 🎄</h1>
   <div class="subtitle">🌙 聖誕夜雪地戰場・星空流星・第一身 / 第三身自由切換 ❄️</div>
   <button id="startBtn" class="bigBtn">啟動戰車</button>
+  <button id="multiBtn" class="bigBtn blue">👥 多人合作（2-4 人）</button>
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
   <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
   <div class="hint">左搖桿移動・右邊拖動瞄準・開火掣射擊<br>電腦：WASD 移動・空白鍵開火・C / V 切換視角・Shift 衝刺</div>
+</div>
+
+<div id="lobbyScreen" class="overlay hidden">
+  <h2>👥 多人合作</h2>
+  <div id="lobbyStatus">開房俾朋友入碼，或者輸入朋友嘅房間碼加入。</div>
+  <div id="lobbyJoinRow">
+    <button id="lobbyCreateBtn" class="bigBtn">🏠 建立房間</button>
+    <div style="text-align:center;margin:14px 0 8px;color:#cfe8ff;font-weight:700;">— 或者輸入房間碼加入 —</div>
+    <div style="text-align:center;"><input id="lobbyCodeInput" maxlength="6" placeholder="房間碼" autocomplete="off" autocapitalize="characters"></div>
+    <button id="lobbyJoinBtn" class="bigBtn blue">🚪 加入房間</button>
+  </div>
+  <div id="lobbyRoom" class="hidden" style="text-align:center;">
+    <div style="color:#cfe8ff;font-weight:700;">房間碼（俾朋友輸入）</div>
+    <div id="lobbyCodeBig"><span id="lobbyCode">----</span></div>
+    <button id="lobbyCopyBtn" class="bigBtn blue" style="width:auto;min-width:190px;font-size:18px;padding:11px 18px;">📋 複製房間碼</button>
+    <div id="lobbyCount">1 / 4 人</div>
+    <div id="lobbyPlayers"></div>
+    <button id="lobbyStartBtn" class="bigBtn">▶ 開始遊戲</button>
+  </div>
+  <button id="lobbyLeaveBtn" class="bigBtn blue">離開 / 返回主頁</button>
 </div>
 
 <div id="garageScreen" class="overlay hidden">
@@ -171,6 +202,7 @@
 <div id="errorBox" class="hidden"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -205,7 +237,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v7-menu-mp3';
+var APP_VERSION='3d-v8-multiplayer';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -1414,6 +1446,7 @@ var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
 var waveCount=1, waveTimer=45;
 var boss=null, bossLevel=0, nextBossScore=3000, bossIntro=0;
 var enemies=[], bullets=[], particles=[];
+var enemySeq=0;
 var keys={};
 var fireHeld=false, dashQueued=false;
 var sensitivity=1;
@@ -1539,14 +1572,21 @@ function collideObstacles(pos,radius){
   if(dc>ARENA_R-2){ pos.x*= (ARENA_R-2)/dc; pos.z*=(ARENA_R-2)/dc; }
 }
 function spawnEnemy(){
-  if(enemies.length>=12) return;
+  var cap=mp.active?12+(mpPlayerList().length-1)*3:12;
+  if(enemies.length>=cap) return;
   var kinds=['snowman','reindeer','snowman','reindeer'];
   var kind=kinds[Math.floor(Math.random()*kinds.length)];
   var mesh=buildEnemy(kind);
   var a=Math.random()*Math.PI*2, d=55+Math.random()*35;
+  var cx=player.position.x, cz=player.position.z;
+  if(mp.active&&mp.isHost){
+    var alive=mpPlayerList().filter(function(pp){return pp.slot===1?!mpDead:pp.alive;});
+    if(alive.length){ var pick=alive[Math.floor(Math.random()*alive.length)];
+      cx=pick.slot===1?player.position.x:pick.tx; cz=pick.slot===1?player.position.z:pick.tz; }
+  }
   mesh.position.set(
-    THREE.MathUtils.clamp(player.position.x+Math.cos(a)*d,-ARENA_R+6,ARENA_R-6),0,
-    THREE.MathUtils.clamp(player.position.z+Math.sin(a)*d,-ARENA_R+6,ARENA_R-6));
+    THREE.MathUtils.clamp(cx+Math.cos(a)*d,-ARENA_R+6,ARENA_R-6),0,
+    THREE.MathUtils.clamp(cz+Math.sin(a)*d,-ARENA_R+6,ARENA_R-6));
   var level=1+survival/75;
   var baseHp=kind==='reindeer'?70:45;
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
@@ -1559,7 +1599,7 @@ function spawnEnemy(){
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.14; mesh.add(ringGlow);
   scene.add(mesh);
   enemies.push({
-    mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
+    id:++enemySeq,mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
     speed:(kind==='snowman'?8.5:7)*(0.9+Math.random()*0.3),
     shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10
   });
@@ -1575,6 +1615,7 @@ function spawnBoss(){
     THREE.MathUtils.clamp(player.position.z+ahead.z*36,-ARENA_R+8,ARENA_R-8));
   mesh.rotation.y=Math.atan2(player.position.x-mesh.position.x,player.position.z-mesh.position.z);
   var maxHp=1400+(bossLevel-1)*900;
+  if(mp.active) maxHp=Math.round(maxHp*(1+(mpPlayerList().length-1)*0.6));
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
   var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),new THREE.MeshBasicMaterial({color:0xffd76a}));
   var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg); bar.position.y=4.15; mesh.add(bar);
@@ -1582,7 +1623,7 @@ function spawnBoss(){
     new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0.95}));
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.1; mesh.add(ringGlow);
   scene.add(mesh);
-  boss={mesh:mesh,kind:'santa',isBoss:true,hp:maxHp,maxHp:maxHp,
+  boss={id:++enemySeq,mesh:mesh,kind:'santa',isBoss:true,hp:maxHp,maxHp:maxHp,
     speed:4.4+bossLevel*0.35,shootCd:2.2,bar:bar,barFg:barFg,flash:0,
     phase:Math.random()*10,chargeCd:5,chargeTime:0,chargeYaw:0,attackFlip:false};
   enemies.push(boss);
@@ -1594,14 +1635,21 @@ function spawnBoss(){
   explode(center,0x51ff7a,22); explode(center,0xffffff,26);
   muzzleLight.position.copy(center); muzzleLight.intensity=6;
   updateHUD();
+  if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,level:bossLevel,
+    x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
-function fireBullet(from,yaw,friendly,speed,damage,color,aoe){
+function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot){
   var mesh=new THREE.Mesh(new THREE.SphereGeometry(friendly?0.17:0.2,12,10),
     new THREE.MeshBasicMaterial({color:color||0xffd76a}));
   mesh.position.copy(from);
   scene.add(mesh);
-  bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,damage:damage||26,life:2.2,aoe:aoe||0});
+  bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
+    damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly});
   if(aoe) mesh.scale.setScalar(2.1);
+  if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
+    mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
+      speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0},exceptSlot);
+  }
 }
 function explode(pos,color,count){
   for(var i=0;i<(count||16);i++){
@@ -1630,7 +1678,7 @@ function nearestEnemy(maxDist,coneYaw,coneAngle){
   return best;
 }
 function playerShoot(){
-  if(fireCooldown>0||gameState!=='playing') return;
+  if(fireCooldown>0||gameState!=='playing'||mpDead) return;
   fireCooldown=0.24;
   var target=nearestEnemy(85,aimYaw,0.65);
   var yaw=aimYaw;
@@ -1641,7 +1689,12 @@ function playerShoot(){
   }
   var tipPos=new THREE.Vector3();
   player.userData.barrelTip.getWorldPosition(tipPos);
-  fireBullet(tipPos,yaw,true,62,30,0xffd76a);
+  if(mp.active&&!mp.isHost){
+    fireBullet(tipPos,yaw,true,62,30,0xffd76a,0,true);
+    mpSendHost({t:'shot',x:tipPos.x,y:tipPos.y,z:tipPos.z,yaw:yaw});
+  }else{
+    fireBullet(tipPos,yaw,true,62,30,0xffd76a);
+  }
   recoil=1; shake=Math.min(0.35,shake+0.12);
   muzzleFlash.position.copy(tipPos);
   muzzleFlash.material.opacity=0.95;
@@ -1650,13 +1703,21 @@ function playerShoot(){
   sfx('shoot');
 }
 function damagePlayer(amount){
-  if(gameState!=='playing') return;
+  if(gameState!=='playing'||mpDead) return;
   var left=amount;
   if(shield>0){ var absorbed=Math.min(shield,left); shield-=absorbed; left-=absorbed; }
   hp-=left;
   shake=Math.min(0.7,shake+0.3);
   sfx('playerHit'); vibrateHit();
-  if(hp<=0){ hp=0; gameOver(); }
+  if(hp<=0){ hp=0;
+    if(mp.active&&mp.isHost){
+      var selfEntry=mp.players[1];
+      if(selfEntry){ selfEntry.alive=false; selfEntry.hp=0; selfEntry.respawnAt=survival+5; }
+      mpBroadcast({t:'death',slot:1});
+      mpEnterDeath();
+      mpCheckAllDead();
+    }else gameOver();
+  }
   updateHUD();
 }
 function killEnemy(index){
@@ -1675,6 +1736,10 @@ function killEnemy(index){
     toast('生命/護盾全滿！下一位 Boss 喺 '+nextBossScore+' 分出場',2800);
     sfx('bossDown'); setTimeout(function(){ sfx('coin'); },350);
     vibrate([60,40,60,40,140]);
+    if(mp.active&&mp.isHost){
+      mpPlayerList().forEach(function(p){ if(p.slot!==1){ p.hp=100; p.shield=50; } });
+      mpBroadcast({t:'bossDown'});
+    }
     updateHUD();
     return;
   }
@@ -1686,19 +1751,23 @@ function killEnemy(index){
   var gain=e.kind==='reindeer'?130:70;
   runCoins+=gain;
   toast('擊退'+(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+gain+' 🪙',850);
+  if(mp.active&&mp.isHost) mpBroadcast({t:'kill',kind:e.kind,gain:gain});
   sfx('explosion'); setTimeout(function(){ sfx('coin'); },160);
 }
 function clearField(){
   enemies.forEach(function(e){ scene.remove(e.mesh); disposeGroup(e.mesh); });
   bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); });
   particles.forEach(function(p){ scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
-  enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0;
+  enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0; mp.enemyMap={};
   el('bossBarWrap').classList.add('hidden'); el('bossBanner').style.opacity='0';
 }
-function startGame(){
+function startGame(){ beginRun(false); }
+function beginRun(isMP){
   clearField();
   setPlayerVehicle();
-  player.position.set(0,0,10); player.rotation.y=Math.PI;
+  player.visible=true; mpDead=false;
+  var spawnX=isMP?(mp.mySlot-2.5)*6:0;
+  player.position.set(spawnX,0,10); player.rotation.y=Math.PI;
   bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI;
   playerVel.set(0,0,0);
   hp=100; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
@@ -1710,14 +1779,23 @@ function startGame(){
   el('garageScreen').classList.add('hidden');
   el('gameOverScreen').classList.add('hidden');
   el('pauseScreen').classList.add('hidden');
+  el('lobbyScreen').classList.add('hidden');
   showGameUI(true); updateCameraBtn(); updateHUD();
-  for(var i=0;i<4;i++) spawnEnemy();
-  toast('戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',1800);
+  if(isMP) mpSetupRemotePlayers();
+  if(!isMP||mp.isHost){ var n0=isMP?4+(mpPlayerList().length-1)*2:4; for(var i=0;i<n0;i++) spawnEnemy(); }
+  toast(isMP?('👥 '+mpPlayerList().length+' 人合作開始！儲夠 3000 分打聖誕老人 Boss 🎅')
+            :'戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',2000);
   ensureAudio();
   playMusic(trackForVehicle(save.equipped));
   sfx('wave');
 }
 function endToMenu(){
+  if(mp.active&&!mp.leaving){
+    mp.leaving=true;
+    if(!mp.isHost) mpSendHost({t:'leave'});
+    mpCleanup(true);
+    mp.leaving=false;
+  }
   if(runCoins>0){ save.coins+=runCoins; runCoins=0; persist(); }
   clearField();
   gameState='menu';
@@ -1727,6 +1805,7 @@ function endToMenu(){
   el('pauseScreen').classList.add('hidden');
   el('gameOverScreen').classList.add('hidden');
   el('garageScreen').classList.add('hidden');
+  el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
   playMusic('menu');
 }
@@ -1747,6 +1826,7 @@ function gameOver(){
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
 }
 function pauseGame(on){
+  if(on&&mp.active&&gameState==='playing'){ toast('👥 多人合作進行中，唔可以暫停',1600); return; }
   if(on&&gameState==='playing'){
     gameState='paused';
     el('pauseScreen').classList.remove('hidden');
@@ -1847,7 +1927,7 @@ el('garageBackBtn').addEventListener('click',function(){
 });
 el('garageBtn').addEventListener('click',openGarage);
 el('startBtn').addEventListener('click',startGame);
-el('restartBtn').addEventListener('click',startGame);
+el('restartBtn').addEventListener('click',function(){ if(mp.active) endToMenu(); else startGame(); });
 el('overHomeBtn').addEventListener('click',endToMenu);
 el('homeBtn').addEventListener('click',endToMenu);
 el('cameraBtn').addEventListener('click',function(e){ e.preventDefault(); toggleCamera(); });
@@ -1937,7 +2017,7 @@ bindHoldButton('fireBtn',function(e){ firePointerId=e.pointerId; fireHeld=true; 
 bindHoldButton('dashBtn',function(){ dashQueued=true; },null);
 el('pauseBtn').addEventListener('click',function(e){ e.preventDefault(); pauseGame(true); });
 el('resumeBtn').addEventListener('click',function(){ pauseGame(false); });
-el('pauseRestartBtn').addEventListener('click',startGame);
+el('pauseRestartBtn').addEventListener('click',function(){ if(mp.active){ toast('多人遊戲唔可以重新開始',1600); return; } startGame(); });
 el('pauseHomeBtn').addEventListener('click',endToMenu);
 el('sensSlider').addEventListener('input',function(e){
   sensitivity=parseFloat(e.target.value)||1;
@@ -1975,6 +2055,7 @@ if(window.innerWidth<700){ sun.shadow.mapSize.set(1024,1024); renderer.setPixelR
 
 /* ---------- 主迴圈 ---------- */
 function updatePlayer(dt){
+  if(mpDead){ playerVel.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*6)); fireHeld=false; return; }
   var inputX=joyVec.x, inputY=joyVec.y;
   if(keys['a']||keys['arrowleft']) inputX-=1;
   if(keys['d']||keys['arrowright']) inputX+=1;
@@ -2048,8 +2129,22 @@ function updateEnemies(dt){
   if(spawnTimer<=0){ spawnTimer=interval; spawnEnemy(); if(survival>70&&Math.random()<0.5) spawnEnemy(); }
   for(var i=enemies.length-1;i>=0;i--){
     var e=enemies[i];
-    var dx=player.position.x-e.mesh.position.x;
-    var dz=player.position.z-e.mesh.position.z;
+    /* 目標：最近嘅存活玩家（單人=自己；多人房主計全隊） */
+    var tp={x:player.position.x,z:player.position.z,slot:1};
+    if(mp.active&&mp.isHost){
+      var bestD=1e12; tp=null;
+      mpPlayerList().forEach(function(p){
+        var alive=p.slot===1?!mpDead:p.alive;
+        if(!alive) return;
+        var px=p.slot===1?player.position.x:p.tx;
+        var pz=p.slot===1?player.position.z:p.tz;
+        var dd=(px-e.mesh.position.x)*(px-e.mesh.position.x)+(pz-e.mesh.position.z)*(pz-e.mesh.position.z);
+        if(dd<bestD){ bestD=dd; tp={x:px,z:pz,slot:p.slot}; }
+      });
+      if(!tp) continue;
+    }
+    var dx=tp.x-e.mesh.position.x;
+    var dz=tp.z-e.mesh.position.z;
     var dist=Math.sqrt(dx*dx+dz*dz);
     var yaw=Math.atan2(dx,dz);
     e.mesh.rotation.y=angleLerp(e.mesh.rotation.y,yaw,dt*4);
@@ -2123,7 +2218,8 @@ function updateEnemies(dt){
       });
     }
     if(dist<(e.isBoss?5.2:3.4)){
-      damagePlayer((e.isBoss?26:16)*dt*3);
+      if(mp.active&&mp.isHost&&tp.slot!==1) mpDamageRemote(mp.players[tp.slot],(e.isBoss?26:16)*dt*3);
+      else damagePlayer((e.isBoss?26:16)*dt*3);
       e.mesh.position.x-=Math.sin(yaw)*dt*7;
       e.mesh.position.z-=Math.cos(yaw)*dt*7;
     }
@@ -2142,7 +2238,7 @@ function updateBullets(dt){
         if(odx*odx+odz*odz<ob.r*ob.r*0.72&&b.mesh.position.y<7){ dead=true; break; }
       }
     }
-    if(!dead&&b.friendly){
+    if(!dead&&b.friendly&&!b.visualOnly){
       for(var j=enemies.length-1;j>=0;j--){
         var e=enemies[j];
         var dx=b.mesh.position.x-e.mesh.position.x;
@@ -2157,20 +2253,41 @@ function updateBullets(dt){
           dead=true; break;
         }
       }
-    }else if(!dead&&!b.friendly){
+    }else if(!dead&&!b.friendly&&!b.visualOnly){
       var pdx=b.mesh.position.x-player.position.x;
       var pdz=b.mesh.position.z-player.position.z;
-      if(pdx*pdx+pdz*pdz<3.1&&b.mesh.position.y<3.2){
+      if(!mpDead&&pdx*pdx+pdz*pdz<3.1&&b.mesh.position.y<3.2){
         damagePlayer(b.damage);
         explode(b.mesh.position.clone(),0xff5252,8);
         dead=true;
+      }else if(mp.active&&mp.isHost){
+        var plist=mpPlayerList();
+        for(var pi=0;pi<plist.length;pi++){
+          var rp=plist[pi];
+          if(rp.slot===1||!rp.alive) continue;
+          var rdx=b.mesh.position.x-rp.tx, rdz=b.mesh.position.z-rp.tz;
+          if(rdx*rdx+rdz*rdz<3.1&&b.mesh.position.y<3.2){
+            mpDamageRemote(rp,b.damage);
+            explode(b.mesh.position.clone(),0xff5252,8);
+            dead=true; break;
+          }
+        }
       }
     }
     if(dead){
       if(b.aoe&&!b.friendly&&gameState==='playing'){
         explode(b.mesh.position.clone(),0xff7b1c,24);
-        var adx=b.mesh.position.x-player.position.x, adz=b.mesh.position.z-player.position.z;
-        if(adx*adx+adz*adz<b.aoe*b.aoe) damagePlayer(b.damage);
+        if(!b.visualOnly){
+          var adx=b.mesh.position.x-player.position.x, adz=b.mesh.position.z-player.position.z;
+          if(!mpDead&&adx*adx+adz*adz<b.aoe*b.aoe) damagePlayer(b.damage);
+          if(mp.active&&mp.isHost){
+            mpPlayerList().forEach(function(rp){
+              if(rp.slot===1||!rp.alive) return;
+              var rdx=b.mesh.position.x-rp.tx, rdz=b.mesh.position.z-rp.tz;
+              if(rdx*rdx+rdz*rdz<b.aoe*b.aoe) mpDamageRemote(rp,b.damage);
+            });
+          }
+        }
         sfx('explosion');
       }
       scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose();
@@ -2202,6 +2319,18 @@ function updateCamera(dt){
   }
   var shakeX=(Math.random()-0.5)*shake*0.5;
   var shakeY=(Math.random()-0.5)*shake*0.4;
+  if(mpDead&&gameState==='playing'){
+    var focus=null;
+    mpPlayerList().forEach(function(p){
+      if(!focus&&p.slot!==mp.mySlot&&p.alive&&p.mesh) focus=p.mesh.position;
+    });
+    if(!focus&&boss) focus=boss.mesh.position;
+    if(focus){
+      camera.position.lerp(new THREE.Vector3(focus.x+11,7.5,focus.z+11),Math.min(1,dt*3));
+      camera.lookAt(focus.x,1.6,focus.z);
+      return;
+    }
+  }
   if(gameState==='menu'||gameState==='garage'){
     menuAngle+=dt*0.32;
     camera.position.set(Math.sin(menuAngle)*13.5,6.2,8+Math.cos(menuAngle)*13.5);
@@ -2241,16 +2370,27 @@ function animate(){
         [0xffd76a,0xffffff,0xff3355,0x51ff7a][Math.floor(Math.random()*4)],5);
     }
     updateBullets(dt);
+    if(mp.active){ if(mp.isHost) mpHostTick(dt); else mpGuestTick(dt); }
+    updateHUD();
+  }else if(gameState==='playing'&&mp.active&&!mp.isHost){
+    /* 客人：唔計分/唔生敵，全部跟房主快照 */
+    updatePlayer(dt);
+    mpGuestTick(dt);
+    updateBullets(dt);
     updateHUD();
   }else if(gameState==='playing'){
     survival+=dt;
     score+=dt*2;
     if(!boss&&score>=nextBossScore) spawnBoss();
     waveTimer-=dt;
-    if(waveTimer<=0){ waveTimer=45; waveCount++; toast('🎄 第 '+waveCount+' 波聖誕敵軍來襲！⛄🦌🎅',1600); sfx('wave'); vibrate(40); }
+    if(waveTimer<=0){ waveTimer=45; waveCount++;
+      toast('🎄 第 '+waveCount+' 波聖誕敵軍來襲！⛄🦌🎅',1600); sfx('wave'); vibrate(40);
+      if(mp.active&&mp.isHost) mpBroadcast({t:'toast',msg:'🎄 第 '+waveCount+' 波聖誕敵軍來襲！⛄🦌🎅'});
+    }
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
+    if(mp.active&&mp.isHost) mpHostTick(dt);
     updateHUD();
   }else if(gameState==='garage'&&previewRenderer&&previewModel){
     previewModel.rotation.y+=dt*0.9;
@@ -2266,6 +2406,549 @@ function animate(){
   updateCamera(dt);
   renderer.render(scene,camera);
 }
+
+/* ---------- 多人合作（2-4 人，PeerJS / WebRTC 點對點） ----------
+   房主權威：敵人、Boss、分數、金幣由房主計算並廣播快照；
+   客人傳送自己位置/瞄準/射擊，房主套用傷害。無需自建伺服器，
+   只用 PeerJS 免費雲端做配對（signaling），遊戲數據點對點直傳。 */
+var MP_SLOT_COLORS=[0xffd76a,0x38b6ff,0x51ff7a,0xff8fab];
+var MP_SLOT_CSS=['#ffd76a','#38b6ff','#51ff7a','#ff8fab'];
+var mp={active:false,isHost:false,started:false,peer:null,hostConn:null,
+  code:'',mySlot:0,players:{},snapTimer:0,inputTimer:0,enemyMap:{},leaving:false};
+var mpDead=false;
+function mpPlayerList(){
+  return Object.keys(mp.players).map(function(k){return mp.players[k];})
+    .sort(function(a,b){return a.slot-b.slot;});
+}
+function mpMyCar(){ var v=vehicleById(save.equipped); return {carId:v.id,carName:v.name}; }
+function mpMakeEntry(slot,carId,carName){
+  return {slot:slot,carId:carId,carName:carName,hp:100,shield:50,alive:true,
+    x:(slot-2.5)*6,z:10,bodyYaw:Math.PI,turretYaw:Math.PI,
+    tx:(slot-2.5)*6,tz:10,tBody:Math.PI,tTurret:Math.PI,
+    mesh:null,barFg:null,conn:null,respawnAt:0,lastShot:0};
+}
+function mpLobbyMsg(){
+  return {t:'lobby',code:mp.code,started:mp.started,
+    players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})};
+}
+function mpBroadcast(msg,exceptSlot){
+  if(!mp.isHost) return;
+  mpPlayerList().forEach(function(p){
+    if(p.slot===1||p.slot===exceptSlot||!p.conn) return;
+    try{ if(p.conn.open) p.conn.send(msg); }catch(e){}
+  });
+}
+function mpSendHost(msg){
+  try{ if(mp.hostConn&&mp.hostConn.open) mp.hostConn.send(msg); }catch(e){}
+}
+function mpSetLobbyStatus(txt){ el('lobbyStatus').textContent=txt; }
+function mpRenderLobby(){
+  var list=mpPlayerList();
+  el('lobbyCount').textContent=list.length+' / 4 人';
+  var html='';
+  for(var s=1;s<=4;s++){
+    var p=mp.players[s];
+    html+='<div class="lobbyRow"><span class="lobbyDot" style="background:'+MP_SLOT_CSS[s-1]+'"></span>'+
+      '<b>P'+s+'</b> '+(p?(p.carName+(s===mp.mySlot?'（你）':'')+(s===1?' 👑房主':'')):'<span style="opacity:.55">等待加入…</span>')+'</div>';
+  }
+  el('lobbyPlayers').innerHTML=html;
+  el('lobbyCode').textContent=mp.code||'----';
+  var startBtn=el('lobbyStartBtn');
+  if(mp.isHost){
+    startBtn.classList.remove('hidden');
+    startBtn.disabled=list.length<2;
+    startBtn.textContent=list.length<2?'等人加入（最少 2 人）':'▶ 開始遊戲（'+list.length+' 人）';
+    startBtn.style.opacity=list.length<2?'0.55':'1';
+  }else{
+    startBtn.classList.add('hidden');
+  }
+}
+function mpOpenLobby(){
+  ensureAudio(); sfx('click');
+  el('startScreen').classList.add('hidden');
+  el('lobbyScreen').classList.remove('hidden');
+  el('lobbyJoinRow').classList.remove('hidden');
+  el('lobbyRoom').classList.add('hidden');
+  if(typeof Peer==='undefined'){
+    mpSetLobbyStatus('⚠️ 多人連線元件未能載入，請檢查網絡後重新整理。單人模式照常可玩。');
+  }else{
+    mpSetLobbyStatus('開房俾朋友入碼，或者輸入朋友嘅房間碼加入。2-4 人合作打聖誕老人 Boss！用車庫已裝備嘅車出戰。');
+  }
+}
+function mpCloseLobbyToMenu(){
+  el('lobbyScreen').classList.add('hidden');
+  el('startScreen').classList.remove('hidden');
+  gameState='menu';
+}
+function mpGenCode(){
+  var chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789', c='';
+  for(var i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)];
+  return c;
+}
+function mpPeerId(code){ return 'wastelandtank3d-'+code.toLowerCase(); }
+function mpCreateRoom(attempt){
+  if(typeof Peer==='undefined'){ mpSetLobbyStatus('⚠️ 多人連線元件未能載入，單人模式照常可玩。'); return; }
+  attempt=attempt||0;
+  mpCleanup(true);
+  mp.active=true; mp.isHost=true; mp.started=false; mp.mySlot=1;
+  mp.code=mpGenCode();
+  var car=mpMyCar();
+  mp.players={1:mpMakeEntry(1,car.carId,car.carName)};
+  mpSetLobbyStatus('建立房間中…');
+  try{ mp.peer=new Peer(mpPeerId(mp.code)); }
+  catch(e){ mpSetLobbyStatus('⚠️ 建立房間失敗，請檢查網絡再試。'); mpCleanup(true); return; }
+  mp.peer.on('open',function(){
+    el('lobbyJoinRow').classList.add('hidden');
+    el('lobbyRoom').classList.remove('hidden');
+    mpSetLobbyStatus('房間已建立！將房間碼俾朋友（2-4 人），人齊撳開始。');
+    mpRenderLobby();
+  });
+  mp.peer.on('connection',function(conn){ mpHostOnConnection(conn); });
+  mp.peer.on('error',function(err){
+    if(err&&err.type==='unavailable-id'&&attempt<5){ mpCreateRoom(attempt+1); return; }
+    if(!mp.started) mpSetLobbyStatus('⚠️ 連線出錯（'+(err&&err.type?err.type:'network')+'），請檢查網絡再試。');
+  });
+  mpRenderLobby();
+}
+function mpHostOnConnection(conn){
+  var entry=null;
+  conn.on('data',function(msg){
+    if(!msg||typeof msg!=='object') return;
+    if(msg.t==='join'){
+      if(mp.started){ try{conn.send({t:'reject',reason:'遊戲已經開始'});}catch(e){} setTimeout(function(){try{conn.close();}catch(e){}},300); return; }
+      var list=mpPlayerList();
+      if(list.length>=4){ try{conn.send({t:'reject',reason:'房間已滿（最多 4 人）'});}catch(e){} setTimeout(function(){try{conn.close();}catch(e){}},300); return; }
+      var slot=2; while(mp.players[slot]) slot++;
+      entry=mpMakeEntry(slot,vehicleById(msg.carId).id,vehicleById(msg.carId).name);
+      entry.conn=conn;
+      mp.players[slot]=entry;
+      try{ conn.send({t:'welcome',slot:slot,code:mp.code,
+        players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})}); }catch(e){}
+      mpBroadcast(mpLobbyMsg());
+      mpRenderLobby();
+      toast('P'+slot+' '+entry.carName+' 加入房間！',1600); sfx('equip');
+      return;
+    }
+    if(!entry) return;
+    if(msg.t==='input'&&mp.started){
+      entry.tx=THREE.MathUtils.clamp(+msg.x||0,-ARENA_R+2,ARENA_R-2);
+      entry.tz=THREE.MathUtils.clamp(+msg.z||0,-ARENA_R+2,ARENA_R-2);
+      entry.x=entry.tx; entry.z=entry.tz;
+      entry.tBody=+msg.body||0; entry.tTurret=+msg.turret||0;
+      entry.bodyYaw=entry.tBody; entry.turretYaw=entry.tTurret;
+    }else if(msg.t==='shot'&&mp.started&&entry.alive){
+      var now=performance.now();
+      if(now-entry.lastShot<180) return;
+      entry.lastShot=now;
+      fireBullet(new THREE.Vector3(+msg.x||entry.x,+msg.y||1.6,+msg.z||entry.z),
+        +msg.yaw||0,true,62,30,0xffd76a,0,false,entry.slot);
+    }else if(msg.t==='leave'){
+      try{conn.close();}catch(e){}
+    }
+  });
+  conn.on('close',function(){
+    if(entry&&mp.players[entry.slot]===entry){
+      var wasStarted=mp.started, name='P'+entry.slot+' '+entry.carName;
+      mpRemoveRemoteMesh(entry);
+      delete mp.players[entry.slot];
+      mpBroadcast(mpLobbyMsg());
+      mpBroadcast({t:'toast',msg:name+' 已離開'});
+      if(!wasStarted) mpRenderLobby();
+      toast(name+' 已離開',1800);
+    }
+  });
+  conn.on('error',function(){});
+}
+function mpJoinRoom(){
+  if(typeof Peer==='undefined'){ mpSetLobbyStatus('⚠️ 多人連線元件未能載入，單人模式照常可玩。'); return; }
+  var code=(el('lobbyCodeInput').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length<4){ mpSetLobbyStatus('請輸入房間碼（6 個字）。'); sfx('error'); return; }
+  mpCleanup(true);
+  mp.active=true; mp.isHost=false; mp.started=false; mp.code=code; mp.mySlot=0;
+  mpSetLobbyStatus('連接房間 '+code+' 中…');
+  try{ mp.peer=new Peer(); }
+  catch(e){ mpSetLobbyStatus('⚠️ 連線失敗，請檢查網絡再試。'); mpCleanup(true); return; }
+  mp.peer.on('open',function(){
+    var conn=mp.peer.connect(mpPeerId(code),{reliable:true});
+    mp.hostConn=conn;
+    conn.on('open',function(){
+      var car=mpMyCar();
+      conn.send({t:'join',carId:car.carId,carName:car.carName});
+    });
+    conn.on('data',function(msg){ mpGuestOnData(msg); });
+    conn.on('close',function(){ mpHostGone(); });
+    conn.on('error',function(){ mpHostGone(); });
+  });
+  mp.peer.on('error',function(err){
+    if(err&&err.type==='peer-unavailable'){
+      mpSetLobbyStatus('⚠️ 搵唔到呢間房：房間碼可能打錯，或者房主未開房／已離開。');
+      mpCleanup(true);
+    }else if(!mp.started){
+      mpSetLobbyStatus('⚠️ 連線出錯（'+(err&&err.type?err.type:'network')+'），請檢查網絡再試。');
+    }
+  });
+}
+function mpApplyLobbyPlayers(arr){
+  var keep={};
+  (arr||[]).forEach(function(p){
+    keep[p.slot]=true;
+    if(!mp.players[p.slot]) mp.players[p.slot]=mpMakeEntry(p.slot,p.carId,p.carName);
+    else { mp.players[p.slot].carId=p.carId; mp.players[p.slot].carName=p.carName; }
+  });
+  Object.keys(mp.players).forEach(function(k){
+    if(!keep[k]){ mpRemoveRemoteMesh(mp.players[k]); delete mp.players[k]; }
+  });
+}
+function mpGuestOnData(msg){
+  if(!msg||typeof msg!=='object') return;
+  if(msg.t==='welcome'){
+    mp.mySlot=msg.slot; mp.code=msg.code||mp.code;
+    mpApplyLobbyPlayers(msg.players);
+    el('lobbyJoinRow').classList.add('hidden');
+    el('lobbyRoom').classList.remove('hidden');
+    mpSetLobbyStatus('已加入房間！等房主開始遊戲…（你係 P'+mp.mySlot+'）');
+    mpRenderLobby(); sfx('equip');
+  }else if(msg.t==='reject'){
+    mpSetLobbyStatus('⚠️ 入唔到房：'+(msg.reason||'房間已滿'));
+    sfx('error'); mpCleanup(true);
+    el('lobbyJoinRow').classList.remove('hidden');
+    el('lobbyRoom').classList.add('hidden');
+  }else if(msg.t==='lobby'){
+    mpApplyLobbyPlayers(msg.players);
+    if(!mp.started) mpRenderLobby();
+  }else if(msg.t==='start'){
+    mpApplyLobbyPlayers(msg.players);
+    mp.started=true;
+    el('lobbyScreen').classList.add('hidden');
+    beginRun(true);
+  }else if(msg.t==='snap'){
+    mpApplySnapshot(msg);
+  }else if(msg.t==='bullet'){
+    fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
+      msg.speed,msg.damage,msg.color,msg.aoe,true);
+  }else if(msg.t==='bossIntro'){
+    mpGuestBossIntro(msg);
+  }else if(msg.t==='bossDown'){
+    hp=100; shield=50; energy=100;
+    showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
+    toast('全隊獎勵！生命/護盾全滿',2600);
+    sfx('bossDown'); setTimeout(function(){sfx('coin');},350);
+    vibrate([60,40,60,40,140]);
+  }else if(msg.t==='kill'){
+    toast('全隊擊退'+(msg.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+msg.gain+' 🪙',850);
+    sfx('explosion');
+  }else if(msg.t==='toast'){
+    toast(msg.msg,1800);
+  }else if(msg.t==='death'){
+    if(msg.slot===mp.mySlot) mpEnterDeath();
+    else toast('P'+msg.slot+' 被擊毀，5 秒後復活',1800);
+  }else if(msg.t==='respawn'){
+    if(msg.slot===mp.mySlot) mpRespawnLocal(msg.x,msg.z);
+    else toast('P'+msg.slot+' 已復活',1200);
+  }else if(msg.t==='gameover'){
+    if(gameState==='playing'||gameState==='paused') gameOver();
+  }
+}
+function mpHostStart(){
+  if(!mp.isHost||mpPlayerList().length<2) return;
+  mp.started=true;
+  mpBroadcast({t:'start',players:mpPlayerList().map(function(p){
+    return {slot:p.slot,carId:p.carId,carName:p.carName};})});
+  el('lobbyScreen').classList.add('hidden');
+  beginRun(true);
+}
+function mpMakeLabel(entry){
+  var c=document.createElement('canvas'); c.width=320; c.height=96;
+  var g=c.getContext('2d');
+  g.fillStyle='rgba(6,12,28,0.72)';
+  g.beginPath();
+  if(g.roundRect) g.roundRect(6,10,308,64,18); else g.rect(6,10,308,64);
+  g.fill();
+  g.strokeStyle=MP_SLOT_CSS[entry.slot-1]; g.lineWidth=5; g.stroke();
+  g.fillStyle='#ffffff'; g.font='900 38px "PingFang TC","Microsoft JhengHei",sans-serif';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.fillText('P'+entry.slot+'・'+entry.carName,160,44);
+  var tex=new THREE.CanvasTexture(c);
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  spr.scale.set(5.4,1.62,1); spr.position.y=4.75;
+  return spr;
+}
+function mpCreateRemoteMesh(entry){
+  mpRemoveRemoteMesh(entry);
+  var mesh=buildVehicle(vehicleById(entry.carId));
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(2.15,0.11,8,40),
+    new THREE.MeshBasicMaterial({color:MP_SLOT_COLORS[entry.slot-1],transparent:true,opacity:0.95}));
+  ring.rotation.x=Math.PI/2; ring.position.y=0.14; mesh.add(ring);
+  var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.24,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
+  var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.3,0.16,0.07),
+    new THREE.MeshBasicMaterial({color:MP_SLOT_COLORS[entry.slot-1]}));
+  var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg); bar.position.y=3.95;
+  mesh.add(bar);
+  mesh.add(mpMakeLabel(entry));
+  mesh.position.set(entry.x,0,entry.z);
+  mesh.rotation.y=entry.bodyYaw;
+  scene.add(mesh);
+  entry.mesh=mesh; entry.bar=bar; entry.barFg=barFg;
+}
+function mpRemoveRemoteMesh(entry){
+  if(entry&&entry.mesh){ scene.remove(entry.mesh); disposeGroup(entry.mesh); entry.mesh=null; }
+}
+function mpSetupRemotePlayers(){
+  mpPlayerList().forEach(function(p){
+    p.hp=100; p.shield=50; p.alive=true; p.respawnAt=0;
+    p.x=p.tx=(p.slot-2.5)*6; p.z=p.tz=10;
+    p.bodyYaw=p.tBody=Math.PI; p.turretYaw=p.tTurret=Math.PI;
+    if(p.slot!==mp.mySlot) mpCreateRemoteMesh(p);
+  });
+}
+function mpInterpRemotes(dt){
+  mpPlayerList().forEach(function(p){
+    if(p.slot===mp.mySlot||!p.mesh) return;
+    p.mesh.visible=p.alive;
+    if(!p.alive) return;
+    var k=Math.min(1,dt*10);
+    p.mesh.position.x+=(p.tx-p.mesh.position.x)*k;
+    p.mesh.position.z+=(p.tz-p.mesh.position.z)*k;
+    p.mesh.rotation.y=angleLerp(p.mesh.rotation.y,p.tBody,k);
+    if(p.mesh.userData.turret)
+      p.mesh.userData.turret.rotation.y=angleDiff(p.mesh.rotation.y,p.tTurret);
+    if(p.bar) p.bar.lookAt(camera.position.x,p.mesh.position.y+3.95,camera.position.z);
+    if(p.barFg){
+      var frac=Math.max(0,Math.min(1,p.hp/100));
+      p.barFg.scale.x=Math.max(0.001,frac);
+      p.barFg.position.x=-(1-frac)*1.15;
+    }
+  });
+}
+function mpSnapshotMsg(){
+  return {t:'snap',score:score,kills:kills,runCoins:runCoins,survival:survival,
+    waveCount:waveCount,bossLevel:bossLevel,nextBossScore:nextBossScore,
+    players:mpPlayerList().map(function(p){
+      var isMe=p.slot===1;
+      return {slot:p.slot,
+        x:isMe?player.position.x:p.tx, z:isMe?player.position.z:p.tz,
+        body:isMe?bodyYaw:p.tBody, turret:isMe?turretYaw:p.tTurret,
+        hp:isMe?hp:p.hp, shield:isMe?shield:p.shield, alive:isMe?!mpDead:p.alive};
+    }),
+    enemies:enemies.map(function(e){
+      return {id:e.id,kind:e.kind,isBoss:!!e.isBoss,
+        x:e.mesh.position.x,y:e.mesh.position.y,z:e.mesh.position.z,
+        rot:e.mesh.rotation.y,hp:e.hp,maxHp:e.maxHp};
+    })};
+}
+function mpHostTick(dt){
+  if(!mp.active||!mp.isHost||!mp.started) return;
+  mpInterpRemotes(dt);
+  /* 客人護盾回復 + 復活 */
+  mpPlayerList().forEach(function(p){
+    if(p.slot!==1&&p.alive) p.shield=Math.min(50,p.shield+dt*2.2);
+    if(!p.alive&&p.respawnAt>0&&survival>=p.respawnAt){
+      p.alive=true; p.hp=100; p.shield=50; p.respawnAt=0;
+      p.x=p.tx=(p.slot-2.5)*6; p.z=p.tz=10;
+      if(p.mesh){ p.mesh.position.set(p.x,0,p.z); p.mesh.visible=true; }
+      if(p.slot===1) mpRespawnLocal(p.x,p.z);
+      mpBroadcast({t:'respawn',slot:p.slot,x:p.x,z:p.z});
+      toast('P'+p.slot+' 已復活',1200);
+    }
+  });
+  mp.snapTimer-=dt;
+  if(mp.snapTimer<=0){ mp.snapTimer=1/14; mpBroadcast(mpSnapshotMsg()); }
+}
+function mpGuestTick(dt){
+  if(!mp.active||mp.isHost||!mp.started) return;
+  mpInterpRemotes(dt);
+  /* 敵人插值（位置由房主快照） */
+  enemies.forEach(function(e){
+    if(e.tx===undefined) return;
+    var k=Math.min(1,dt*10);
+    e.mesh.position.x+=(e.tx-e.mesh.position.x)*k;
+    e.mesh.position.z+=(e.tz-e.mesh.position.z)*k;
+    e.mesh.position.y=e.ty||0;
+    e.mesh.rotation.y=angleLerp(e.mesh.rotation.y,e.tRot||0,k);
+    if(e.bar) e.bar.lookAt(camera.position.x,e.mesh.position.y+e.bar.position.y,camera.position.z);
+    var frac=Math.max(0,Math.min(1,e.hp/e.maxHp));
+    if(e.barFg){ e.barFg.scale.x=Math.max(0.001,frac); e.barFg.position.x=-(1-frac)*1.05; }
+  });
+  mp.inputTimer-=dt;
+  if(mp.inputTimer<=0){
+    mp.inputTimer=1/18;
+    mpSendHost({t:'input',x:player.position.x,z:player.position.z,
+      body:bodyYaw,turret:turretYaw,aim:aimYaw,fire:fireHeld&&!mpDead,dash:dashTime>0});
+  }
+}
+function mpGuestMakeEnemy(se){
+  var mesh=buildEnemy(se.kind);
+  if(se.isBoss) mesh.scale.setScalar(2.15);
+  mesh.position.set(se.x,se.y||0,se.z);
+  mesh.rotation.y=se.rot||0;
+  var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
+  var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),
+    new THREE.MeshBasicMaterial({color:se.isBoss?0xffd76a:0x51ff7a}));
+  var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg);
+  bar.position.y=se.isBoss?4.15:4.05; mesh.add(bar);
+  var ringGlow=new THREE.Mesh(new THREE.TorusGeometry(se.isBoss?1.7:1.55,se.isBoss?0.09:0.07,8,36),
+    new THREE.MeshBasicMaterial({color:se.isBoss?0xffd76a:(se.kind==='snowman'?0x7dd8ff:0xffd76a),
+      transparent:true,opacity:0.85}));
+  ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.12; mesh.add(ringGlow);
+  scene.add(mesh);
+  var e={id:se.id,mesh:mesh,kind:se.kind,isBoss:!!se.isBoss,hp:se.hp,maxHp:se.maxHp,
+    bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
+    tx:se.x,ty:se.y||0,tz:se.z,tRot:se.rot||0,speed:0,shootCd:999};
+  mp.enemyMap[se.id]=e;
+  enemies.push(e);
+  return e;
+}
+function mpApplySnapshot(msg){
+  if(!mp.started) return;
+  score=msg.score; kills=msg.kills; runCoins=msg.runCoins;
+  survival=msg.survival; waveCount=msg.waveCount;
+  bossLevel=msg.bossLevel; nextBossScore=msg.nextBossScore;
+  (msg.players||[]).forEach(function(sp){
+    var p=mp.players[sp.slot]; if(!p) return;
+    p.hp=sp.hp; p.shield=sp.shield; p.alive=sp.alive;
+    if(sp.slot===mp.mySlot){
+      hp=sp.hp; shield=sp.shield;
+      if(!sp.alive&&!mpDead) mpEnterDeath();
+      if(sp.alive&&mpDead) mpRespawnLocal(sp.x,sp.z);
+    }else{
+      p.tx=sp.x; p.tz=sp.z; p.x=sp.x; p.z=sp.z;
+      p.tBody=sp.body; p.tTurret=sp.turret;
+      if(p.mesh&&!p.mesh.visible&&sp.alive) p.mesh.visible=true;
+    }
+  });
+  var seen={};
+  (msg.enemies||[]).forEach(function(se){
+    seen[se.id]=true;
+    var e=mp.enemyMap[se.id];
+    if(!e) e=mpGuestMakeEnemy(se);
+    e.hp=se.hp; e.maxHp=se.maxHp;
+    e.tx=se.x; e.ty=se.y; e.tz=se.z; e.tRot=se.rot;
+    if(se.isBoss) boss=e;
+  });
+  for(var i=enemies.length-1;i>=0;i--){
+    var e2=enemies[i];
+    if(!seen[e2.id]){
+      explode(e2.mesh.position.clone().add(new THREE.Vector3(0,1.6,0)),
+        e2.isBoss?0xffd76a:0xbfe6ff,e2.isBoss?36:18);
+      scene.remove(e2.mesh); disposeGroup(e2.mesh);
+      delete mp.enemyMap[e2.id];
+      if(boss===e2) boss=null;
+      enemies.splice(i,1);
+    }
+  }
+  if(!(msg.enemies||[]).some(function(se){return se.isBoss;})) boss=null;
+  updateHUD();
+}
+function mpGuestBossIntro(msg){
+  bossLevel=msg.level||bossLevel+1;
+  var e=mp.enemyMap[msg.id];
+  if(!e) e=mpGuestMakeEnemy({id:msg.id,kind:'santa',isBoss:true,
+    x:msg.x,y:0,z:msg.z,rot:msg.rot||0,hp:msg.maxHp,maxHp:msg.maxHp});
+  boss=e;
+  bossIntro=2.5;
+  showBanner('🎅 聖誕老人 BOSS 登場！',2400);
+  sfx('boss'); vibrate([80,40,120]);
+  var center=e.mesh.position.clone().add(new THREE.Vector3(0,4,0));
+  explode(center,0xffd76a,34); explode(center,0xff3355,22);
+  explode(center,0x51ff7a,22); explode(center,0xffffff,26);
+  muzzleLight.position.copy(center); muzzleLight.intensity=6;
+  updateHUD();
+}
+function mpEnterDeath(){
+  if(mpDead) return;
+  mpDead=true; hp=0; fireHeld=false;
+  explode(player.position.clone().add(new THREE.Vector3(0,1.5,0)),0xff5252,36);
+  player.visible=false;
+  showBanner('💥 你被擊毀！5 秒後復活…',2400);
+  sfx('explosion'); vibrate([100,50,100]);
+  updateHUD();
+}
+function mpRespawnLocal(x,z){
+  mpDead=false; hp=100; shield=50; energy=100;
+  player.position.set(x,0,z); player.visible=true;
+  bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI;
+  playerVel.set(0,0,0);
+  toast('已復活！繼續戰鬥 💪',1400);
+  updateHUD();
+}
+function mpDamageRemote(entry,amount){
+  if(!entry.alive) return;
+  var left=amount;
+  if(entry.shield>0){ var ab=Math.min(entry.shield,left); entry.shield-=ab; left-=ab; }
+  entry.hp-=left;
+  if(entry.hp<=0){
+    entry.hp=0; entry.alive=false; entry.respawnAt=survival+5;
+    if(entry.mesh) entry.mesh.visible=false;
+    explode(new THREE.Vector3(entry.x,1.5,entry.z),0xff5252,32);
+    mpBroadcast({t:'death',slot:entry.slot});
+    toast('P'+entry.slot+' '+entry.carName+' 被擊毀，5 秒後復活',2000);
+    mpCheckAllDead();
+  }
+}
+function mpCheckAllDead(){
+  if(!mp.isHost||!mp.started) return;
+  var anyAlive=mpPlayerList().some(function(p){
+    return p.slot===1?!mpDead:p.alive; });
+  if(!anyAlive){
+    mpBroadcast({t:'gameover'});
+    gameOver();
+  }
+}
+function mpHostGone(){
+  if(mp.leaving||!mp.active) return;
+  var wasStarted=mp.started;
+  mpCleanup(true);
+  if(wasStarted&&(gameState==='playing'||gameState==='paused'||gameState==='over')){
+    toast('房主已離開，返回主頁',2600);
+    endToMenu();
+  }else{
+    mpSetLobbyStatus('⚠️ 房主已離開房間。');
+    el('lobbyJoinRow').classList.remove('hidden');
+    el('lobbyRoom').classList.add('hidden');
+  }
+}
+function mpCleanup(silent){
+  mpPlayerList().forEach(function(p){
+    mpRemoveRemoteMesh(p);
+    if(p.conn){ try{p.conn.close();}catch(e){} }
+  });
+  if(mp.hostConn){ try{mp.hostConn.close();}catch(e){} }
+  if(mp.peer){ try{mp.peer.destroy();}catch(e){} }
+  mp.active=false; mp.isHost=false; mp.started=false;
+  mp.peer=null; mp.hostConn=null; mp.code=''; mp.mySlot=0;
+  mp.players={}; mp.enemyMap={}; mpDead=false;
+  if(player) player.visible=true;
+}
+function mpLeaveToMenu(){
+  mp.leaving=true;
+  if(!mp.isHost) mpSendHost({t:'leave'});
+  mpCleanup(true);
+  mp.leaving=false;
+  el('lobbyScreen').classList.add('hidden');
+  endToMenu();
+}
+el('multiBtn').addEventListener('click',mpOpenLobby);
+el('lobbyCreateBtn').addEventListener('click',function(){ ensureAudio(); sfx('click'); mpCreateRoom(0); });
+el('lobbyJoinBtn').addEventListener('click',function(){ ensureAudio(); sfx('click'); mpJoinRoom(); });
+el('lobbyStartBtn').addEventListener('click',function(){ ensureAudio(); sfx('click'); mpHostStart(); });
+el('lobbyLeaveBtn').addEventListener('click',function(){
+  sfx('click');
+  if(mp.active){ mp.leaving=true; if(!mp.isHost) mpSendHost({t:'leave'}); mpCleanup(true); mp.leaving=false; }
+  mpCloseLobbyToMenu();
+});
+el('lobbyCopyBtn').addEventListener('click',function(){
+  var code=mp.code;
+  function done(){ toast('房間碼 '+code+' 已複製，俾朋友啦！',1800); }
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(code).then(done,function(){ toast('房間碼：'+code,2400); });
+    else toast('房間碼：'+code,2400);
+  }catch(e){ toast('房間碼：'+code,2400); }
+});
+el('lobbyCodeInput').addEventListener('input',function(e){
+  e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+});
+
 el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); if(save.musicOn&&gameState==='menu') playMusic('menu'); });
 el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
 el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
