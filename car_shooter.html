@@ -47,7 +47,7 @@
   #overlay .stat{display:flex;flex-direction:column;gap:2px}
   #overlay .stat b{font-size:22px;color:#39c5bb}
   button#startBtn{background:linear-gradient(135deg,#39c5bb,#1db954);color:#0a0a0a;border:none;padding:16px 48px;font-size:18px;font-weight:800;letter-spacing:1px;border-radius:999px;cursor:pointer;box-shadow:0 4px 20px rgba(57,197,187,0.3);-webkit-tap-highlight-color:transparent;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;pointer-events:auto;}
-  button#startBtn:active{transform:scale(0.98);}
+  button#startBtn:active{transform:scale(0.98);}button#startBtn.hidden{display:none!important;}
   .keys{display:none;}
   
   /* === TOUCH CONTROLS === */
@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-['beginPath','closePath','moveTo','lineTo','arc','rect','roundRect','quadraticCurveTo','bezierCurveTo','ellipse'].forEach(m=>{const o=CanvasRenderingContext2D.prototype[m];if(o)CanvasRenderingContext2D.prototype[m]=function(...a){o.apply(this,a);return this;};});const APP_VERSION = 'v29'; // 部署時手動改版本號，或用 CI 自動注入
+['beginPath','closePath','moveTo','lineTo','arc','rect','roundRect','quadraticCurveTo','bezierCurveTo','ellipse'].forEach(m=>{const o=CanvasRenderingContext2D.prototype[m];if(o)CanvasRenderingContext2D.prototype[m]=function(...a){o.apply(this,a);return this;};});const APP_VERSION = 'v30'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -778,7 +778,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
   garageModal.onclick=e=>{if(e.target===garageModal)garageModal.classList.remove('active');};
 
   musicToggle.addEventListener('click',()=>{const p=window.jpMusic.toggle();musicToggle.textContent=p?'🎵 J-Pop: ON':'🔇 J-Pop: OFF';musicToggle.style.borderColor=p?'#39c5bb':'#666';musicToggle.style.color=p?'#39c5bb':'#666';});
-  let musicStarted=false;function tryStartMusic(){if(!musicStarted){window.jpMusic.start();musicStarted=true;}}
+  let musicStarted=false;function tryStartMusic(){try{if(!musicStarted){window.jpMusic.start();musicStarted=true;}}catch(e){console.error(e);}}
 
   const rand=(a,b)=>Math.random()*(b-a)+a,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by),fmtTime=t=>{const s=Math.floor(t);return `${(s/60|0)}:${String(s%60).padStart(2,'0')}`;};
 
@@ -812,7 +812,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
     };
     mouse.x=WORLD_W/2;mouse.y=WORLD_H/2;
     for(let i=0;i<8;i++)spawnEnemy(true);
-    running=startNow;if(startNow){overlay.classList.add('hidden');touchControls.classList.add('active');console.log('[Reset] Game started, overlay hidden, touchControls active');}else{overlay.classList.remove('hidden');startBtn.classList.remove('hidden');touchControls.classList.remove('active');}syncHud();}
+    running=startNow;if(startNow){overlay.classList.add('hidden');startBtn.classList.add('hidden');touchControls.classList.add('active');console.log('[Reset] Game started, overlay hidden, touchControls active');}else{overlay.classList.remove('hidden');startBtn.classList.remove('hidden');touchControls.classList.remove('active');}syncHud();}
 
   function generateTerrain() {
     const terrain = [];
@@ -1649,7 +1649,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
       console.log('[StartGame] Game started successfully');
     } catch (err) {
       console.error('[StartGame] Error:', err);
-      alert('Start error: ' + err.message);
+      document.querySelector('#overlay p').textContent='Start error: '+err.message;
     }
   };
   addTE(startBtn, 'click', startGame);
