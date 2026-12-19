@@ -166,7 +166,7 @@
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
   <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
   <button id="fsStartBtn" class="bigBtn blue">⛶ 打橫全螢幕：關</button>
-  <div class="hint">左搖桿移動・右邊拖動瞄準・開火掣射擊<br>電腦：WASD 移動・空白鍵開火・C / V 切換視角・Shift 衝刺</div>
+  <div class="hint">左搖桿移動・鏡頭自動對正車頭・子彈向前射・每擊敗 10 隻掉生命包💚<br>電腦：WASD 移動・空白鍵開火・C / V 切換視角・Shift 衝刺</div>
 </div>
 
 <div id="lobbyScreen" class="overlay hidden">
@@ -218,6 +218,7 @@
     <button id="pauseSfxBtn" class="bigBtn blue">🔊 音效：開</button>
     <button id="pauseVibrateBtn" class="bigBtn blue">📳 震動：開</button>
     <button id="pauseFsBtn" class="bigBtn blue">⛶ 打橫全螢幕：關</button>
+    <button id="pauseAutoAlignBtn" class="bigBtn blue">🎥 鏡頭自動對正車頭：開</button>
   </div>
   <button id="resumeBtn" class="bigBtn">繼續戰鬥</button>
   <button id="pauseRestartBtn" class="bigBtn blue">重新開始</button>
@@ -261,15 +262,15 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v9-landscape-fullscreen';
+var APP_VERSION='3d-v10-camera-bullets-healthpack';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
   try{
     var raw=localStorage.getItem(SAVE_KEY);
-    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)){ if(s.musicOn===undefined)s.musicOn=true; if(s.sfxOn===undefined)s.sfxOn=true; if(s.vibrateOn===undefined)s.vibrateOn=true; if(s.fullscreenOn===undefined)s.fullscreenOn=false; return s; } }
+    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)){ if(s.musicOn===undefined)s.musicOn=true; if(s.sfxOn===undefined)s.sfxOn=true; if(s.vibrateOn===undefined)s.vibrateOn=true; if(s.fullscreenOn===undefined)s.fullscreenOn=false; if(s.autoAlignOn===undefined)s.autoAlignOn=true; return s; } }
   }catch(e){}
-  return {coins:2000, owned:['red'], equipped:'red', musicOn:true, sfxOn:true, vibrateOn:true, fullscreenOn:false};
+  return {coins:2000, owned:['red'], equipped:'red', musicOn:true, sfxOn:true, vibrateOn:true, fullscreenOn:false, autoAlignOn:true};
 }
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
 function vehicleById(id){ for(var i=0;i<VEHICLES.length;i++){ if(VEHICLES[i].id===id) return VEHICLES[i]; } return VEHICLES[0]; }
@@ -390,6 +391,7 @@ function sfx(name){
     else if(name==='playerHit'){ toneAt(150,t,0.16,'sawtooth',0.09,sfxGain,70); noiseAt(t,0.14,0.1,700,'lowpass'); }
     else if(name==='dash'){ noiseAt(t,0.28,0.09,1400,'bandpass'); toneAt(500,t,0.26,'sine',0.05,sfxGain,1250); }
     else if(name==='coin'){ toneAt(1180,t,0.09,'sine',0.06); toneAt(1560,t+0.07,0.14,'sine',0.06); }
+    else if(name==='heal'){ [659,784,988,1319].forEach(function(f,i){ toneAt(f,t+i*0.07,0.22,'sine',0.075); }); }
     else if(name==='click'){ toneAt(720,t,0.06,'sine',0.045); }
     else if(name==='buy'){ [784,988,1175,1568].forEach(function(f,i){ toneAt(f,t+i*0.08,0.16,'triangle',0.07); }); }
     else if(name==='equip'){ toneAt(660,t,0.1,'triangle',0.06); toneAt(990,t+0.08,0.16,'triangle',0.06); }
@@ -539,6 +541,7 @@ function updateMusicLabels(){
   var pm=document.getElementById('pauseMusicBtn'); if(pm) pm.textContent=m;
   var ps=document.getElementById('pauseSfxBtn'); if(ps) ps.textContent='🔊 音效：'+(save.sfxOn?'開':'關');
   var pv=document.getElementById('pauseVibrateBtn'); if(pv) pv.textContent='📳 震動：'+(save.vibrateOn?'開':'關');
+  var pa=document.getElementById('pauseAutoAlignBtn'); if(pa) pa.textContent='🎥 鏡頭自動對正車頭：'+(save.autoAlignOn?'開':'關');
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
@@ -1470,6 +1473,8 @@ var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
 var waveCount=1, waveTimer=45;
 var boss=null, bossLevel=0, nextBossScore=3000, bossIntro=0;
 var enemies=[], bullets=[], particles=[];
+var healthPacks=[], healthPackSeq=0, floatingTexts=[];
+var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
 var enemySeq=0;
 var keys={};
 var fireHeld=false, dashQueued=false;
@@ -1535,6 +1540,7 @@ function updateCameraBtn(){
 }
 function toggleCamera(){
   cameraMode=cameraMode==='third'?'first':'third';
+  if(save.autoAlignOn){ camYaw=bodyYaw; aimYaw=bodyYaw; }
   updateCameraBtn();
   toast(cameraMode==='first'?'第一身視角':'第三身視角',900);
   sfx('click');
@@ -1663,9 +1669,12 @@ function spawnBoss(){
     x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
 function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot){
-  var mesh=new THREE.Mesh(new THREE.SphereGeometry(friendly?0.17:0.2,12,10),
+  /* 玩家子彈放大 2 倍（半徑 0.17 -> 0.34），敵彈不變 */
+  var mesh=new THREE.Mesh(new THREE.SphereGeometry(friendly?0.34:0.2,14,12),
     new THREE.MeshBasicMaterial({color:color||0xffd76a}));
   mesh.position.copy(from);
+  mesh.rotation.y=yaw;
+  if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
   scene.add(mesh);
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly});
@@ -1701,16 +1710,158 @@ function nearestEnemy(maxDist,coneYaw,coneAngle){
   }
   return best;
 }
+
+/* ---------- 恢復生命包：每擊敗 10 隻掉一個，拾取 +10 生命 ---------- */
+function spawnFloatingText(pos,text){
+  var c=document.createElement('canvas'); c.width=256; c.height=96;
+  var g=c.getContext('2d');
+  g.font='900 52px "PingFang TC","Microsoft JhengHei",sans-serif';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.lineWidth=10; g.strokeStyle='rgba(4,40,18,0.9)';
+  g.strokeText(text,128,48);
+  g.fillStyle='#51ff7a'; g.fillText(text,128,48);
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  spr.scale.set(4.2,1.58,1);
+  spr.position.copy(pos);
+  scene.add(spr);
+  floatingTexts.push({mesh:spr,life:1.25});
+}
+function buildHealthPackMesh(){
+  var g=new THREE.Group();
+  var crate=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.15,1.15),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45,metalness:0.05,
+      emissive:0x1d5c33,emissiveIntensity:0.55}));
+  crate.castShadow=true; g.add(crate);
+  var crossMat=new THREE.MeshBasicMaterial({color:0x1fd65c});
+  /* 綠十字：頂面 + 四面，任何角度都認得出 */
+  [[0,0.6,0,0],[0,0,0.6,0],[0,0,-0.6,0],[0.6,0,0,1],[-0.6,0,0,1]].forEach(function(f){
+    var v=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.86,0.08),crossMat);
+    var h=new THREE.Mesh(new THREE.BoxGeometry(0.86,0.3,0.08),crossMat);
+    if(f[3]===1){ v.rotation.y=Math.PI/2; h.rotation.y=Math.PI/2; }
+    if(f[1]>0){ v.rotation.x=Math.PI/2; h.rotation.x=Math.PI/2; }
+    v.position.set(f[0],f[1],f[2]); h.position.set(f[0],f[1],f[2]);
+    g.add(v); g.add(h);
+  });
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.08,8,36),
+    new THREE.MeshBasicMaterial({color:0x51ff7a,transparent:true,opacity:0.9}));
+  ring.rotation.x=Math.PI/2; ring.position.y=-0.72; g.add(ring);
+  var glow=new THREE.Mesh(new THREE.SphereGeometry(1.05,16,12),
+    new THREE.MeshBasicMaterial({color:0x51ff7a,transparent:true,opacity:0.16,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+  g.add(glow);
+  return g;
+}
+function spawnHealthPack(x,z,id,life){
+  if(id!==undefined&&healthPacks.some(function(pk){return pk.id===id;})) return null;
+  var mesh=buildHealthPackMesh();
+  var px=THREE.MathUtils.clamp(x,-ARENA_R+4,ARENA_R-4);
+  var pz=THREE.MathUtils.clamp(z,-ARENA_R+4,ARENA_R-4);
+  mesh.position.set(px,1.0,pz);
+  scene.add(mesh);
+  var pack={id:id!==undefined?id:++healthPackSeq,mesh:mesh,x:px,z:pz,
+    life:life!==undefined?life:15,phase:Math.random()*10};
+  healthPacks.push(pack);
+  return pack;
+}
+function removeHealthPackAt(index){
+  var pack=healthPacks[index];
+  if(pack){ scene.remove(pack.mesh); disposeGroup(pack.mesh); healthPacks.splice(index,1); }
+}
+function removeHealthPackById(id){
+  for(var i=healthPacks.length-1;i>=0;i--)
+    if(healthPacks[i].id===id) removeHealthPackAt(i);
+}
+function maybeDropHealthPack(x,z){
+  /* 只喺單人/房主呼叫（擊殺計數權威）；全隊共享每 10 擊殺 */
+  if(kills<=0||kills%10!==0) return;
+  var pack=spawnHealthPack(x,z);
+  toast('💚 恢復生命包出現！行過去拾取 +10 生命',2200);
+  sfx('heal');
+  if(mp.active&&mp.isHost)
+    mpBroadcast({t:'healthPack',id:pack.id,x:pack.x,z:pack.z,life:pack.life});
+}
+function healFeedback(x,z,slot){
+  explode(new THREE.Vector3(x,1.3,z),0x51ff7a,18);
+  spawnFloatingText(new THREE.Vector3(x,3.1,z),'+10 💚');
+  if(slot===undefined||slot===mp.mySlot||(!mp.active)){
+    toast('💚 恢復生命 +10',1400); sfx('heal'); vibrate(30);
+  }else{
+    toast('P'+slot+' 拾取生命包 +10 💚',1400);
+  }
+}
+function updateHealthPacks(dt){
+  for(var f=floatingTexts.length-1;f>=0;f--){
+    var ft=floatingTexts[f];
+    ft.life-=dt;
+    ft.mesh.position.y+=dt*2.1;
+    ft.mesh.material.opacity=Math.max(0,Math.min(1,ft.life));
+    if(ft.life<=0){
+      scene.remove(ft.mesh);
+      if(ft.mesh.material.map) ft.mesh.material.map.dispose();
+      ft.mesh.material.dispose();
+      floatingTexts.splice(f,1);
+    }
+  }
+  var authoritative=!mp.active||mp.isHost;
+  for(var i=healthPacks.length-1;i>=0;i--){
+    var pack=healthPacks[i];
+    pack.life-=dt;
+    pack.mesh.position.y=1.0+Math.sin(survival*3.2+pack.phase)*0.22;
+    pack.mesh.rotation.y+=dt*2.0;
+    /* 最後 4 秒閃爍提示就嚟消失 */
+    pack.mesh.visible=pack.life>4||Math.sin(survival*14+pack.phase)>-0.25;
+    if(pack.life<=0){
+      if(authoritative&&mp.active&&mp.isHost)
+        mpBroadcast({t:'healthPackGone',id:pack.id});
+      removeHealthPackAt(i);
+      continue;
+    }
+    if(!authoritative||gameState!=='playing') continue;
+    /* 拾取判定（房主權威）：邊個玩家行近就醫邊個，滿血唔浪費 */
+    var pickedSlot=0;
+    if(!mpDead&&hp<100){
+      var dx=player.position.x-pack.x, dz=player.position.z-pack.z;
+      if(dx*dx+dz*dz<2.6*2.6) pickedSlot=mp.active?1:0;
+    }
+    if(!pickedSlot&&mp.active&&mp.isHost){
+      var plist=mpPlayerList();
+      for(var pi=0;pi<plist.length;pi++){
+        var rp=plist[pi];
+        if(rp.slot===1||!rp.alive||rp.hp>=100) continue;
+        var rdx=rp.tx-pack.x, rdz=rp.tz-pack.z;
+        if(rdx*rdx+rdz*rdz<2.6*2.6){ pickedSlot=rp.slot; break; }
+      }
+    }
+    if(pickedSlot||(!mp.active&&!mpDead&&hp<100&&
+        (player.position.x-pack.x)*(player.position.x-pack.x)+
+        (player.position.z-pack.z)*(player.position.z-pack.z)<2.6*2.6)){
+      var slot=mp.active?pickedSlot:0;
+      if(!mp.active||slot===1) hp=Math.min(100,hp+10);
+      else{
+        var entry=mp.players[slot];
+        if(entry) entry.hp=Math.min(100,entry.hp+10);
+      }
+      healFeedback(pack.x,pack.z,mp.active?slot:undefined);
+      if(mp.active&&mp.isHost)
+        mpBroadcast({t:'healthPicked',id:pack.id,slot:slot,x:pack.x,z:pack.z});
+      removeHealthPackAt(i);
+      updateHUD();
+    }
+  }
+}
 function playerShoot(){
   if(fireCooldown>0||gameState!=='playing'||mpDead) return;
   fireCooldown=0.24;
-  var target=nearestEnemy(85,aimYaw,0.65);
-  var yaw=aimYaw;
+  /* 子彈向前射：沿車頭方向；瞄準輔助只作 ±0.12 rad 微調，唔會打側邊 */
+  var target=nearestEnemy(85,bodyYaw,0.3);
+  var yaw=bodyYaw;
   if(target){
-    yaw=Math.atan2(target.mesh.position.x-player.position.x,
-                   target.mesh.position.z-player.position.z);
-    turretYaw=angleLerp(turretYaw,yaw,0.75);
+    var yawTo=Math.atan2(target.mesh.position.x-player.position.x,
+                         target.mesh.position.z-player.position.z);
+    yaw=bodyYaw+THREE.MathUtils.clamp(angleDiff(bodyYaw,yawTo),-0.12,0.12);
   }
+  turretYaw=angleLerp(turretYaw,yaw,0.8);
   var tipPos=new THREE.Vector3();
   player.userData.barrelTip.getWorldPosition(tipPos);
   if(mp.active&&!mp.isHost){
@@ -1722,7 +1873,7 @@ function playerShoot(){
   recoil=1; shake=Math.min(0.35,shake+0.12);
   muzzleFlash.position.copy(tipPos);
   muzzleFlash.material.opacity=0.95;
-  muzzleFlash.scale.setScalar(1.25);
+  muzzleFlash.scale.setScalar(1.7);
   muzzleLight.position.copy(tipPos); muzzleLight.intensity=2.4;
   sfx('shoot');
 }
@@ -1751,9 +1902,11 @@ function killEnemy(index){
     [0xffd76a,0xff3355,0x51ff7a,0x38b6ff,0xc77dff,0xffffff].forEach(function(c){
       explode(center,c,30);
     });
+    var bossPos={x:e.mesh.position.x,z:e.mesh.position.z};
     scene.remove(e.mesh); disposeGroup(e.mesh);
     enemies.splice(index,1);
     boss=null; kills++; score+=1000; runCoins+=5000;
+    maybeDropHealthPack(bossPos.x,bossPos.z);
     nextBossScore+=5000;
     hp=100; shield=50; energy=100;
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
@@ -1769,9 +1922,11 @@ function killEnemy(index){
   }
   explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)),
     e.kind==='reindeer'?0xffd76a:0xbfe6ff,26);
+  var killPos={x:e.mesh.position.x,z:e.mesh.position.z};
   scene.remove(e.mesh); disposeGroup(e.mesh);
   enemies.splice(index,1);
   kills++; score+=e.kind==='reindeer'?200:120;
+  maybeDropHealthPack(killPos.x,killPos.z);
   var gain=e.kind==='reindeer'?130:70;
   runCoins+=gain;
   toast('擊退'+(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+gain+' 🪙',850);
@@ -1783,6 +1938,10 @@ function clearField(){
   bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); });
   particles.forEach(function(p){ scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
   enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0; mp.enemyMap={};
+  while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
+  floatingTexts.forEach(function(ft){ scene.remove(ft.mesh);
+    if(ft.mesh.material.map) ft.mesh.material.map.dispose(); ft.mesh.material.dispose(); });
+  floatingTexts=[];
   el('bossBarWrap').classList.add('hidden'); el('bossBanner').style.opacity='0';
 }
 function startGame(){ beginRun(false); }
@@ -1792,7 +1951,7 @@ function beginRun(isMP){
   player.visible=true; mpDead=false;
   var spawnX=isMP?(mp.mySlot-2.5)*6:0;
   player.position.set(spawnX,0,10); player.rotation.y=Math.PI;
-  bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI;
+  bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
   playerVel.set(0,0,0);
   hp=100; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
   fireCooldown=0; dashCooldown=0; dashTime=0; recoil=0; spawnTimer=0.4; shake=0;
@@ -2009,6 +2168,7 @@ canvas.addEventListener('pointermove',function(e){
   }else if(e.pointerId===aimPointerId){
     var dx=e.clientX-aimLast.x;
     aimLast.x=e.clientX; aimLast.y=e.clientY;
+    aimIdleTime=0;
     aimYaw-=dx*0.0052*sensitivity;
     if(cameraMode==='third') camYaw=angleLerp(camYaw,aimYaw,0.55);
   }
@@ -2079,6 +2239,7 @@ if(window.innerWidth<700){ sun.shadow.mapSize.set(1024,1024); renderer.setPixelR
 
 /* ---------- 主迴圈 ---------- */
 function updatePlayer(dt){
+  aimIdleTime+=dt;
   if(mpDead){ playerVel.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*6)); fireHeld=false; return; }
   var inputX=joyVec.x, inputY=joyVec.y;
   if(keys['a']||keys['arrowleft']) inputX-=1;
@@ -2102,19 +2263,26 @@ function updatePlayer(dt){
   if(mag>0.08){
     var moveYaw=Math.atan2(desired.x,desired.z);
     bodyYaw=angleLerp(bodyYaw,moveYaw,dt*7);
-    if(cameraMode==='third'&&aimPointerId===null&&!fireHeld){
-      camYaw=angleLerp(camYaw,bodyYaw,dt*0.85);
+  }
+  player.rotation.y=bodyYaw;
+  /* 鏡頭自動對正車頭：移動中快速平滑回正；停低時等瞄準閒置先慢慢回正。
+     玩家拖動瞄準期間（及放手後 0.4 秒）唔搶控制。第一身同樣回正望車頭。 */
+  if(save.autoAlignOn&&aimPointerId===null&&aimIdleTime>0.4){
+    if(mag>0.08){
+      camYaw=angleLerp(camYaw,bodyYaw,dt*2.4);
+      aimYaw=angleLerp(aimYaw,bodyYaw,dt*3.2);
+    }else if(aimIdleTime>1.4){
+      camYaw=angleLerp(camYaw,bodyYaw,dt*1.1);
       aimYaw=angleLerp(aimYaw,bodyYaw,dt*1.6);
     }
   }
-  player.rotation.y=bodyYaw;
-  var target=nearestEnemy(85,aimYaw,0.7);
-  var desiredTurret=aimYaw;
-  if(target&&(fireHeld||Math.abs(angleDiff(aimYaw,Math.atan2(
-      target.mesh.position.x-player.position.x,
-      target.mesh.position.z-player.position.z)))<0.45)){
-    desiredTurret=Math.atan2(target.mesh.position.x-player.position.x,
-                             target.mesh.position.z-player.position.z);
+  /* 炮塔跟車頭向前，瞄準輔助只微調 ±0.12 rad */
+  var target=nearestEnemy(85,bodyYaw,0.35);
+  var desiredTurret=bodyYaw;
+  if(target){
+    var yawToT=Math.atan2(target.mesh.position.x-player.position.x,
+                          target.mesh.position.z-player.position.z);
+    desiredTurret=bodyYaw+THREE.MathUtils.clamp(angleDiff(bodyYaw,yawToT),-0.12,0.12);
   }
   turretYaw=angleLerp(turretYaw,desiredTurret,dt*11);
   player.userData.turret.rotation.y=angleDiff(bodyYaw,turretYaw);
@@ -2141,7 +2309,7 @@ function updatePlayer(dt){
   muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*22);
 
   var aimTarget=target?target.mesh.position:
-    player.position.clone().addScaledVector(dirFromYaw(aimYaw),19);
+    player.position.clone().addScaledVector(dirFromYaw(bodyYaw),19);
   aimRing.position.set(aimTarget.x,0.16,aimTarget.z);
   aimDot.position.set(aimTarget.x,1.15,aimTarget.z);
   var pulse=1+Math.sin(survival*7)*0.1;
@@ -2268,7 +2436,7 @@ function updateBullets(dt){
         var dx=b.mesh.position.x-e.mesh.position.x;
         var dz=b.mesh.position.z-e.mesh.position.z;
         var dy=b.mesh.position.y-(e.isBoss?3.6:1.7);
-        if(dx*dx+dz*dz<(e.isBoss?11:3.6)&&Math.abs(dy)<(e.isBoss?3.8:1.7)){
+        if(dx*dx+dz*dz<(e.isBoss?13.5:5.0)&&Math.abs(dy)<(e.isBoss?4.0:1.9)){
           e.hp-=b.damage; e.flash=0.13;
           explode(b.mesh.position.clone(),0xffd76a,7);
           score+=10;
@@ -2378,7 +2546,7 @@ function updateCamera(dt){
     desiredPos.y=Math.max(3.4,desiredPos.y);
     camera.position.lerp(desiredPos,Math.min(1,dt*5.2));
     var lookAt=player.position.clone()
-      .addScaledVector(dirFromYaw(aimYaw),4.6)
+      .addScaledVector(dirFromYaw(save.autoAlignOn?camYaw:aimYaw),4.6)
       .add(new THREE.Vector3(shakeX,1.7+shakeY,0));
     camera.lookAt(lookAt);
   }
@@ -2394,6 +2562,7 @@ function animate(){
         [0xffd76a,0xffffff,0xff3355,0x51ff7a][Math.floor(Math.random()*4)],5);
     }
     updateBullets(dt);
+    updateHealthPacks(dt);
     if(mp.active){ if(mp.isHost) mpHostTick(dt); else mpGuestTick(dt); }
     updateHUD();
   }else if(gameState==='playing'&&mp.active&&!mp.isHost){
@@ -2401,6 +2570,7 @@ function animate(){
     updatePlayer(dt);
     mpGuestTick(dt);
     updateBullets(dt);
+    updateHealthPacks(dt);
     updateHUD();
   }else if(gameState==='playing'){
     survival+=dt;
@@ -2414,6 +2584,7 @@ function animate(){
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
+    updateHealthPacks(dt);
     if(mp.active&&mp.isHost) mpHostTick(dt);
     updateHUD();
   }else if(gameState==='garage'&&previewRenderer&&previewModel){
@@ -2564,8 +2735,10 @@ function mpHostOnConnection(conn){
       var now=performance.now();
       if(now-entry.lastShot<180) return;
       entry.lastShot=now;
+      var shotYaw=entry.tBody+THREE.MathUtils.clamp(
+        angleDiff(entry.tBody,+msg.yaw||0),-0.15,0.15);
       fireBullet(new THREE.Vector3(+msg.x||entry.x,+msg.y||1.6,+msg.z||entry.z),
-        +msg.yaw||0,true,62,30,0xffd76a,0,false,entry.slot);
+        shotYaw,true,62,30,0xffd76a,0,false,entry.slot);
     }else if(msg.t==='leave'){
       try{conn.close();}catch(e){}
     }
@@ -2658,6 +2831,17 @@ function mpGuestOnData(msg){
     toast('全隊獎勵！生命/護盾全滿',2600);
     sfx('bossDown'); setTimeout(function(){sfx('coin');},350);
     vibrate([60,40,60,40,140]);
+  }else if(msg.t==='healthPack'){
+    spawnHealthPack(msg.x,msg.z,msg.id,msg.life);
+    toast('💚 恢復生命包出現！行過去拾取 +10 生命',2200);
+    sfx('heal');
+  }else if(msg.t==='healthPicked'){
+    removeHealthPackById(msg.id);
+    if(msg.slot===mp.mySlot) hp=Math.min(100,hp+10);
+    healFeedback(msg.x,msg.z,msg.slot);
+    updateHUD();
+  }else if(msg.t==='healthPackGone'){
+    removeHealthPackById(msg.id);
   }else if(msg.t==='kill'){
     toast('全隊擊退'+(msg.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+msg.gain+' 🪙',850);
     sfx('explosion');
@@ -2753,6 +2937,9 @@ function mpSnapshotMsg(){
         x:isMe?player.position.x:p.tx, z:isMe?player.position.z:p.tz,
         body:isMe?bodyYaw:p.tBody, turret:isMe?turretYaw:p.tTurret,
         hp:isMe?hp:p.hp, shield:isMe?shield:p.shield, alive:isMe?!mpDead:p.alive};
+    }),
+    healthPacks:healthPacks.map(function(pk){
+      return {id:pk.id,x:pk.x,z:pk.z,life:pk.life};
     }),
     enemies:enemies.map(function(e){
       return {id:e.id,kind:e.kind,isBoss:!!e.isBoss,
@@ -2861,6 +3048,16 @@ function mpApplySnapshot(msg){
     }
   }
   if(!(msg.enemies||[]).some(function(se){return se.isBoss;})) boss=null;
+  var seenPack={};
+  (msg.healthPacks||[]).forEach(function(sp){
+    seenPack[sp.id]=true;
+    var existing=null;
+    healthPacks.forEach(function(pk){ if(pk.id===sp.id) existing=pk; });
+    if(!existing) spawnHealthPack(sp.x,sp.z,sp.id,sp.life);
+    else existing.life=sp.life;
+  });
+  for(var hi=healthPacks.length-1;hi>=0;hi--)
+    if(!seenPack[healthPacks[hi].id]) removeHealthPackAt(hi);
   updateHUD();
 }
 function mpGuestBossIntro(msg){
@@ -2890,7 +3087,7 @@ function mpEnterDeath(){
 function mpRespawnLocal(x,z){
   mpDead=false; hp=100; shield=50; energy=100;
   player.position.set(x,0,z); player.visible=true;
-  bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI;
+  bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
   playerVel.set(0,0,0);
   toast('已復活！繼續戰鬥 💪',1400);
   updateHUD();
@@ -3051,6 +3248,7 @@ el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!s
 el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
 el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
 el('pauseVibrateBtn').addEventListener('click',function(){ save.vibrateOn=!save.vibrateOn; persist(); updateMusicLabels(); if(save.vibrateOn) vibrate(40); });
+el('pauseAutoAlignBtn').addEventListener('click',function(){ save.autoAlignOn=!save.autoAlignOn; persist(); updateMusicLabels(); sfx('click'); if(save.autoAlignOn){ camYaw=bodyYaw; aimYaw=bodyYaw; } });
 var firstGestureDone=false;
 function firstGesture(){
   if(firstGestureDone) return; firstGestureDone=true;
