@@ -104,7 +104,7 @@
     <div class="panel" id="statsPanel">
       <div>分數 <span id="scoreText">0</span></div>
       <div>擊殺 <span id="killText">0</span>　金幣 <span id="coinText">0</span></div>
-      <div>存活 <span id="timeText">0:00</span>　敵軍 <span id="enemyText">0</span></div>
+      <div>存活 <span id="timeText">0:00</span>　聖誕敵軍 <span id="enemyText">0</span></div>
     </div>
   </div>
 </div>
@@ -119,8 +119,8 @@
 <div id="toast"></div>
 
 <div id="startScreen" class="overlay">
-  <h1 class="title">荒野戰車 3D</h1>
-  <div class="subtitle">立體戰場・第一身 / 第三身自由切換</div>
+  <h1 class="title">荒野戰車 3D 🎄</h1>
+  <div class="subtitle">🎄 聖誕雪地戰場・第一身 / 第三身自由切換 ❄️</div>
   <button id="startBtn" class="bigBtn">啟動戰車</button>
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
   <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
@@ -193,7 +193,7 @@ var VEHICLES=[
   {id:'maltese',name:'線條小狗', price:2000,  kind:'maltese',color:0xffffff, accent:0x9fd8f0, css:'#ffffff'},
   {id:'golden', name:'小金毛',   price:2000,  kind:'golden', color:0xf2d5a0, accent:0xff6b81, css:'#f2d5a0'}
 ];
-var APP_VERSION='3d-v2-music-golden';
+var APP_VERSION='3d-v3-christmas-snow';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -650,58 +650,103 @@ function disposeGroup(g){
   });
 }
 
-/* ---------- 敵人建模 ---------- */
-function buildEnemyTank(){
-  var g=new THREE.Group();
-  addTracks(g,0x6b4a2f,0x2e2620);
-  g.add(box(1.9,0.7,3.2,0x7a4a21,0,0.9,0));
-  g.add(box(1.7,0.35,1.1,0x5d3a1a,0,1.28,-0.8));
-  [-0.5,0.5].forEach(function(x){ g.add(box(0.34,0.5,0.12,0xa83232,x,0.95,1.62)); });
-  var turret=new THREE.Group(); turret.position.set(0,1.5,0.2);
-  turret.add(cyl(0.68,0.82,0.55,0x8a5a2b,0,0.1,0,8));
-  turret.add(ball(0.16,0xff2222,0,0.32,0.62));
-  var tip=addBarrel(turret,0x3a2c20,1.8,0.13);
+/* ---------- 敵人建模（聖誕版：雪人 / 鹿仔 / 聖誕老人） ---------- */
+function enemyTip(g,x,y,z){
+  var turret=new THREE.Group(); turret.position.set(x,y,z);
+  var tip=new THREE.Object3D(); tip.position.set(0,0,0.9); turret.add(tip);
   g.add(turret); g.userData.turret=turret; g.userData.barrelTip=tip;
-  return g;
+  return turret;
 }
-function buildSpider(){
+function buildSnowman(){
   var g=new THREE.Group();
-  var body=ball(0.95,0x3d348b,0,1.25,0,1,0.78,1.15); g.add(body);
-  g.add(ball(0.24,0xff2222,0,1.42,0.92));
-  g.add(ball(0.12,0xff7b7b,-0.42,1.55,0.78)); g.add(ball(0.12,0xff7b7b,0.42,1.55,0.78));
-  for(var s=-1;s<=1;s+=2){
-    for(var i=0;i<3;i++){
-      var leg=cyl(0.07,0.05,1.7,0x241f4e,s*1.05,0.72,-0.75+i*0.75,8);
-      leg.rotation.z=s*0.95; leg.rotation.y=(i-1)*0.35; g.add(leg);
-      g.add(ball(0.11,0x241f4e,s*1.72,0.1,-0.95+i*0.95));
-    }
-  }
-  var turret=new THREE.Group(); turret.position.set(0,1.95,0);
-  turret.add(cyl(0.34,0.42,0.34,0x5a4fcf,0,0,0,8));
-  var tip=addBarrel(turret,0x241f4e,1.35,0.09);
-  g.add(turret); g.userData.turret=turret; g.userData.barrelTip=tip;
-  return g;
-}
-function buildDrone(){
-  var g=new THREE.Group();
-  var body=ball(0.78,0x495057,0,1.9,0,1.15,0.62,1.15); g.add(body);
-  g.add(ball(0.24,0xff2222,0,1.85,0.78));
-  g.add(box(0.7,0.16,0.7,0xff8500,0,2.32,0));
-  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(p){
-    var arm=box(0.85,0.09,0.16,0x343a40,p[0]*0.85,2.12,p[1]*0.62); arm.rotation.y=-p[0]*p[1]*0.6; g.add(arm);
-    var ring=torus(0.36,0.055,0x222222,p[0]*1.18,2.18,p[1]*0.85); ring.rotation.x=Math.PI/2; g.add(ring);
-    var blade=box(0.66,0.03,0.1,0xced4da,p[0]*1.18,2.2,p[1]*0.85); blade.rotation.y=p[0]*0.7; g.add(blade);
+  g.add(ball(0.98,0xffffff,0,0.78,0,1,0.92,1));            /* 底層雪球 */
+  g.add(ball(0.72,0xf7fbff,0,1.78,0));                     /* 中層 */
+  g.add(ball(0.53,0xffffff,0,2.62,0));                     /* 頭 */
+  var nose=cone(0.13,0.62,0xff7b1c,0,2.6,0.72); nose.rotation.x=Math.PI/2; g.add(nose); /* 紅蘿蔔鼻 */
+  g.add(eye(-0.19,2.78,0.47,0.07,0x1c1c22)); g.add(eye(0.19,2.78,0.47,0.07,0x1c1c22));   /* 煤炭眼 */
+  [-0.14,0,0.14].forEach(function(x){ g.add(ball(0.045,0x1c1c22,x,2.42,0.5)); });          /* 笑容 */
+  [2.02,1.72,1.42].forEach(function(y){ g.add(ball(0.085,0x1c1c22,0,y,0.68)); });          /* 煤炭鈕 */
+  var scarf=torus(0.46,0.16,0xd90429,0,2.2,0); scarf.rotation.x=Math.PI/2-0.12; g.add(scarf); /* 紅圍巾 */
+  var scarfTail=box(0.3,0.72,0.1,0xd90429,0.42,1.82,0.55); scarfTail.rotation.z=0.15; g.add(scarfTail);
+  g.add(box(0.3,0.12,0.11,0xffffff,0.47,1.52,0.55));
+  [-1,1].forEach(function(side){                            /* 樹枝手 */
+    var arm=cyl(0.045,0.06,1.25,0x6b4a2f,side*1.02,1.95,0,7);
+    arm.rotation.z=side*1.05; g.add(arm);
+    var twig=cyl(0.03,0.04,0.45,0x6b4a2f,side*1.52,2.32,0,6);
+    twig.rotation.z=side*0.45; g.add(twig);
+    g.add(ball(0.17,0xffffff,side*1.05,1.62,0.42));        /* 手中雪球 */
   });
-  var turret=new THREE.Group(); turret.position.set(0,1.62,0.3);
-  var tip=addBarrel(turret,0x222222,1.05,0.08);
-  g.add(turret); g.userData.turret=turret; g.userData.barrelTip=tip;
-  g.userData.hover=true;
+  var brim=cyl(0.52,0.52,0.07,0x23232b,0,3.08,0,22); g.add(brim);   /* 高帽 */
+  g.add(cyl(0.34,0.36,0.52,0x23232b,0,3.36,0,22));
+  g.add(cyl(0.365,0.365,0.14,0xd90429,0,3.18,0,22));
+  enemyTip(g,0,2.45,0.35);
+  return g;
+}
+function buildReindeer(){
+  var g=new THREE.Group();
+  g.add(ball(0.92,0x9a6335,0,1.32,-0.1,0.92,0.82,1.32));   /* 身 */
+  g.add(ball(0.62,0xf3e2c7,0,1.18,0.28,0.78,0.68,1.05));   /* 肚 */
+  var head=ball(0.54,0xa96f3d,0,2.18,1.12,0.92,0.95,1); g.add(head);
+  g.add(ball(0.34,0xe8c493,0,2.02,1.58,1,0.8,0.9));        /* 口鼻 */
+  var nose=ball(0.15,0xff2233,0,2.14,1.92);                /* 紅鼻子 */
+  nose.material=new THREE.MeshBasicMaterial({color:0xff3344}); g.add(nose);
+  g.add(eye(-0.24,2.36,1.56,0.075,0x1c1c22)); g.add(eye(0.24,2.36,1.56,0.075,0x1c1c22));
+  [-1,1].forEach(function(side){
+    var ear=ball(0.3,0x9a6335,side*0.58,2.42,1.0,1.15,0.55,0.7);
+    ear.rotation.z=side*-0.5; g.add(ear);
+    var antler=new THREE.Group(); antler.position.set(side*0.3,2.62,1.02);  /* 鹿角 */
+    var main=cyl(0.045,0.06,1.05,0xd9c39a,side*0.22,0.48,0,7); main.rotation.z=side*-0.42; antler.add(main);
+    [[0.16,0.38,-0.7],[0.3,0.68,-0.85],[0.42,0.95,-0.6]].forEach(function(b){
+      var br=cyl(0.03,0.04,0.52,0xd9c39a,side*b[0],b[1],0.05,6);
+      br.rotation.z=side*b[2]; antler.add(br);
+    });
+    g.add(antler);
+    [[0.78,0.48],[-0.82,0.48]].forEach(function(zp){       /* 腳 */
+      g.add(cyl(0.13,0.11,1.05,0x8a5527,side*0.48,0.55,zp[0],10));
+      g.add(box(0.3,0.16,0.42,0x4a2f18,side*0.48,0.09,zp[0]+0.06));
+    });
+  });
+  var collar=torus(0.44,0.1,0xd90429,0,1.82,1.02); collar.rotation.x=Math.PI/2-0.35; g.add(collar); /* 鈴鐺頸圈 */
+  var bell=ball(0.15,0xffd76a,0,1.52,1.38);
+  bell.material=new THREE.MeshBasicMaterial({color:0xffd76a}); g.add(bell);
+  var tail=ball(0.26,0xf3e2c7,0,1.62,-1.32,0.8,1,0.8); g.add(tail);
+  enemyTip(g,0,2.1,1.55);
+  return g;
+}
+function buildSanta(){
+  var g=new THREE.Group();
+  g.add(ball(0.92,0xd90429,0,1.28,0,1,1.08,0.92));         /* 紅衫圓身 */
+  var belt=torus(0.86,0.15,0x23232b,0,1.12,0); belt.rotation.x=Math.PI/2; belt.scale.set(1,0.92,1); g.add(belt);
+  g.add(box(0.34,0.3,0.1,0xffd76a,0,1.12,0.86));           /* 金皮帶扣 */
+  g.add(box(0.2,0.18,0.11,0x23232b,0,1.12,0.87));
+  var trim=box(0.24,1.15,0.08,0xffffff,0,1.72,0.8); g.add(trim);  /* 白毛邊 */
+  g.add(ball(0.52,0xffd9b3,0,2.52,0.08));                  /* 面 */
+  g.add(ball(0.16,0xffb3a0,-0.34,2.42,0.48,1,0.8,0.6));    /* 腮紅 */
+  g.add(ball(0.16,0xffb3a0,0.34,2.42,0.48,1,0.8,0.6));
+  g.add(eye(-0.19,2.64,0.54,0.07,0x1c1c22)); g.add(eye(0.19,2.64,0.54,0.07,0x1c1c22));
+  g.add(ball(0.12,0xf2a65a,0,2.5,0.6,1,0.9,0.8));          /* 鼻 */
+  var beard=cone(0.55,1.25,0xffffff,0,1.95,0.42); beard.rotation.x=Math.PI+0.18; g.add(beard); /* 白鬍鬚 */
+  g.add(ball(0.42,0xffffff,0,2.3,0.42,1.15,0.75,0.8));
+  var hatBrim=torus(0.5,0.15,0xffffff,0,2.95,0.05); hatBrim.rotation.x=Math.PI/2-0.1; g.add(hatBrim); /* 聖誕帽 */
+  var hat=cone(0.5,1.05,0xd90429,0.14,3.42,-0.05); hat.rotation.z=-0.38; g.add(hat);
+  g.add(ball(0.17,0xffffff,0.52,3.78,-0.05));              /* 帽絨球 */
+  [-1,1].forEach(function(side){                            /* 手 + 白手套 */
+    var arm=cyl(0.19,0.22,0.95,0xd90429,side*0.98,1.72,0.18,12);
+    arm.rotation.z=side*0.85; g.add(arm);
+    g.add(ball(0.21,0xffffff,side*1.34,1.38,0.3));
+    g.add(box(0.4,0.34,0.72,0x23232b,side*0.42,0.18,0.28)); /* 黑靴 */
+    g.add(cyl(0.24,0.26,0.5,0xd90429,side*0.42,0.55,0.1,12));
+  });
+  var sack=ball(0.72,0x2a7d4f,-0.55,1.95,-0.78,0.95,1.1,0.9); g.add(sack);  /* 禮物袋 */
+  g.add(ball(0.2,0xffd76a,-0.55,2.72,-0.78));
+  g.add(box(0.34,0.34,0.34,0x38b6ff,0.45,2.35,-0.72));     /* 禮物盒 */
+  enemyTip(g,0,2.2,0.55);
   return g;
 }
 function buildEnemy(kind){
-  if(kind==='spider') return buildSpider();
-  if(kind==='drone') return buildDrone();
-  return buildEnemyTank();
+  if(kind==='reindeer') return buildReindeer();
+  if(kind==='snowman') return buildSnowman();
+  return buildSanta();
 }
 
 /* ---------- 主場景 ---------- */
@@ -713,11 +758,11 @@ renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 var scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87bfe8);
-scene.fog=new THREE.Fog(0x9fc9e8,70,230);
+scene.background=new THREE.Color(0xcfe6f7);
+scene.fog=new THREE.Fog(0xdceefb,70,230);
 var camera=new THREE.PerspectiveCamera(62,window.innerWidth/window.innerHeight,0.1,500);
 camera.position.set(0,9,18);
-var hemi=new THREE.HemisphereLight(0xdff3ff,0x8a6b45,0.95); scene.add(hemi);
+var hemi=new THREE.HemisphereLight(0xeaf6ff,0xbcd6ee,0.95); scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xfff2d8,1.65);
 sun.position.set(55,80,35); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
@@ -729,59 +774,155 @@ var muzzleLight=new THREE.PointLight(0xffb703,0,18); scene.add(muzzleLight);
 
 var obstacles=[];
 function addObstacle(mesh,r){ mesh.position.y=mesh.position.y||0; scene.add(mesh); obstacles.push({x:mesh.position.x,z:mesh.position.z,r:r}); }
+/* 聖誕樹（共用 geometry/material，慳效能） */
+var xmasGeoCache={}, xmasMatCache={};
+function xmasBall(r,color,x,y,z,emissive){
+  var gk='s'+r, mk=(emissive?'e':'m')+color;
+  if(!xmasGeoCache[gk]) xmasGeoCache[gk]=new THREE.SphereGeometry(r,12,10);
+  if(!xmasMatCache[mk]) xmasMatCache[mk]=emissive?
+    new THREE.MeshBasicMaterial({color:color}):flatMat(color);
+  var m=new THREE.Mesh(xmasGeoCache[gk],xmasMatCache[mk]);
+  m.position.set(x,y,z); return m;
+}
+function buildChristmasTree(scale,seedOff){
+  var tree=new THREE.Group();
+  var baubleColors=[0xff3355,0xffd76a,0x38b6ff,0xff7b1c,0xc77dff,0x51ff7a];
+  tree.add(cyl(0.26,0.38,1.5,0x6b4a2f,0,0.75,0,8));
+  var layers=[[2.05,3.1,2.6,0x1e6b3c],[1.6,2.7,4.15,0x25854a],[1.12,2.3,5.55,0x2fa05a]];
+  layers.forEach(function(L,li){
+    tree.add(cone(L[0],L[1],L[3],0,L[2],0));
+    var snowCap=cone(L[0]*0.55,L[1]*0.42,0xffffff,0,L[2]+L[1]*0.3,0); /* 雪頂 */
+    tree.add(snowCap);
+    var n=9-li*2;
+    for(var i=0;i<n;i++){                                   /* 彩色波波 + 燈串 */
+      var a=(i/n)*Math.PI*2+seedOff+li*0.7;
+      var rr=L[0]*(0.82-((i*37)%10)/90);
+      var y=L[2]-L[1]*0.32+((i*53)%10)/10*L[1]*0.5;
+      tree.add(xmasBall(0.14,baubleColors[(i+li*2+seedOff)%baubleColors.length],
+        Math.cos(a)*rr,y,Math.sin(a)*rr,false));
+      var la=a+0.35;
+      tree.add(xmasBall(0.075,baubleColors[(i+3)%baubleColors.length],
+        Math.cos(la)*rr*0.97,y+0.32,Math.sin(la)*rr*0.97,true));
+    }
+  });
+  var star=new THREE.Mesh(new THREE.OctahedronGeometry(0.42),
+    new THREE.MeshBasicMaterial({color:0xffd76a}));          /* 樹頂星 */
+  star.position.y=7.05; star.scale.y=1.5; tree.add(star);
+  tree.add(xmasBall(0.16,0xfff3b0,0,7.05,0,true));
+  tree.scale.setScalar(scale||1);
+  tree.traverse(function(o){ if(o.isMesh) o.castShadow=true; });
+  return tree;
+}
+/* 落雪粒子 */
+var snowPoints=null, snowPos=null;
+function buildSnowfall(){
+  var COUNT=800;
+  snowPos=new Float32Array(COUNT*3);
+  for(var i=0;i<COUNT;i++){
+    var a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*125;
+    snowPos[i*3]=Math.cos(a)*d;
+    snowPos[i*3+1]=Math.random()*46;
+    snowPos[i*3+2]=Math.sin(a)*d;
+  }
+  var geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+  snowPoints=new THREE.Points(geo,new THREE.PointsMaterial({
+    color:0xffffff,size:0.42,transparent:true,opacity:0.92,depthWrite:false}));
+  scene.add(snowPoints);
+}
+function updateSnowfall(dt,t){
+  if(!snowPoints) return;
+  for(var i=0;i<snowPos.length;i+=3){
+    snowPos[i+1]-=dt*(2.6+((i/3)%5)*0.55);
+    snowPos[i]+=Math.sin(t*0.9+i)*dt*0.85;
+    if(snowPos[i+1]<0.1) snowPos[i+1]=46;
+  }
+  snowPoints.geometry.attributes.position.needsUpdate=true;
+}
 function buildArena(){
   var ground=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R+14,56),
-    new THREE.MeshStandardMaterial({color:0xc2a878,roughness:1}));
+    new THREE.MeshStandardMaterial({color:0xe8f2fc,roughness:1}));
   ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
   var inner=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R,56),
-    new THREE.MeshStandardMaterial({color:0xd6bd8a,roughness:1}));
+    new THREE.MeshStandardMaterial({color:0xf6fbff,roughness:0.92}));
   inner.rotation.x=-Math.PI/2; inner.position.y=0.02; inner.receiveShadow=true; scene.add(inner);
-  var grid=new THREE.GridHelper(ARENA_R*2,42,0x9a7f52,0xbfa06e);
-  grid.position.y=0.05; grid.material.transparent=true; grid.material.opacity=0.35; scene.add(grid);
-  for(var i=0;i<26;i++){
-    var a=i/26*Math.PI*2;
+  var grid=new THREE.GridHelper(ARENA_R*2,42,0xa9cbe8,0xc4dcf2);
+  grid.position.y=0.05; grid.material.transparent=true; grid.material.opacity=0.28; scene.add(grid);
+  for(var i=0;i<30;i++){                                     /* 冰藍雪面色塊 + 閃爍雪粒 */
+    var a=i/30*Math.PI*2;
     var patch=new THREE.Mesh(new THREE.CircleGeometry(3+((i*37)%5),18),
-      new THREE.MeshStandardMaterial({color:i%2?0xb89a68:0xe0c896,roughness:1}));
+      new THREE.MeshStandardMaterial({color:i%2?0xdceefb:0xffffff,roughness:0.85}));
     patch.rotation.x=-Math.PI/2;
     patch.position.set(Math.cos(a)*(18+(i*29)%72),0.04,Math.sin(a)*(18+(i*41)%72));
     patch.receiveShadow=true; scene.add(patch);
+    for(var sp=0;sp<3;sp++){
+      var spark=xmasBall(0.09,0xffffff,
+        Math.cos(a)*(14+(i*31+sp*17)%80),0.1,Math.sin(a)*(14+(i*43+sp*13)%80),true);
+      scene.add(spark);
+    }
   }
-  var wall=new THREE.Mesh(new THREE.TorusGeometry(ARENA_R,0.55,10,90),mat(0x8a5a2b,0.9,0));
-  wall.rotation.x=Math.PI/2; wall.position.y=0.8; wall.castShadow=true; scene.add(wall);
-  for(var p=0;p<40;p++){
+  var wall=new THREE.Mesh(new THREE.TorusGeometry(ARENA_R,0.85,10,90),mat(0xffffff,0.95,0)); /* 雪堤邊界 */
+  wall.rotation.x=Math.PI/2; wall.position.y=0.55; wall.castShadow=true; scene.add(wall);
+  for(var p=0;p<40;p++){                                     /* 冰柱 / 糖果柱 */
     var pa=p/40*Math.PI*2;
-    var post=cyl(0.22,0.26,2.2,0x6b4a2f,Math.cos(pa)*ARENA_R,1.1,Math.sin(pa)*ARENA_R,8);
+    var post=cyl(0.2,0.28,2.3,p%2?0xd90429:0xbfe6ff,Math.cos(pa)*ARENA_R,1.15,Math.sin(pa)*ARENA_R,8);
     scene.add(post);
+    scene.add(xmasBall(0.17,p%2?0xffd76a:0xffffff,Math.cos(pa)*ARENA_R,2.45,Math.sin(pa)*ARENA_R,true));
   }
   var seed=7;
   function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
-  for(var r=0;r<20;r++){
+  for(var r=0;r<20;r++){                                     /* 雪石 */
     var ra=rnd()*Math.PI*2, rd=22+rnd()*72;
-    var rock=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1+rnd()*1.7,0),flatMat(0x8d8578));
-    rock.position.set(Math.cos(ra)*rd,0.7,Math.sin(ra)*rd);
-    rock.rotation.set(rnd()*3,rnd()*3,rnd()*3); rock.castShadow=true; rock.receiveShadow=true;
+    var rock=new THREE.Group();
+    var stone=new THREE.Mesh(new THREE.DodecahedronGeometry(1.1+rnd()*1.7,0),flatMat(0x93a7ba));
+    stone.position.y=0.7; stone.rotation.set(rnd()*3,rnd()*3,rnd()*3);
+    stone.castShadow=true; stone.receiveShadow=true; rock.add(stone);
+    rock.add(ball(0.95,0xffffff,0,1.55,0,1.25,0.42,1.25));   /* 石頂積雪 */
+    rock.position.set(Math.cos(ra)*rd,0,Math.sin(ra)*rd);
     addObstacle(rock,1.9);
   }
-  for(var t=0;t<16;t++){
-    var ta=rnd()*Math.PI*2, td=26+rnd()*70;
-    var tree=new THREE.Group();
-    tree.add(cyl(0.28,0.4,2.4,0x6b4a2f,0,1.2,0,8));
-    tree.add(cone(1.7,3.6,0x2a7d4f,0,4,0));
-    tree.add(cone(1.25,2.8,0x35a05f,0,5.6,0));
+  for(var t=0;t<18;t++){                                     /* 場內聖誕樹（障礙） */
+    var ta=rnd()*Math.PI*2, td=26+rnd()*68;
+    var tree=buildChristmasTree(0.85+rnd()*0.55,t);
     tree.position.set(Math.cos(ta)*td,0,Math.sin(ta)*td);
-    addObstacle(tree,1.2);
+    tree.rotation.y=rnd()*Math.PI*2;
+    addObstacle(tree,1.35);
   }
-  var buildingColors=[0xb08968,0x9c6644,0x7f5539,0xa98467,0x8d6e63];
-  for(var b=0;b<9;b++){
+  for(var pt=0;pt<16;pt++){                                  /* 場外圍一圈聖誕樹 */
+    var pta=pt/16*Math.PI*2+0.2;
+    var ptree=buildChristmasTree(1.15+(pt%3)*0.28,pt+40);
+    ptree.position.set(Math.cos(pta)*(ARENA_R+9),0,Math.sin(pta)*(ARENA_R+9));
+    scene.add(ptree);
+  }
+  var bigTree=buildChristmasTree(2.15,99);                   /* 中央大地標聖誕樹 */
+  bigTree.position.set(0,0,-44);
+  addObstacle(bigTree,3.4);
+  var giftColors=[0xd90429,0x2a7d4f,0x38b6ff,0xc77dff,0xff7b1c];
+  for(var gf=0;gf<7;gf++){                                   /* 樹下禮物盒 */
+    var ga=gf/7*Math.PI*2;
+    var gift=new THREE.Group();
+    var gc=giftColors[gf%giftColors.length];
+    gift.add(box(1.15,0.85,1.15,gc,0,0.43,0));
+    gift.add(box(1.2,0.2,0.3,0xffd76a,0,0.9,0));
+    gift.add(box(0.3,0.2,1.2,0xffd76a,0,0.9,0));
+    gift.position.set(Math.cos(ga)*6.4,0,-44+Math.sin(ga)*6.4);
+    gift.rotation.y=ga;
+    scene.add(gift);
+  }
+  var buildingColors=[0xe8d8c8,0xd9c2b0,0xc9d6e8,0xe5cdd5,0xd5e2d0];
+  for(var b=0;b<9;b++){                                      /* 雪屋 */
     var ba=b/9*Math.PI*2+0.35, bd=58+(b%3)*17;
     var bw=7+(b%3)*2.5, bh=6+(b%4)*2.6;
     var house=new THREE.Group();
     house.add(box(bw,bh,bw*0.85,buildingColors[b%buildingColors.length],0,bh/2,0));
-    var roof=cone(bw*0.78,2.6,0x6d3b2a,0,bh+1.25,0); roof.rotation.y=Math.PI/4; house.add(roof);
+    var roof=cone(bw*0.78,2.6,0xa63d2f,0,bh+1.25,0); roof.rotation.y=Math.PI/4; house.add(roof);
+    var snowRoof=cone(bw*0.6,1.9,0xffffff,0,bh+1.85,0); snowRoof.rotation.y=Math.PI/4; house.add(snowRoof);
     for(var wn=0;wn<4;wn++){
       var win=box(0.9,1.1,0.08,0xffe9a8,-bw/4+(wn%2)*bw/2,2+Math.floor(wn/2)*2.4,bw*0.43);
       win.material=new THREE.MeshBasicMaterial({color:0xffe9a8}); house.add(win);
     }
+    var wreath=torus(0.55,0.16,0x25854a,0,2.6,bw*0.45); house.add(wreath);  /* 聖誕花環 */
+    house.add(xmasBall(0.13,0xff3355,0,2.05,bw*0.48,false));
     house.position.set(Math.cos(ba)*bd,0,Math.sin(ba)*bd);
     house.rotation.y=-ba+Math.PI/2;
     addObstacle(house,bw*0.62);
@@ -793,6 +934,7 @@ function buildArena(){
     cloud.position.set(-110+c*27,34+(c%3)*6,-85+(c%4)*42);
     scene.add(cloud);
   }
+  buildSnowfall();
 }
 buildArena();
 
@@ -909,7 +1051,7 @@ function collideObstacles(pos,radius){
 }
 function spawnEnemy(){
   if(enemies.length>=12) return;
-  var kinds=['tank','tank','spider','drone'];
+  var kinds=['santa','snowman','reindeer','snowman'];
   var kind=kinds[Math.floor(Math.random()*kinds.length)];
   var mesh=buildEnemy(kind);
   var a=Math.random()*Math.PI*2, d=55+Math.random()*35;
@@ -917,16 +1059,16 @@ function spawnEnemy(){
     THREE.MathUtils.clamp(player.position.x+Math.cos(a)*d,-ARENA_R+6,ARENA_R-6),0,
     THREE.MathUtils.clamp(player.position.z+Math.sin(a)*d,-ARENA_R+6,ARENA_R-6));
   var level=1+survival/75;
-  var baseHp=kind==='spider'?70:(kind==='drone'?45:95);
+  var baseHp=kind==='reindeer'?70:(kind==='snowman'?45:95);
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
   var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),new THREE.MeshBasicMaterial({color:0x51ff7a}));
   var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg);
-  bar.position.y=kind==='drone'?3.4:3.15;
+  bar.position.y=4.05;
   mesh.add(bar);
   scene.add(mesh);
   enemies.push({
     mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
-    speed:(kind==='drone'?8.5:(kind==='spider'?7:5.2))*(0.9+Math.random()*0.3),
+    speed:(kind==='snowman'?8.5:(kind==='reindeer'?7:5.2))*(0.9+Math.random()*0.3),
     shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10
   });
 }
@@ -996,13 +1138,13 @@ function damagePlayer(amount){
 function killEnemy(index){
   var e=enemies[index];
   explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)),
-    e.kind==='spider'?0x8b7fff:(e.kind==='drone'?0xffb703:0xff7b33),26);
+    e.kind==='reindeer'?0xffd76a:(e.kind==='snowman'?0xbfe6ff:0xff3355),26);
   scene.remove(e.mesh); disposeGroup(e.mesh);
   enemies.splice(index,1);
-  kills++; score+=e.kind==='tank'?150:(e.kind==='spider'?200:120);
-  var gain=e.kind==='tank'?90:(e.kind==='spider'?130:70);
+  kills++; score+=e.kind==='santa'?150:(e.kind==='reindeer'?200:120);
+  var gain=e.kind==='santa'?90:(e.kind==='reindeer'?130:70);
   runCoins+=gain;
-  toast('擊毀敵軍 +'+gain+' 🪙',850);
+  toast('擊退'+(e.kind==='santa'?'聖誕老人🎅':(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄'))+' +'+gain+' 🪙',850);
   sfx('explosion'); setTimeout(function(){ sfx('coin'); },160);
 }
 function clearField(){
@@ -1367,26 +1509,33 @@ function updateEnemies(dt){
     var dist=Math.sqrt(dx*dx+dz*dz);
     var yaw=Math.atan2(dx,dz);
     e.mesh.rotation.y=angleLerp(e.mesh.rotation.y,yaw,dt*4);
-    var stopDist=e.kind==='drone'?24:(e.kind==='spider'?13:20);
+    var stopDist=e.kind==='snowman'?24:(e.kind==='reindeer'?13:20);
     if(dist>stopDist){
       e.mesh.position.x+=Math.sin(yaw)*e.speed*dt;
       e.mesh.position.z+=Math.cos(yaw)*e.speed*dt;
-    }else if(e.kind!=='drone'){
+    }else if(e.kind!=='snowman'){
       e.mesh.position.x+=Math.cos(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
       e.mesh.position.z-=Math.sin(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
     }
-    if(e.kind==='drone'){
-      e.mesh.position.y=Math.sin(survival*2.6+e.phase)*0.45;
-      e.mesh.rotation.z=Math.sin(survival*3+e.phase)*0.08;
+    if(e.kind==='snowman'){                                  /* 雪人滑行輕彈 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*3.2+e.phase))*0.14;
+      e.mesh.rotation.z=Math.sin(survival*3.2+e.phase)*0.05;
+    }else if(e.kind==='reindeer'){                           /* 鹿仔奔跑跳躍 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*5.2+e.phase))*0.3;
+      e.mesh.rotation.x=Math.sin(survival*5.2+e.phase)*0.07;
+    }else{                                                   /* 聖誕老人搖擺前行 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*2.8+e.phase))*0.1;
+      e.mesh.rotation.z=Math.sin(survival*2.8+e.phase)*0.06;
     }
     collideObstacles(e.mesh.position,1.8);
     e.shootCd-=dt;
     if(e.shootCd<=0&&dist<58){
-      e.shootCd=(e.kind==='spider'?1.5:2.15)+Math.random()*0.9;
+      e.shootCd=(e.kind==='reindeer'?1.5:2.15)+Math.random()*0.9;
       var tipPos=new THREE.Vector3();
       e.mesh.userData.barrelTip.getWorldPosition(tipPos);
       var spread=(Math.random()-0.5)*0.07;
-      fireBullet(tipPos,yaw+spread,false,34,e.kind==='tank'?13:9,0xff5252);
+      fireBullet(tipPos,yaw+spread,false,34,e.kind==='santa'?13:9,
+        e.kind==='snowman'?0xffffff:(e.kind==='reindeer'?0xffd76a:0xff5252)); /* 雪球/金鈴/禮物彈 */
       sfx('enemyShoot');
     }
     e.bar.lookAt(camera.position.x,e.mesh.position.y+e.bar.position.y,camera.position.z);
@@ -1424,7 +1573,7 @@ function updateBullets(dt){
         var e=enemies[j];
         var dx=b.mesh.position.x-e.mesh.position.x;
         var dz=b.mesh.position.z-e.mesh.position.z;
-        var dy=b.mesh.position.y-(e.kind==='drone'?2.1:1.25);
+        var dy=b.mesh.position.y-1.7;
         if(dx*dx+dz*dz<3.6&&Math.abs(dy)<1.7){
           e.hp-=b.damage; e.flash=0.13;
           explode(b.mesh.position.clone(),0xffd76a,7);
@@ -1500,7 +1649,7 @@ function animate(){
     survival+=dt;
     score+=dt*2;
     waveTimer-=dt;
-    if(waveTimer<=0){ waveTimer=45; waveCount++; toast('第 '+waveCount+' 波敵軍來襲！',1600); sfx('wave'); vibrate(40); }
+    if(waveTimer<=0){ waveTimer=45; waveCount++; toast('🎄 第 '+waveCount+' 波聖誕敵軍來襲！⛄🦌🎅',1600); sfx('wave'); vibrate(40); }
     updatePlayer(dt);
     updateEnemies(dt);
     updateBullets(dt);
@@ -1514,6 +1663,7 @@ function animate(){
   if(player&&gameState!=='playing'){
     player.userData.turret.rotation.y=Math.sin(menuAngle*1.4)*0.35;
   }
+  updateSnowfall(dt,clock.elapsedTime);
   updateCamera(dt);
   renderer.render(scene,camera);
 }
