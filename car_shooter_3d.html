@@ -186,6 +186,7 @@
     <div id="lobbyPlayers"></div>
     <button id="lobbyStartBtn" class="bigBtn">▶ 開始遊戲</button>
   </div>
+  <button id="lobbyRetryBtn" class="bigBtn hidden">🔄 再試一次</button>
   <button id="lobbyLeaveBtn" class="bigBtn blue">離開 / 返回主頁</button>
 </div>
 
@@ -227,7 +228,7 @@
 <div id="errorBox" class="hidden"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 (function(){
 'use strict';
@@ -262,7 +263,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v10-camera-bullets-healthpack';
+var APP_VERSION='3d-v11-mqtt-multiplayer';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -2602,15 +2603,34 @@ function animate(){
   renderer.render(scene,camera);
 }
 
-/* ---------- 多人合作（2-4 人，PeerJS / WebRTC 點對點） ----------
+/* ---------- 多人合作（2-4 人，MQTT over WSS 中繼） ----------
    房主權威：敵人、Boss、分數、金幣由房主計算並廣播快照；
-   客人傳送自己位置/瞄準/射擊，房主套用傷害。無需自建伺服器，
-   只用 PeerJS 免費雲端做配對（signaling），遊戲數據點對點直傳。 */
+   客人傳送自己位置/瞄準/射擊，房主套用傷害。
+   傳輸改用 MQTT secure WebSocket 公開 broker 中繼（唔使 NAT 穿透，
+   手機 5G 都通）：房主同時連晒三個 broker，客人逐個試、邊個通
+   用邊個，所以雙方就算用到唔同 broker 都連到。Topics：
+   wastelandtank/<CODE>/host（房主心跳）、/join、/input/<playerId>、
+   /state（房主快照 12Hz）、/event（房主事件）。全部 JSON、非 retained
+   （避免舊房殘留），存活靠心跳時間戳判定。 */
 var MP_SLOT_COLORS=[0xffd76a,0x38b6ff,0x51ff7a,0xff8fab];
 var MP_SLOT_CSS=['#ffd76a','#38b6ff','#51ff7a','#ff8fab'];
-var mp={active:false,isHost:false,started:false,peer:null,hostConn:null,
-  code:'',mySlot:0,players:{},snapTimer:0,inputTimer:0,enemyMap:{},leaving:false};
+var MP_BROKERS=[
+  'wss://broker.hivemq.com:8884/mqtt',
+  'wss://broker.emqx.io:8084/mqtt',
+  'wss://test.mosquitto.org:8081/mqtt'
+];
+var mp={active:false,isHost:false,started:false,clients:[],client:null,
+  code:'',mySlot:0,myId:'',players:{},snapTimer:0,inputTimer:0,enemyMap:{},
+  leaving:false,gen:0,msgSeq:0,seenMsg:{},hostLastSeen:0,welcomed:false,
+  heartbeatTimer:null,joinTimer:null,lastAction:null,snapSeq:0,lastSnapSeq:-1,hbCount:0};
 var mpDead=false;
+function mpR2(n){ return Math.round((+n||0)*100)/100; }
+function mpNewId(){
+  var c='abcdefghijklmnopqrstuvwxyz0123456789', id='';
+  for(var i=0;i<10;i++) id+=c[Math.floor(Math.random()*c.length)];
+  return id;
+}
+function mpTopic(suffix){ return 'wastelandtank/'+mp.code+'/'+suffix; }
 function mpPlayerList(){
   return Object.keys(mp.players).map(function(k){return mp.players[k];})
     .sort(function(a,b){return a.slot-b.slot;});
@@ -2620,23 +2640,36 @@ function mpMakeEntry(slot,carId,carName){
   return {slot:slot,carId:carId,carName:carName,hp:100,shield:50,alive:true,
     x:(slot-2.5)*6,z:10,bodyYaw:Math.PI,turretYaw:Math.PI,
     tx:(slot-2.5)*6,tz:10,tBody:Math.PI,tTurret:Math.PI,
-    mesh:null,barFg:null,conn:null,respawnAt:0,lastShot:0};
+    mesh:null,barFg:null,pid:'',lastSeen:Date.now(),respawnAt:0,lastShot:0};
 }
 function mpLobbyMsg(){
   return {t:'lobby',code:mp.code,started:mp.started,
     players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})};
 }
-function mpBroadcast(msg,exceptSlot){
-  if(!mp.isHost) return;
-  mpPlayerList().forEach(function(p){
-    if(p.slot===1||p.slot===exceptSlot||!p.conn) return;
-    try{ if(p.conn.open) p.conn.send(msg); }catch(e){}
+function mpPublishTo(clients,topic,msg,qos){
+  var payload;
+  try{ payload=JSON.stringify(msg); }catch(e){ return; }
+  (clients||[]).forEach(function(cl){
+    try{ if(cl&&cl.connected) cl.publish(topic,payload,{qos:qos,retain:false}); }catch(e){}
   });
 }
+function mpBroadcast(msg,exceptSlot){
+  if(!mp.isHost||!mp.code) return;
+  msg._mid=++mp.msgSeq;
+  if(exceptSlot) msg.except=exceptSlot;
+  if(msg.t==='snap') mpPublishTo(mp.clients,mpTopic('state'),msg,0);
+  else mpPublishTo(mp.clients,mpTopic('event'),msg,1);
+}
 function mpSendHost(msg){
-  try{ if(mp.hostConn&&mp.hostConn.open) mp.hostConn.send(msg); }catch(e){}
+  if(mp.isHost||!mp.code||!mp.client) return;
+  msg.from=mp.myId;
+  msg._mid=++mp.msgSeq;
+  if(msg.t==='join') mpPublishTo([mp.client],mpTopic('join'),msg,1);
+  else mpPublishTo([mp.client],mpTopic('input/'+mp.myId),msg,
+    (msg.t==='shot'||msg.t==='leave')?1:0);
 }
 function mpSetLobbyStatus(txt){ el('lobbyStatus').textContent=txt; }
+function mpShowRetry(show){ el('lobbyRetryBtn').classList.toggle('hidden',!show); }
 function mpRenderLobby(){
   var list=mpPlayerList();
   el('lobbyCount').textContent=list.length+' / 4 人';
@@ -2664,11 +2697,8 @@ function mpOpenLobby(){
   el('lobbyScreen').classList.remove('hidden');
   el('lobbyJoinRow').classList.remove('hidden');
   el('lobbyRoom').classList.add('hidden');
-  if(typeof Peer==='undefined'){
-    mpSetLobbyStatus('⚠️ 多人連線元件未能載入，請檢查網絡後重新整理。單人模式照常可玩。');
-  }else{
-    mpSetLobbyStatus('開房俾朋友入碼，或者輸入朋友嘅房間碼加入。2-4 人合作打聖誕老人 Boss！用車庫已裝備嘅車出戰。');
-  }
+  mpShowRetry(false);
+  mpSetLobbyStatus('開房俾朋友入碼，或者輸入朋友嘅房間碼加入。2-4 人合作打聖誕老人 Boss！用車庫已裝備嘅車出戰。');
 }
 function mpCloseLobbyToMenu(){
   el('lobbyScreen').classList.add('hidden');
@@ -2680,110 +2710,284 @@ function mpGenCode(){
   for(var i=0;i<6;i++) c+=chars[Math.floor(Math.random()*chars.length)];
   return c;
 }
-function mpPeerId(code){ return 'wastelandtank3d-'+code.toLowerCase(); }
-function mpCreateRoom(attempt){
-  if(typeof Peer==='undefined'){ mpSetLobbyStatus('⚠️ 多人連線元件未能載入，單人模式照常可玩。'); return; }
-  attempt=attempt||0;
-  mpCleanup(true);
-  mp.active=true; mp.isHost=true; mp.started=false; mp.mySlot=1;
-  mp.code=mpGenCode();
-  var car=mpMyCar();
-  mp.players={1:mpMakeEntry(1,car.carId,car.carName)};
-  mpSetLobbyStatus('建立房間中…');
-  try{ mp.peer=new Peer(mpPeerId(mp.code)); }
-  catch(e){ mpSetLobbyStatus('⚠️ 建立房間失敗，請檢查網絡再試。'); mpCleanup(true); return; }
-  mp.peer.on('open',function(){
-    el('lobbyJoinRow').classList.add('hidden');
-    el('lobbyRoom').classList.remove('hidden');
-    mpSetLobbyStatus('房間已建立！將房間碼俾朋友（2-4 人），人齊撳開始。');
-    mpRenderLobby();
-  });
-  mp.peer.on('connection',function(conn){ mpHostOnConnection(conn); });
-  mp.peer.on('error',function(err){
-    if(err&&err.type==='unavailable-id'&&attempt<5){ mpCreateRoom(attempt+1); return; }
-    if(!mp.started) mpSetLobbyStatus('⚠️ 連線出錯（'+(err&&err.type?err.type:'network')+'），請檢查網絡再試。');
-  });
-  mpRenderLobby();
+function mpEnsureMqtt(cb){
+  if(typeof mqtt!=='undefined'&&mqtt&&mqtt.connect){ cb(true); return; }
+  /* 主 CDN 載入失敗時試後備 CDN */
+  var sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
+  sc.onload=function(){ cb(typeof mqtt!=='undefined'&&!!mqtt.connect); };
+  sc.onerror=function(){ cb(false); };
+  document.head.appendChild(sc);
 }
-function mpHostOnConnection(conn){
-  var entry=null;
-  conn.on('data',function(msg){
+function mpConnectBroker(idx,gen){
+  var client=mqtt.connect(MP_BROKERS[idx],{
+    clientId:'wt3d-'+mpNewId()+'-'+Date.now().toString(36),
+    clean:true,connectTimeout:5000,reconnectPeriod:2000,keepalive:30
+  });
+  client.on('message',function(topic,payload){
+    if(gen!==mp.gen||!mp.active) return;
+    var msg=null;
+    try{ msg=JSON.parse(payload.toString()); }catch(e){ return; }
     if(!msg||typeof msg!=='object') return;
-    if(msg.t==='join'){
-      if(mp.started){ try{conn.send({t:'reject',reason:'遊戲已經開始'});}catch(e){} setTimeout(function(){try{conn.close();}catch(e){}},300); return; }
-      var list=mpPlayerList();
-      if(list.length>=4){ try{conn.send({t:'reject',reason:'房間已滿（最多 4 人）'});}catch(e){} setTimeout(function(){try{conn.close();}catch(e){}},300); return; }
-      var slot=2; while(mp.players[slot]) slot++;
-      entry=mpMakeEntry(slot,vehicleById(msg.carId).id,vehicleById(msg.carId).name);
-      entry.conn=conn;
-      mp.players[slot]=entry;
-      try{ conn.send({t:'welcome',slot:slot,code:mp.code,
-        players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})}); }catch(e){}
-      mpBroadcast(mpLobbyMsg());
-      mpRenderLobby();
-      toast('P'+slot+' '+entry.carName+' 加入房間！',1600); sfx('equip');
+    mpOnMqttMessage(topic,msg);
+  });
+  client.on('error',function(){});
+  return client;
+}
+function mpOnMqttMessage(topic,msg){
+  var base='wastelandtank/'+mp.code+'/';
+  if(topic.indexOf(base)!==0) return;
+  var suffix=topic.slice(base.length);
+  if(mp.isHost){
+    if(suffix==='join'||suffix.indexOf('input/')===0) mpHostOnGuestMsg(msg);
+    return;
+  }
+  /* 客人：收到任何房主訊息都更新心跳 */
+  if(suffix==='host'){ mp.hostLastSeen=Date.now(); return; }
+  if(suffix!=='event'&&suffix!=='state') return;
+  mp.hostLastSeen=Date.now();
+  if(msg.t==='snap'){
+    if(typeof msg.seq==='number'){
+      if(msg.seq<=mp.lastSnapSeq) return;
+      mp.lastSnapSeq=msg.seq;
+    }
+  }else if(msg._mid!==undefined){
+    var key='h'+msg._mid;
+    if(mp.seenMsg[key]) return;
+    mp.seenMsg[key]=true;
+    if(Object.keys(mp.seenMsg).length>400) mp.seenMsg={};
+  }
+  mpGuestOnData(msg);
+}
+function mpStartHeartbeat(gen){
+  if(mp.heartbeatTimer) clearInterval(mp.heartbeatTimer);
+  mp.hbCount=0;
+  mp.heartbeatTimer=setInterval(function(){
+    if(gen!==mp.gen||!mp.active) return;
+    mp.hbCount++;
+    var now=Date.now();
+    if(mp.isHost){
+      if(mp.hbCount%2===0){
+        mpPublishTo(mp.clients,mpTopic('host'),
+          {t:'hostAlive',ts:now,started:mp.started,players:mpPlayerList().length},0);
+        if(!mp.started&&mp.hbCount%4===0) mpBroadcast(mpLobbyMsg());
+      }
+      /* 客人心跳逾時（10 秒）當離開 */
+      mpPlayerList().slice().forEach(function(p){
+        if(p.slot!==1&&p.lastSeen&&now-p.lastSeen>10000)
+          mpRemoveGuest(p,'已斷線');
+      });
+    }else if(mp.welcomed){
+      if(mp.hbCount%2===0) mpSendHost({t:'heartbeat'});
+      if(mp.hostLastSeen&&now-mp.hostLastSeen>10000) mpHostGone();
+    }
+  },1000);
+}
+function mpFailLobby(txt){
+  mpCleanup(true);
+  el('lobbyJoinRow').classList.remove('hidden');
+  el('lobbyRoom').classList.add('hidden');
+  mpSetLobbyStatus(txt);
+  mpShowRetry(true);
+  sfx('error');
+}
+function mpCreateRoom(){
+  mpCleanup(true);
+  var gen=mp.gen;
+  mp.active=true; mp.isHost=true; mp.started=false; mp.mySlot=1;
+  mp.myId=mpNewId(); mp.code=mpGenCode(); mp.lastAction='create';
+  var car=mpMyCar();
+  var hostEntry=mpMakeEntry(1,car.carId,car.carName);
+  hostEntry.pid=mp.myId;
+  mp.players={1:hostEntry};
+  mpShowRetry(false);
+  mpSetLobbyStatus('連線中…正在連接中繼伺服器建立房間。');
+  mpRenderLobby();
+  mpEnsureMqtt(function(ok){
+    if(gen!==mp.gen||!mp.active) return;
+    if(!ok){ mpFailLobby('⚠️ 多人連線元件未能載入，請檢查網絡後再試。單人模式照常可玩。'); return; }
+    var connected=0, failed=0, shown=false, settled=false;
+    function checkAllFailed(){
+      if(settled||gen!==mp.gen) return;
+      if(connected===0&&failed>=MP_BROKERS.length){
+        settled=true;
+        mpFailLobby('⚠️ 連線失敗：三條中繼線路都連唔到，請檢查網絡後再試。單人模式照常可玩。');
+      }
+    }
+    /* 房主同時連晒三個 broker，客人用邊個都入到 */
+    MP_BROKERS.forEach(function(url,idx){
+      var client=null;
+      try{ client=mpConnectBroker(idx,gen); }catch(e){ failed++; checkAllFailed(); return; }
+      mp.clients.push(client);
+      var connState='pending';
+      client.on('connect',function(){
+        if(gen!==mp.gen) return;
+        try{
+          client.subscribe(mpTopic('join'),{qos:1});
+          client.subscribe(mpTopic('input/+'),{qos:1});
+        }catch(e){}
+        if(connState!=='connected'){
+          if(connState==='failed') failed--;
+          connState='connected'; connected++;
+        }
+        if(!shown){
+          shown=true;
+          el('lobbyJoinRow').classList.add('hidden');
+          el('lobbyRoom').classList.remove('hidden');
+          mpSetLobbyStatus('已連線！房間已建立，將房間碼俾朋友（2-4 人），人齊撳開始。');
+          mpRenderLobby();
+        }
+        mpPublishTo([client],mpTopic('host'),
+          {t:'hostAlive',ts:Date.now(),started:mp.started,players:mpPlayerList().length},0);
+        if(!mp.started) mpPublishTo([client],mpTopic('event'),
+          (function(m){ m._mid=++mp.msgSeq; return m; })(mpLobbyMsg()),1);
+      });
+      client.on('error',function(){
+        if(connState==='pending'){ connState='failed'; failed++; checkAllFailed(); }
+      });
+      client.on('offline',function(){
+        if(connState==='pending'){ connState='failed'; failed++; checkAllFailed(); }
+      });
+    });
+    setTimeout(function(){
+      if(gen!==mp.gen||settled) return;
+      if(connected===0){
+        settled=true;
+        mpFailLobby('⚠️ 連線失敗：三條中繼線路都連唔到，請檢查網絡後再試。單人模式照常可玩。');
+      }
+    },7000);
+    mpStartHeartbeat(gen);
+  });
+}
+function mpRemoveGuest(entry,reason){
+  if(!entry||mp.players[entry.slot]!==entry) return;
+  var wasStarted=mp.started, name='P'+entry.slot+' '+entry.carName;
+  mpRemoveRemoteMesh(entry);
+  delete mp.players[entry.slot];
+  mpBroadcast(mpLobbyMsg());
+  mpBroadcast({t:'toast',msg:name+' '+(reason||'已離開')});
+  if(!wasStarted) mpRenderLobby();
+  toast(name+' '+(reason||'已離開'),1800);
+  if(wasStarted) mpCheckAllDead();
+}
+function mpHostOnGuestMsg(msg){
+  if(!msg||typeof msg!=='object'||!msg.from) return;
+  var pid=String(msg.from);
+  if(msg.t!=='join'&&msg._mid!==undefined){
+    var key=pid+':'+msg._mid;
+    if(mp.seenMsg[key]) return;
+    mp.seenMsg[key]=true;
+    if(Object.keys(mp.seenMsg).length>600) mp.seenMsg={};
+  }
+  if(msg.t==='join'){
+    var existing=null;
+    mpPlayerList().forEach(function(p){ if(p.pid===pid) existing=p; });
+    if(existing){
+      /* 同一客人重送 join（重連/重試）：俾返同一個位 */
+      existing.lastSeen=Date.now();
+      mpBroadcast({t:'welcome',to:pid,slot:existing.slot,code:mp.code,
+        players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})});
+      if(mp.started) mpBroadcast({t:'start',to:pid,
+        players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})});
       return;
     }
-    if(!entry) return;
-    if(msg.t==='input'&&mp.started){
-      entry.tx=THREE.MathUtils.clamp(+msg.x||0,-ARENA_R+2,ARENA_R-2);
-      entry.tz=THREE.MathUtils.clamp(+msg.z||0,-ARENA_R+2,ARENA_R-2);
-      entry.x=entry.tx; entry.z=entry.tz;
-      entry.tBody=+msg.body||0; entry.tTurret=+msg.turret||0;
-      entry.bodyYaw=entry.tBody; entry.turretYaw=entry.tTurret;
-    }else if(msg.t==='shot'&&mp.started&&entry.alive){
-      var now=performance.now();
-      if(now-entry.lastShot<180) return;
-      entry.lastShot=now;
-      var shotYaw=entry.tBody+THREE.MathUtils.clamp(
-        angleDiff(entry.tBody,+msg.yaw||0),-0.15,0.15);
-      fireBullet(new THREE.Vector3(+msg.x||entry.x,+msg.y||1.6,+msg.z||entry.z),
-        shotYaw,true,62,30,0xffd76a,0,false,entry.slot);
-    }else if(msg.t==='leave'){
-      try{conn.close();}catch(e){}
-    }
-  });
-  conn.on('close',function(){
-    if(entry&&mp.players[entry.slot]===entry){
-      var wasStarted=mp.started, name='P'+entry.slot+' '+entry.carName;
-      mpRemoveRemoteMesh(entry);
-      delete mp.players[entry.slot];
-      mpBroadcast(mpLobbyMsg());
-      mpBroadcast({t:'toast',msg:name+' 已離開'});
-      if(!wasStarted) mpRenderLobby();
-      toast(name+' 已離開',1800);
-    }
-  });
-  conn.on('error',function(){});
+    if(mp.started){ mpBroadcast({t:'reject',to:pid,reason:'遊戲已經開始'}); return; }
+    if(mpPlayerList().length>=4){ mpBroadcast({t:'reject',to:pid,reason:'房間已滿（最多 4 人）'}); return; }
+    var slot=2; while(mp.players[slot]) slot++;
+    var entry=mpMakeEntry(slot,vehicleById(msg.carId).id,vehicleById(msg.carId).name);
+    entry.pid=pid; entry.lastSeen=Date.now();
+    mp.players[slot]=entry;
+    mpBroadcast({t:'welcome',to:pid,slot:slot,code:mp.code,
+      players:mpPlayerList().map(function(p){return {slot:p.slot,carId:p.carId,carName:p.carName};})});
+    mpBroadcast(mpLobbyMsg());
+    mpRenderLobby();
+    toast('P'+slot+' '+entry.carName+' 加入房間！',1600); sfx('equip');
+    return;
+  }
+  var entry2=null;
+  mpPlayerList().forEach(function(p){ if(p.pid===pid) entry2=p; });
+  if(!entry2) return;
+  entry2.lastSeen=Date.now();
+  if(msg.t==='input'&&mp.started){
+    entry2.tx=THREE.MathUtils.clamp(+msg.x||0,-ARENA_R+2,ARENA_R-2);
+    entry2.tz=THREE.MathUtils.clamp(+msg.z||0,-ARENA_R+2,ARENA_R-2);
+    entry2.x=entry2.tx; entry2.z=entry2.tz;
+    entry2.tBody=+msg.body||0; entry2.tTurret=+msg.turret||0;
+    entry2.bodyYaw=entry2.tBody; entry2.turretYaw=entry2.tTurret;
+  }else if(msg.t==='shot'&&mp.started&&entry2.alive){
+    var now=performance.now();
+    if(now-entry2.lastShot<180) return;
+    entry2.lastShot=now;
+    var shotYaw=entry2.tBody+THREE.MathUtils.clamp(
+      angleDiff(entry2.tBody,+msg.yaw||0),-0.15,0.15);
+    fireBullet(new THREE.Vector3(+msg.x||entry2.x,+msg.y||1.6,+msg.z||entry2.z),
+      shotYaw,true,62,30,0xffd76a,0,false,entry2.slot);
+  }else if(msg.t==='leave'){
+    mpRemoveGuest(entry2,'已離開');
+  }
 }
 function mpJoinRoom(){
-  if(typeof Peer==='undefined'){ mpSetLobbyStatus('⚠️ 多人連線元件未能載入，單人模式照常可玩。'); return; }
   var code=(el('lobbyCodeInput').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length<4){ mpSetLobbyStatus('請輸入房間碼（6 個字）。'); sfx('error'); return; }
   mpCleanup(true);
+  var gen=mp.gen;
   mp.active=true; mp.isHost=false; mp.started=false; mp.code=code; mp.mySlot=0;
-  mpSetLobbyStatus('連接房間 '+code+' 中…');
-  try{ mp.peer=new Peer(); }
-  catch(e){ mpSetLobbyStatus('⚠️ 連線失敗，請檢查網絡再試。'); mpCleanup(true); return; }
-  mp.peer.on('open',function(){
-    var conn=mp.peer.connect(mpPeerId(code),{reliable:true});
-    mp.hostConn=conn;
-    conn.on('open',function(){
-      var car=mpMyCar();
-      conn.send({t:'join',carId:car.carId,carName:car.carName});
-    });
-    conn.on('data',function(msg){ mpGuestOnData(msg); });
-    conn.on('close',function(){ mpHostGone(); });
-    conn.on('error',function(){ mpHostGone(); });
+  mp.myId=mpNewId(); mp.lastAction='join'; mp.welcomed=false; mp.hostLastSeen=0;
+  mpShowRetry(false);
+  mpSetLobbyStatus('連線中…正在連接房間 '+code+'。');
+  mpEnsureMqtt(function(ok){
+    if(gen!==mp.gen||!mp.active) return;
+    if(!ok){ mpFailLobby('⚠️ 多人連線元件未能載入，請檢查網絡後再試。單人模式照常可玩。'); return; }
+    mpStartHeartbeat(gen);
+    mpGuestAttempt(0,gen);
   });
-  mp.peer.on('error',function(err){
-    if(err&&err.type==='peer-unavailable'){
-      mpSetLobbyStatus('⚠️ 搵唔到呢間房：房間碼可能打錯，或者房主未開房／已離開。');
-      mpCleanup(true);
-    }else if(!mp.started){
-      mpSetLobbyStatus('⚠️ 連線出錯（'+(err&&err.type?err.type:'network')+'），請檢查網絡再試。');
-    }
+}
+function mpGuestAttempt(idx,gen){
+  if(gen!==mp.gen||!mp.active||mp.welcomed) return;
+  if(idx>=MP_BROKERS.length){
+    mpFailLobby('⚠️ 連唔到房間 '+mp.code+'：房間碼可能打錯、房主未開房／已離開，或者網絡連唔到中繼伺服器。');
+    return;
+  }
+  mpSetLobbyStatus('連線中…（線路 '+(idx+1)+'/'+MP_BROKERS.length+'）連接房間 '+mp.code+'。');
+  var client=null;
+  try{ client=mpConnectBroker(idx,gen); }
+  catch(e){ mpGuestAttempt(idx+1,gen); return; }
+  mp.client=client;
+  var connected=false, done=false;
+  function failAttempt(){
+    if(done||gen!==mp.gen||mp.welcomed) return;
+    done=true;
+    if(mp.joinTimer){ clearInterval(mp.joinTimer); mp.joinTimer=null; }
+    try{ client.end(true); }catch(e){}
+    if(mp.client===client) mp.client=null;
+    mpGuestAttempt(idx+1,gen);
+  }
+  var connectDeadline=setTimeout(function(){ if(!connected) failAttempt(); },5500);
+  client.on('connect',function(){
+    if(gen!==mp.gen){ try{client.end(true);}catch(e){} return; }
+    connected=true;
+    clearTimeout(connectDeadline);
+    try{
+      client.subscribe(mpTopic('host'),{qos:0});
+      client.subscribe(mpTopic('event'),{qos:1});
+      client.subscribe(mpTopic('state'),{qos:0});
+    }catch(e){}
+    var car=mpMyCar();
+    mpSendHost({t:'join',carId:car.carId,carName:car.carName});
+    if(mp.welcomed) return; /* 重連成功，房主會俾返 welcome/start */
+    mpSetLobbyStatus('已連線，等待房主回應…（線路 '+(idx+1)+'/'+MP_BROKERS.length+'）');
+    if(mp.joinTimer) clearInterval(mp.joinTimer);
+    var tries=0;
+    mp.joinTimer=setInterval(function(){
+      if(gen!==mp.gen||mp.welcomed){ clearInterval(mp.joinTimer); mp.joinTimer=null; return; }
+      tries++;
+      if(tries>=3){ clearInterval(mp.joinTimer); mp.joinTimer=null; failAttempt(); return; }
+      var c2=mpMyCar();
+      mpSendHost({t:'join',carId:c2.carId,carName:c2.carName});
+    },1400);
   });
+  client.on('error',function(){ if(!connected) failAttempt(); });
+  client.on('offline',function(){ if(!connected) failAttempt(); });
 }
 function mpApplyLobbyPlayers(arr){
   var keep={};
@@ -2798,7 +3002,12 @@ function mpApplyLobbyPlayers(arr){
 }
 function mpGuestOnData(msg){
   if(!msg||typeof msg!=='object') return;
+  if(msg.to&&msg.to!==mp.myId) return;
+  if(msg.except&&msg.except===mp.mySlot) return;
   if(msg.t==='welcome'){
+    mp.welcomed=true; mp.hostLastSeen=Date.now();
+    if(mp.joinTimer){ clearInterval(mp.joinTimer); mp.joinTimer=null; }
+    if(mp.started){ mpApplyLobbyPlayers(msg.players); return; }
     mp.mySlot=msg.slot; mp.code=msg.code||mp.code;
     mpApplyLobbyPlayers(msg.players);
     el('lobbyJoinRow').classList.add('hidden');
@@ -2806,14 +3015,18 @@ function mpGuestOnData(msg){
     mpSetLobbyStatus('已加入房間！等房主開始遊戲…（你係 P'+mp.mySlot+'）');
     mpRenderLobby(); sfx('equip');
   }else if(msg.t==='reject'){
-    mpSetLobbyStatus('⚠️ 入唔到房：'+(msg.reason||'房間已滿'));
-    sfx('error'); mpCleanup(true);
+    var reason=msg.reason||'房間已滿';
+    mpCleanup(true);
     el('lobbyJoinRow').classList.remove('hidden');
     el('lobbyRoom').classList.add('hidden');
+    mpSetLobbyStatus('⚠️ 入唔到房：'+reason);
+    mpShowRetry(true);
+    sfx('error');
   }else if(msg.t==='lobby'){
     mpApplyLobbyPlayers(msg.players);
     if(!mp.started) mpRenderLobby();
   }else if(msg.t==='start'){
+    if(mp.started) return;
     mpApplyLobbyPlayers(msg.players);
     mp.started=true;
     el('lobbyScreen').classList.add('hidden');
@@ -2929,22 +3142,24 @@ function mpInterpRemotes(dt){
   });
 }
 function mpSnapshotMsg(){
-  return {t:'snap',score:score,kills:kills,runCoins:runCoins,survival:survival,
-    waveCount:waveCount,bossLevel:bossLevel,nextBossScore:nextBossScore,
+  return {t:'snap',seq:++mp.snapSeq,score:score,kills:kills,runCoins:runCoins,
+    survival:mpR2(survival),waveCount:waveCount,bossLevel:bossLevel,
+    nextBossScore:nextBossScore,
     players:mpPlayerList().map(function(p){
       var isMe=p.slot===1;
       return {slot:p.slot,
-        x:isMe?player.position.x:p.tx, z:isMe?player.position.z:p.tz,
-        body:isMe?bodyYaw:p.tBody, turret:isMe?turretYaw:p.tTurret,
-        hp:isMe?hp:p.hp, shield:isMe?shield:p.shield, alive:isMe?!mpDead:p.alive};
+        x:mpR2(isMe?player.position.x:p.tx), z:mpR2(isMe?player.position.z:p.tz),
+        body:mpR2(isMe?bodyYaw:p.tBody), turret:mpR2(isMe?turretYaw:p.tTurret),
+        hp:mpR2(isMe?hp:p.hp), shield:mpR2(isMe?shield:p.shield),
+        alive:isMe?!mpDead:p.alive};
     }),
     healthPacks:healthPacks.map(function(pk){
-      return {id:pk.id,x:pk.x,z:pk.z,life:pk.life};
+      return {id:pk.id,x:mpR2(pk.x),z:mpR2(pk.z),life:mpR2(pk.life)};
     }),
     enemies:enemies.map(function(e){
       return {id:e.id,kind:e.kind,isBoss:!!e.isBoss,
-        x:e.mesh.position.x,y:e.mesh.position.y,z:e.mesh.position.z,
-        rot:e.mesh.rotation.y,hp:e.hp,maxHp:e.maxHp};
+        x:mpR2(e.mesh.position.x),y:mpR2(e.mesh.position.y),z:mpR2(e.mesh.position.z),
+        rot:mpR2(e.mesh.rotation.y),hp:mpR2(e.hp),maxHp:e.maxHp};
     })};
 }
 function mpHostTick(dt){
@@ -2963,7 +3178,7 @@ function mpHostTick(dt){
     }
   });
   mp.snapTimer-=dt;
-  if(mp.snapTimer<=0){ mp.snapTimer=1/14; mpBroadcast(mpSnapshotMsg()); }
+  if(mp.snapTimer<=0){ mp.snapTimer=1/12; mpBroadcast(mpSnapshotMsg()); }
 }
 function mpGuestTick(dt){
   if(!mp.active||mp.isHost||!mp.started) return;
@@ -2982,9 +3197,10 @@ function mpGuestTick(dt){
   });
   mp.inputTimer-=dt;
   if(mp.inputTimer<=0){
-    mp.inputTimer=1/18;
-    mpSendHost({t:'input',x:player.position.x,z:player.position.z,
-      body:bodyYaw,turret:turretYaw,aim:aimYaw,fire:fireHeld&&!mpDead,dash:dashTime>0});
+    mp.inputTimer=1/15;
+    mpSendHost({t:'input',x:mpR2(player.position.x),z:mpR2(player.position.z),
+      body:mpR2(bodyYaw),turret:mpR2(turretYaw),aim:mpR2(aimYaw),
+      fire:fireHeld&&!mpDead,dash:dashTime>0});
   }
 }
 function mpGuestMakeEnemy(se){
@@ -3129,15 +3345,18 @@ function mpHostGone(){
   }
 }
 function mpCleanup(silent){
-  mpPlayerList().forEach(function(p){
-    mpRemoveRemoteMesh(p);
-    if(p.conn){ try{p.conn.close();}catch(e){} }
-  });
-  if(mp.hostConn){ try{mp.hostConn.close();}catch(e){} }
-  if(mp.peer){ try{mp.peer.destroy();}catch(e){} }
+  mp.gen++;
+  if(mp.heartbeatTimer){ clearInterval(mp.heartbeatTimer); mp.heartbeatTimer=null; }
+  if(mp.joinTimer){ clearInterval(mp.joinTimer); mp.joinTimer=null; }
+  mpPlayerList().forEach(function(p){ mpRemoveRemoteMesh(p); });
+  (mp.clients||[]).forEach(function(cl){ try{ cl.end(true); }catch(e){} });
+  if(mp.client){ try{ mp.client.end(true); }catch(e){} }
   mp.active=false; mp.isHost=false; mp.started=false;
-  mp.peer=null; mp.hostConn=null; mp.code=''; mp.mySlot=0;
+  mp.clients=[]; mp.client=null; mp.code=''; mp.mySlot=0; mp.myId='';
   mp.players={}; mp.enemyMap={}; mpDead=false;
+  mp.seenMsg={}; mp.hostLastSeen=0; mp.welcomed=false;
+  mp.snapSeq=0; mp.lastSnapSeq=-1;
+  mpShowRetry(false);
   if(player) player.visible=true;
 }
 function mpLeaveToMenu(){
@@ -3156,6 +3375,10 @@ el('lobbyLeaveBtn').addEventListener('click',function(){
   sfx('click');
   if(mp.active){ mp.leaving=true; if(!mp.isHost) mpSendHost({t:'leave'}); mpCleanup(true); mp.leaving=false; }
   mpCloseLobbyToMenu();
+});
+el('lobbyRetryBtn').addEventListener('click',function(){
+  ensureAudio(); sfx('click'); mpShowRetry(false);
+  if(mp.lastAction==='join') mpJoinRoom(); else mpCreateRoom();
 });
 el('lobbyCopyBtn').addEventListener('click',function(){
   var code=mp.code;
