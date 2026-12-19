@@ -205,7 +205,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v6-night-boss';
+var APP_VERSION='3d-v7-menu-mp3';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -223,6 +223,42 @@ function vehicleById(id){ for(var i=0;i<VEHICLES.length;i++){ if(VEHICLES[i].id=
    不使用任何既有角色主題曲或動畫主題曲旋律。 */
 var audioCtx=null, musicGain=null, sfxGain=null;
 var desiredTrack=null, playingTrack=null, musicTimer=null, musicStep=0, nextStepTime=0;
+/* 主頁音樂：Lam 本人作品 merry_christmax.mp3（與 HTML 同目錄）；
+   載入/播放失敗時自動退回下方原創合成主頁主題，絕不阻遊戲。 */
+var menuMp3=null, menuMp3Failed=false;
+function ensureMenuMp3(){
+  try{
+    if(menuMp3) return menuMp3;
+    menuMp3=new Audio('merry_christmax.mp3');
+    menuMp3.loop=true; menuMp3.preload='auto'; menuMp3.volume=0.7;
+    menuMp3.addEventListener('error',function(){
+      menuMp3Failed=true;
+      try{ menuMp3.pause(); }catch(e){}
+      if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
+    });
+    return menuMp3;
+  }catch(e){ menuMp3Failed=true; return null; }
+}
+function pauseMenuMp3(){
+  try{ if(menuMp3&&!menuMp3.paused) menuMp3.pause(); }catch(e){}
+}
+function playMenuMp3(){
+  var a=ensureMenuMp3();
+  if(!a||menuMp3Failed) return false;
+  try{
+    a.volume=0.7;
+    var pr=a.play();
+    if(pr&&typeof pr.catch==='function'){
+      pr.catch(function(err){
+        /* 未有用戶手勢被 autoplay 擋住唔算失敗，等 firstGesture 再播 */
+        if(err&&err.name==='NotAllowedError') return;
+        menuMp3Failed=true;
+        if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
+      });
+    }
+    return true;
+  }catch(e){ menuMp3Failed=true; return false; }
+}
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
   try{
@@ -406,7 +442,7 @@ function musicSchedulerTick(){
     }
   }catch(e){}
 }
-function playMusic(id){
+function playSynthMusic(id){
   desiredTrack=id;
   try{
     if(!save.musicOn){ stopMusic(true); return; }
@@ -420,7 +456,23 @@ function playMusic(id){
     musicTimer=setInterval(musicSchedulerTick,90);
   }catch(e){}
 }
+function playMusic(id){
+  desiredTrack=id;
+  try{
+    if(!save.musicOn){ pauseMenuMp3(); stopMusic(true); return; }
+    if(id==='menu'&&!menuMp3Failed){
+      if(menuMp3&&!menuMp3.paused) return; /* 已播緊唔好打斷 */
+      /* 主頁：播 Lam 首 MP3，停合成音樂（保留 desiredTrack='menu'） */
+      stopMusic(true);
+      if(playMenuMp3()) return;
+      /* MP3 失敗即退回合成主頁主題 */
+    }
+    pauseMenuMp3();
+    playSynthMusic(id);
+  }catch(e){}
+}
 function stopMusic(keepDesired){
+  pauseMenuMp3();
   try{ if(musicTimer) clearInterval(musicTimer); }catch(e){}
   musicTimer=null; playingTrack=null;
   if(!keepDesired) desiredTrack=null;
@@ -1692,6 +1744,7 @@ function gameOver(){
   el('gameOverScreen').classList.remove('hidden');
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
+  setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
 }
 function pauseGame(on){
   if(on&&gameState==='playing'){
@@ -1756,7 +1809,7 @@ function renderGarage(){
       (save.equipped===v.id?'已裝備 ✓':(owned?'已擁有':v.price+' 🪙'))+'</div>';
     card.addEventListener('click',function(){
       selectedId=v.id; renderGarage(); refreshPreview(); sfx('click');
-      ensureAudio(); playMusic(TRACKS[v.id]?v.id:'menu');
+      ensureAudio(); playMusic(TRACKS[v.id]?v.id:'battle');
     });
     grid.appendChild(card);
   });
@@ -1769,7 +1822,7 @@ function openGarage(){
   el('garageScreen').classList.remove('hidden');
   selectedId=save.equipped;
   renderGarage();
-  ensureAudio(); playMusic(TRACKS[selectedId]?selectedId:'menu');
+  ensureAudio(); playMusic(TRACKS[selectedId]?selectedId:'battle');
 }
 el('buyEquipBtn').addEventListener('click',function(){
   var v=vehicleById(selectedId);
@@ -1784,7 +1837,7 @@ el('buyEquipBtn').addEventListener('click',function(){
   setPlayerVehicle();
   renderGarage();
   sfx('equip');
-  ensureAudio(); playMusic(TRACKS[v.id]?v.id:'menu');
+  ensureAudio(); playMusic(TRACKS[v.id]?v.id:'battle');
 });
 el('garageBackBtn').addEventListener('click',function(){
   el('garageScreen').classList.add('hidden');
@@ -2222,12 +2275,13 @@ function firstGesture(){
   if(firstGestureDone) return; firstGestureDone=true;
   ensureAudio();
   if(gameState==='menu') playMusic('menu');
-  else if(gameState==='garage') playMusic(TRACKS[selectedId]?selectedId:'menu');
+  else if(gameState==='garage') playMusic(TRACKS[selectedId]?selectedId:'battle');
 }
 document.addEventListener('pointerdown',firstGesture);
 document.addEventListener('keydown',firstGesture);
 updateMusicLabels();
 updateCameraBtn();
+ensureMenuMp3();
 animate();
 }
 })();
