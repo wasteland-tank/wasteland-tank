@@ -641,7 +641,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) {
 }
 
 // ========== AUTO-UPDATE DETECTOR ==========
-const APP_VERSION = 'v27'; // 部署時手動改版本號，或用 CI 自動注入
+['beginPath','closePath','moveTo','lineTo','arc','rect','roundRect','quadraticCurveTo','bezierCurveTo','ellipse'].forEach(m=>{const o=CanvasRenderingContext2D.prototype[m];if(o)CanvasRenderingContext2D.prototype[m]=function(...a){o.apply(this,a);return this;};});const APP_VERSION = 'v29'; // 部署時手動改版本號，或用 CI 自動注入
 (function() {
   // 1. 檢查 Service Worker 更新
   if ('serviceWorker' in navigator) {
@@ -682,25 +682,25 @@ const APP_VERSION = 'v27'; // 部署時手動改版本號，或用 CI 自動注�
   const ctx=canvas.getContext('2d');
   let W=0,H=0;
   // World dimensions - much larger than screen
-  const WORLD_W = 4800;
-  const WORLD_H = 3600;
+  var WORLD_W = 4800;
+  var WORLD_H = 3600;
   // Camera system
-  let camX=0, camY=0;
-  let camTargetX=0, camTargetY=0;
-  let camZoom = 1;
-  let camShake = 0, camShakeX = 0, camShakeY = 0;
+  var camX=0, camY=0;
+  var camTargetX=0, camTargetY=0;
+  var camZoom = 1;
+  var camShake = 0, camShakeX = 0, camShakeY = 0;
   
   function resize(){const wrap=document.getElementById('wrap');let w=Math.round(wrap.clientWidth||window.innerWidth),h=Math.round(wrap.clientHeight||window.innerHeight-260);w=Math.max(300,w);h=Math.max(220,h);if(w===W&&h===H)return;W=w;H=h;canvas.width=W;canvas.height=H;}
   window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 
   // World dimensions - much larger than screen
-  const WORLD_W = 4800;
-  const WORLD_H = 3600;
+  var WORLD_W = 4800;
+  var WORLD_H = 3600;
   // Camera system
-  let camX=0, camY=0;
-  let camTargetX=0, camTargetY=0;
-  let camZoom = 1;
-  let camShake = 0, camShakeX = 0, camShakeY = 0;
+  var camX=0, camY=0;
+  var camTargetX=0, camTargetY=0;
+  var camZoom = 1;
+  var camShake = 0, camShakeX = 0, camShakeY = 0;
   
   function worldToScreen(wx, wy) {
     return {x: (wx - camX + camShakeX) * camZoom + W/2, y: (wy - camY + camShakeY) * camZoom + H/2};
