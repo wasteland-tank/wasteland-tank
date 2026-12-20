@@ -295,7 +295,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v13-gameplay';
+var APP_VERSION='3d-v14-menu-ogg';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -334,28 +334,49 @@ function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
    不使用任何既有角色主題曲或動畫主題曲旋律。 */
 var audioCtx=null, musicGain=null, sfxGain=null;
 var desiredTrack=null, playingTrack=null, musicTimer=null, musicStep=0, nextStepTime=0;
-/* 主頁音樂：Lam 本人作品 merry_christmax.mp3（與 HTML 同目錄）；
-   載入/播放失敗時自動退回下方原創合成主頁主題，絕不阻遊戲。 */
-var menuMp3=null, menuMp3Failed=false;
+/* 主頁音樂：Lam 本人作品 merry_christmax.ogg（與 HTML 同目錄，檔案較細載入快）；
+   唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 merry_christmax.mp3；
+   OGG 載入/播放失敗亦退回 MP3，MP3 再失敗先退回下方原創合成主頁主題，絕不阻遊戲。 */
+var menuMp3=null, menuMp3Failed=false, menuAudioFormat=null;
+function pickMenuAudioFormat(){
+  try{
+    var probe=document.createElement('audio');
+    if(probe.canPlayType&&probe.canPlayType('audio/ogg; codecs="vorbis"')) return 'ogg';
+  }catch(e){}
+  return 'mp3';
+}
+function handleMenuAudioFailure(failedFormat){
+  /* 舊格式嘅遲到 error 事件唔好影響已切換嘅新格式 */
+  if(failedFormat&&menuAudioFormat&&failedFormat!==menuAudioFormat) return;
+  try{ if(menuMp3) menuMp3.pause(); }catch(e){}
+  if(menuAudioFormat==='ogg'){
+    /* OGG 出事：切換 MP3 再試 */
+    menuMp3=null; menuAudioFormat='mp3';
+    if(save.musicOn&&desiredTrack==='menu') playMenuMp3();
+    return;
+  }
+  menuMp3Failed=true;
+  if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
+}
 function ensureMenuMp3(){
   try{
     if(menuMp3) return menuMp3;
-    menuMp3=new Audio('merry_christmax.mp3');
+    if(!menuAudioFormat) menuAudioFormat=pickMenuAudioFormat();
+    var fmt=menuAudioFormat;
+    menuMp3=new Audio('merry_christmax.'+fmt);
     menuMp3.loop=true; menuMp3.preload='auto'; menuMp3.volume=0.7;
-    menuMp3.addEventListener('error',function(){
-      menuMp3Failed=true;
-      try{ menuMp3.pause(); }catch(e){}
-      if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
-    });
+    menuMp3.addEventListener('error',function(){ handleMenuAudioFailure(fmt); });
     return menuMp3;
-  }catch(e){ menuMp3Failed=true; return null; }
+  }catch(e){ handleMenuAudioFailure(menuAudioFormat); return null; }
 }
 function pauseMenuMp3(){
   try{ if(menuMp3&&!menuMp3.paused) menuMp3.pause(); }catch(e){}
 }
 function playMenuMp3(){
   var a=ensureMenuMp3();
+  if(!a&&!menuMp3Failed) a=ensureMenuMp3(); /* OGG 同步失敗已切 MP3，再試一次 */
   if(!a||menuMp3Failed) return false;
+  var fmt=menuAudioFormat;
   try{
     a.volume=0.7;
     var pr=a.play();
@@ -363,12 +384,11 @@ function playMenuMp3(){
       pr.catch(function(err){
         /* 未有用戶手勢被 autoplay 擋住唔算失敗，等 firstGesture 再播 */
         if(err&&err.name==='NotAllowedError') return;
-        menuMp3Failed=true;
-        if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
+        handleMenuAudioFailure(fmt);
       });
     }
     return true;
-  }catch(e){ menuMp3Failed=true; return false; }
+  }catch(e){ handleMenuAudioFailure(fmt); return false; }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -574,10 +594,10 @@ function playMusic(id){
     if(!save.musicOn){ pauseMenuMp3(); stopMusic(true); return; }
     if(id==='menu'&&!menuMp3Failed){
       if(menuMp3&&!menuMp3.paused) return; /* 已播緊唔好打斷 */
-      /* 主頁：播 Lam 首 MP3，停合成音樂（保留 desiredTrack='menu'） */
+      /* 主頁：播 Lam 首歌（OGG 優先，MP3 後備），停合成音樂（保留 desiredTrack='menu'） */
       stopMusic(true);
       if(playMenuMp3()) return;
-      /* MP3 失敗即退回合成主頁主題 */
+      /* OGG 同 MP3 都失敗即退回合成主頁主題 */
     }
     pauseMenuMp3();
     playSynthMusic(id);
