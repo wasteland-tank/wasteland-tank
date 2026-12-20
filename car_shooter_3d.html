@@ -104,6 +104,30 @@
   .lobbyRow { display:flex; align-items:center; gap:10px; background:rgba(22,35,63,.9); border:2px solid #33507e; border-radius:14px; padding:12px 16px; margin:7px 0; font-size:18px; }
   .lobbyDot { width:18px; height:18px; border-radius:50%; border:2px solid #fff; flex:none; }
   .bigBtn:disabled { cursor:default; }
+  #previewSkill { width:min(560px,94vw); background:rgba(22,35,63,.92); border:2px solid #ffd76a; border-radius:14px; padding:10px 14px; margin:2px 0 10px; font-size:14.5px; line-height:1.65; text-align:left; }
+  #previewSkill b { color:#ffd76a; }
+  #skillBtn { right:calc(134px + env(safe-area-inset-right)); bottom:calc(108px + env(safe-area-inset-bottom)); width:78px; height:78px; font-size:14px; line-height:1.25; background:radial-gradient(circle at 35% 30%, #e9d5ff, #6d28d9); box-shadow:0 6px 20px rgba(0,0,0,.55); }
+  #missionBar { position:fixed; left:50%; top:calc(150px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:15; background:rgba(8,14,30,.72); border:1.5px solid #ffd76a; border-radius:999px; padding:6px 16px; font-size:14.5px; font-weight:800; color:#ffe9a8; pointer-events:none; white-space:nowrap; max-width:96vw; overflow:hidden; text-overflow:ellipsis; }
+  #upgradeScreen { background:rgba(8,10,24,.78); z-index:28; }
+  #upgradeScreen h2 { font-size:36px; color:#ffd76a; text-shadow:0 4px 18px #000; margin-bottom:6px; }
+  .upgBtn { display:block; width:min(420px,90vw); margin:7px auto; padding:14px 18px; font-size:19px; font-weight:800; color:#fff; text-align:left; background:linear-gradient(180deg,#2b4a7a,#16233f); border:3px solid #ffd76a; border-radius:16px; cursor:pointer; line-height:1.45; }
+  .upgBtn:active { transform:scale(.97); }
+  .upgBtn small { display:block; font-size:13.5px; font-weight:600; color:#cfe8ff; }
+  /* 多人升級唔停頓：半透明靠右，唔擋搖桿/開火 */
+  #upgradeScreen.mpMode { background:rgba(8,10,24,.35); align-items:flex-end; justify-content:center; pointer-events:none; padding-right:14px; }
+  #upgradeScreen.mpMode h2 { font-size:24px; }
+  #upgradeScreen.mpMode .upgBtn { pointer-events:auto; width:min(310px,74vw); font-size:16px; padding:10px 14px; margin:5px 0; }
+  @media (orientation:portrait){
+    #skillBtn { right:calc(112px + env(safe-area-inset-right)); bottom:calc(150px + env(safe-area-inset-bottom)); width:82px; height:82px; }
+    #missionBar { top:calc(168px + env(safe-area-inset-top)); font-size:13px; }
+  }
+  @media (orientation:landscape) and (max-height:500px){
+    #skillBtn { width:68px; height:68px; right:calc(112px + env(safe-area-inset-right)); bottom:calc(92px + env(safe-area-inset-bottom)); font-size:12.5px; }
+    #missionBar { top:calc(112px + env(safe-area-inset-top)); font-size:13px; padding:4px 12px; }
+    #previewSkill { font-size:13px; padding:7px 11px; margin-bottom:6px; }
+    #upgradeScreen h2 { font-size:27px; }
+    .upgBtn { padding:10px 14px; font-size:16px; margin:5px auto; }
+  }
   #fsBtn { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(50% + 38px); z-index:16; width:58px; height:58px; font-size:24px; color:#fff; background:rgba(40,50,80,.85); border:2px solid #8fb8e8; border-radius:16px; cursor:pointer; }
   #pauseScreen, #gameOverScreen { overflow-y:auto; touch-action:pan-y; }
   @media (orientation:landscape) and (max-height:500px){
@@ -152,7 +176,14 @@
 <div id="rotateHint">📱 撳 ⛶ 打橫全螢幕玩得更順，豎向都可以玩</div>
 <div id="crosshair" class="hidden">＋</div>
 <div id="joystickBase" class="hidden"><div id="joystickKnob"></div></div>
+<button id="skillBtn" class="actionBtn hidden">⭐技能</button>
 <button id="dashBtn" class="actionBtn hidden">衝刺</button>
+<div id="missionBar" class="hidden">🎯 任務載入中…</div>
+<div id="upgradeScreen" class="overlay hidden">
+  <h2>⬆️ 升級！揀一個</h2>
+  <div id="upgradeSub" style="color:#cfe8ff;font-weight:700;margin-bottom:10px;"></div>
+  <div id="upgradeChoices"></div>
+</div>
 <button id="fireBtn" class="actionBtn hidden">開火</button>
 <div id="bossBarWrap" class="hidden"><div id="bossName">🎅 聖誕老人 BOSS</div><div id="bossBarOuter"><div id="bossBarFill"></div></div></div>
 <div id="bossBanner"></div>
@@ -166,7 +197,7 @@
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
   <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
   <button id="fsStartBtn" class="bigBtn blue">⛶ 打橫全螢幕：關</button>
-  <div class="hint">左搖桿移動・鏡頭自動對正車頭・子彈向前射・每擊敗 10 隻掉生命包💚<br>電腦：WASD 移動・空白鍵開火・C / V 切換視角・Shift 衝刺</div>
+  <div class="hint">左搖桿移動・開火打怪升級揀武器・⭐技能掣放大招・完成任務拎星星⭐<br>電腦：WASD 移動・空白鍵開火・Q / E 技能・C / V 視角・Shift 衝刺</div>
 </div>
 
 <div id="lobbyScreen" class="overlay hidden">
@@ -196,6 +227,7 @@
   <div id="previewWrap"><canvas id="previewCanvas"></canvas></div>
   <div id="previewName"></div>
   <div id="previewInfo"></div>
+  <div id="previewSkill"></div>
   <div id="vehicleGrid"></div>
   <div class="rowBtns">
     <button id="buyEquipBtn" class="bigBtn">選擇</button>
@@ -263,7 +295,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v12-hp1000';
+var APP_VERSION='3d-v13-gameplay';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -275,6 +307,27 @@ function loadSave(){
 }
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
 function vehicleById(id){ for(var i=0;i<VEHICLES.length;i++){ if(VEHICLES[i].id===id) return VEHICLES[i]; } return VEHICLES[0]; }
+/* 每部車嘅專屬武器＋大招技能（車庫選車時顯示說明；type 決定技能效果） */
+var CAR_COMBAT={
+  red:{weapon:'🔥 火焰重炮',wdesc:'高溫火焰彈，命中爆出火花',skill:'烈焰爆發',icon:'🔥',type:'nova',cd:16,color:0xff7b1c,sdesc:'以自身為中心爆發火焰衝擊波，傷害並震退周圍敵人'},
+  orange:{weapon:'🌋 熔岩噴射炮',wdesc:'熔岩彈令敵人灼傷減速',skill:'熔岩地裂',icon:'🌋',type:'magma',cd:18,color:0xf76707,sdesc:'地面裂開熔岩，範圍內敵人受傷並大幅減速'},
+  yellow:{weapon:'⚡ 閃電炮',wdesc:'電弧彈，速度極快',skill:'連鎖閃電',icon:'⚡',type:'chain',cd:15,color:0xffc300,sdesc:'閃電跳躍攻擊最近 5 隻敵人，傷害逐跳遞減'},
+  green:{weapon:'🌿 翡翠毒刺炮',wdesc:'毒刺彈令敵人中毒',skill:'劇毒藤蔓',icon:'🌿',type:'poison',cd:18,color:0x51c878,sdesc:'藤蔓纏住周圍敵人，持續中毒掉血並減速'},
+  cyan:{weapon:'❄️ 冰霜炮',wdesc:'冰晶彈，帶寒氣',skill:'極地冰封',icon:'❄️',type:'freezeNova',cd:20,color:0x7dd8ff,sdesc:'凍結周圍所有敵人 3 秒，任你攻擊'},
+  blue:{weapon:'🌊 深海魚雷炮',wdesc:'重型魚雷彈，衝擊力強',skill:'巨浪衝擊',icon:'🌊',type:'repel',cd:16,color:0x38b6ff,sdesc:'掀起巨浪將周圍敵人沖走並造成傷害'},
+  purple:{weapon:'🌌 暗夜魔彈炮',wdesc:'暗影魔彈，詭異飄忽',skill:'暗影漩渦',icon:'🌀',type:'vortex',cd:19,color:0xc77dff,sdesc:'製造漩渦將敵人吸埋一齊再引爆'},
+  melody:{weapon:'💗 愛心糖果炮',wdesc:'粉紅愛心彈，可愛又痛',skill:'治癒之心',icon:'💗',type:'healShield',cd:22,color:0xff8fab,sdesc:'回復自己 300 生命並補滿護盾'},
+  cinnamon:{weapon:'☁️ 雲朵泡泡炮',wdesc:'軟綿綿泡泡彈',skill:'玉桂旋風',icon:'🌪️',type:'vortex',cd:17,color:0x9fd8f0,sdesc:'捲起旋風吸住敵人並造成傷害'},
+  kuromi:{weapon:'💜 愛心惡作劇炮',wdesc:'紫色愛心彈，惡作劇滿分',skill:'愛心衝擊波',icon:'💜',type:'nova',cd:15,color:0xff5d8f,sdesc:'爆發愛心衝擊波，範圍傷害並震退敵人'},
+  purin:{weapon:'🍮 布甸彈炮',wdesc:'Q 彈布甸彈',skill:'回血光環',icon:'🍮',type:'healAura',cd:24,color:0xffd76a,sdesc:'全隊回復 250 生命（多人合作全隊受惠）'},
+  maltese:{weapon:'🫧 線條泡泡炮',wdesc:'白色泡泡彈，輕快連射',skill:'衝刺撞擊',icon:'💨',type:'dashRam',cd:12,color:0xffffff,sdesc:'向前高速衝刺，撞飛沿途敵人'},
+  golden:{weapon:'🪙 金幣炮',wdesc:'金光閃閃金幣彈',skill:'金幣雨',icon:'🪙',type:'coins',cd:20,color:0xffd76a,sdesc:'即時獲得 300 金幣並加速 5 秒'},
+  usagi:{weapon:'🥕 跳跳胡蘿蔔炮',wdesc:'彈跳胡蘿蔔彈，活潑好動',skill:'連環跳彈',icon:'🐰',type:'barrage',cd:16,color:0xff9a3c,sdesc:'一次射出 10 發追蹤跳彈，自動追敵'},
+  miffy:{weapon:'🌙 月亮光炮',wdesc:'柔和月光彈',skill:'月亮光束',icon:'🌙',type:'beam',cd:17,color:0xfff3b0,sdesc:'向前射出貫穿光束，沿途敵人全部受傷'},
+  chiikawa:{weapon:'💧 哭哭水彈炮',wdesc:'眼淚水彈，喊住打',skill:'哭聲震退',icon:'😭',type:'repel',cd:14,color:0x7cc7ff,sdesc:'大哭震退周圍敵人並造成傷害'},
+  hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'}
+};
+function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
 /* ---------- 音樂與音效（全部原創合成，失敗絕不阻遊戲） ----------
    所有旋律均為原創：卡通車用可愛音樂盒/晶片風、主頁用日式史詩風，
@@ -1071,7 +1124,13 @@ function updateMeteors(dt){
 
 
 var obstacles=[];
-function addObstacle(mesh,r){ mesh.position.y=mesh.position.y||0; scene.add(mesh); obstacles.push({x:mesh.position.x,z:mesh.position.z,r:r}); }
+function addObstacle(mesh,r){ mesh.position.y=mesh.position.y||0; scene.add(mesh); var o={x:mesh.position.x,z:mesh.position.z,r:r,disabled:false,houseIdx:-1}; obstacles.push(o); return o; }
+/* 地圖互動：可破壞薑餅屋、冰湖、傳送門、中央聖誕樹 */
+var houses=[];
+var ICE_LAKE={x:-38,z:28,rx:27,rz:16};
+var PORTALS=[{x:-72,z:-58,mesh:null,ring:null},{x:72,z:58,mesh:null,ring:null}];
+var BIG_TREE_POS={x:0,z:-44};
+function onIceLake(x,z){ var dx=(x-ICE_LAKE.x)/ICE_LAKE.rx, dz=(z-ICE_LAKE.z)/ICE_LAKE.rz; return dx*dx+dz*dz<1; }
 /* 聖誕樹（共用 geometry/material，慳效能） */
 var xmasGeoCache={}, xmasMatCache={};
 function xmasBall(r,color,x,y,z,emissive){
@@ -1144,6 +1203,44 @@ function buildArena(){
   var inner=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R,56),
     new THREE.MeshStandardMaterial({color:0xb9cfe8,roughness:0.92}));
   inner.rotation.x=-Math.PI/2; inner.position.y=0.02; inner.receiveShadow=true; scene.add(inner);
+  var ice=new THREE.Mesh(new THREE.CircleGeometry(1,40),
+    new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:0.18,metalness:0.35,transparent:true,opacity:0.92}));
+  ice.rotation.x=-Math.PI/2; ice.scale.set(ICE_LAKE.rx,ICE_LAKE.rz,1);
+  ice.position.set(ICE_LAKE.x,0.07,ICE_LAKE.z); ice.receiveShadow=true; scene.add(ice);
+  var iceEdge=new THREE.Mesh(new THREE.TorusGeometry(1,0.012,8,64),
+    new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:0.8}));
+  iceEdge.rotation.x=Math.PI/2; iceEdge.scale.set(ICE_LAKE.rx,ICE_LAKE.rz,1);
+  iceEdge.position.set(ICE_LAKE.x,0.1,ICE_LAKE.z); scene.add(iceEdge);
+  for(var ic2=0;ic2<7;ic2++){ /* 冰面裂紋閃光 */
+    var crack=new THREE.Mesh(new THREE.BoxGeometry(4+((ic2*37)%6),0.03,0.14),
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}));
+    crack.position.set(ICE_LAKE.x-14+((ic2*53)%28),0.11,ICE_LAKE.z-8+((ic2*29)%16));
+    crack.rotation.y=ic2*0.85; scene.add(crack);
+  }
+  PORTALS.forEach(function(pt,pi){ /* 傳送門一對 */
+    var grp=new THREE.Group();
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6,0.28,12,40),
+      new THREE.MeshBasicMaterial({color:pi?0xff8fab:0x7dd8ff}));
+    ring.position.y=2.9; grp.add(ring);
+    var disc=new THREE.Mesh(new THREE.CircleGeometry(2.35,32),
+      new THREE.MeshBasicMaterial({color:pi?0xff5d8f:0x38b6ff,transparent:true,opacity:0.32,
+        blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    disc.position.y=2.9; grp.add(disc);
+    var base=new THREE.Mesh(new THREE.TorusGeometry(2.9,0.16,8,40),
+      new THREE.MeshBasicMaterial({color:pi?0xff8fab:0x7dd8ff,transparent:true,opacity:0.85}));
+    base.rotation.x=Math.PI/2; base.position.y=0.16; grp.add(base);
+    for(var sp2=0;sp2<6;sp2++){
+      var orb=new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8),
+        new THREE.MeshBasicMaterial({color:0xffffff}));
+      var oa=sp2/6*Math.PI*2;
+      orb.position.set(Math.cos(oa)*2.6,2.9+Math.sin(oa)*2.6,0);
+      grp.add(orb);
+    }
+    grp.position.set(pt.x,0,pt.z);
+    grp.rotation.y=Math.atan2(-pt.x,-pt.z);
+    scene.add(grp);
+    pt.mesh=grp; pt.ring=ring; pt.disc=disc;
+  });
   var grid=new THREE.GridHelper(ARENA_R*2,42,0x5f83ad,0x7fa3c9);
   grid.position.y=0.05; grid.material.transparent=true; grid.material.opacity=0.28; scene.add(grid);
   for(var i=0;i<30;i++){                                     /* 冰藍雪面色塊 + 閃爍雪粒 */
@@ -1442,7 +1539,10 @@ function buildArena(){
     var hx=Math.cos(spot.a)*spot.d, hz=Math.sin(spot.a)*spot.d;
     built.group.position.set(hx,0,hz);
     built.group.rotation.y=Math.atan2(-hx,-hz);   /* 屋面朝向場中央 */
-    addObstacle(built.group,built.radius);
+    var hob=addObstacle(built.group,built.radius);
+    hob.houseIdx=hi;
+    houses.push({idx:hi,mesh:built.group,x:hx,z:hz,r:built.radius,
+      hp:600,maxHp:600,alive:true,obstacle:hob});
   });
   for(var c=0;c<9;c++){
     var cloud=new THREE.Group();
@@ -1529,6 +1629,8 @@ function showGameUI(on){
   ['hud','cameraBtn','homeBtn','pauseBtn','fsBtn'].forEach(function(id){ el(id).classList.toggle('hidden',!on); });
   el('dashBtn').classList.toggle('hidden',!on);
   el('fireBtn').classList.toggle('hidden',!on);
+  el('skillBtn').classList.toggle('hidden',!on);
+  if(!on) el('missionBar').classList.add('hidden');
   if(!on){ el('joystickBase').classList.add('hidden'); el('crosshair').classList.add('hidden'); }
   else el('crosshair').classList.toggle('hidden',cameraMode!=='first');
   aimRing.visible=on&&cameraMode==='third';
@@ -1553,7 +1655,7 @@ function fmtTime(sec){
 }
 function updateHUD(){
   el('hpFill').style.width=Math.max(0,Math.min(100,hp/PLAYER_MAX_HP*100))+'%';
-  el('shieldFill').style.width=Math.max(0,shield*2)+'%';
+  el('shieldFill').style.width=Math.max(0,Math.min(100,shield*2))+'%';
   el('energyFill').style.width=Math.max(0,energy)+'%';
   el('hpText').textContent=Math.ceil(Math.max(0,hp));
   el('shieldText').textContent=Math.ceil(Math.max(0,shield));
@@ -1563,7 +1665,18 @@ function updateHUD(){
   el('coinText').textContent=save.coins+runCoins;
   el('timeText').textContent=fmtTime(survival);
   el('enemyText').textContent=enemies.length;
-  el('bossProgress').textContent=boss?'🎅 BOSS 戰鬥中！':'🎅 Boss 進度 '+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore;
+  el('bossProgress').textContent=(boss?'🎅 BOSS 戰鬥中！':'🎅 Boss 進度 '+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore)+
+    '　⬆️Lv.'+playerLevel+' ('+Math.floor(xp)+'/'+xpNext+')'+(doubleTimer>0?'　⭐雙倍!':'');
+  var cbHud=combatOf(save.equipped), skBtn=el('skillBtn');
+  if(skillCd>0){
+    var skPct=Math.round((1-skillCd/skillCdMax)*100);
+    skBtn.style.background='conic-gradient(rgba(199,125,255,.95) '+skPct+'%, rgba(70,60,110,.8) '+skPct+'%)';
+    skBtn.innerHTML=cbHud.icon+'<br>'+Math.ceil(skillCd)+'s';
+  }else{
+    skBtn.style.background='radial-gradient(circle at 35% 30%, #e9d5ff, #6d28d9)';
+    skBtn.innerHTML=cbHud.icon+'<br>'+cbHud.skill;
+  }
+  updateMissionBar();
   if(boss){
     el('bossBarWrap').classList.remove('hidden');
     el('bossBarFill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%';
@@ -1596,7 +1709,8 @@ function angleDiff(a,b){
 function dirFromYaw(yaw){ return new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)); }
 function collideObstacles(pos,radius){
   for(var i=0;i<obstacles.length;i++){
-    var o=obstacles[i], dx=pos.x-o.x, dz=pos.z-o.z;
+    var o=obstacles[i]; if(o.disabled) continue;
+    var dx=pos.x-o.x, dz=pos.z-o.z;
     var d=Math.sqrt(dx*dx+dz*dz), min=o.r+radius;
     if(d>0.001&&d<min){ pos.x=o.x+dx/d*min; pos.z=o.z+dz/d*min; }
   }
@@ -1633,7 +1747,8 @@ function spawnEnemy(){
   enemies.push({
     id:++enemySeq,mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
     speed:(kind==='snowman'?8.5:7)*(0.9+Math.random()*0.3),
-    shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10
+    shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
+    frozen:0,slowT:0,poisonT:0,poisonDps:0,targetTree:Math.random()<0.45
   });
 }
 
@@ -1670,7 +1785,7 @@ function spawnBoss(){
   if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,level:bossLevel,
     x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
-function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot){
+function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot,opts){
   /* 玩家子彈放大 2 倍（半徑 0.17 -> 0.34），敵彈不變 */
   var mesh=new THREE.Mesh(new THREE.SphereGeometry(friendly?0.34:0.2,14,12),
     new THREE.MeshBasicMaterial({color:color||0xffd76a}));
@@ -1678,8 +1793,11 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
   scene.add(mesh);
+  opts=opts||{};
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
-    damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly});
+    damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
+    homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{}});
+  if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
@@ -1852,9 +1970,529 @@ function updateHealthPacks(dt){
     }
   }
 }
+
+/* ---------- 玩法改進：武器升級 / 技能 / 任務 / 道具 / 地圖互動 ---------- */
+var xp=0, playerLevel=1, xpNext=60, pendingLevels=0, upgradeOpen=false;
+var upg=null;
+function freshUpg(){ return {double:0,spread:0,homing:0,freeze:0,laser:0,rate:0,damage:0,speed:0,maxhp:0}; }
+upg=freshUpg();
+var skillCd=0, skillCdMax=15;
+var speedTimer=0, doubleTimer=0, magnetTimer=0, invulnTimer=0, buffTimer=0, portalCd=0, treeChainCd=0;
+var drops=[], dropSeq=0;
+var mission=null, missionIdx=0, missionStars=0, treeHp=1000, treeMaxHp=1000;
+var DROP_DEFS={
+  speed:{icon:'⚡',name:'加速',color:0xffc300},
+  shield:{icon:'🛡️',name:'護盾',color:0x38b6ff},
+  double:{icon:'⭐',name:'雙倍分數',color:0xffd76a},
+  magnet:{icon:'🧲',name:'磁石',color:0xff3355},
+  bomb:{icon:'💣',name:'全屏炸彈',color:0x333344},
+  gift:{icon:'🎁',name:'禮物',color:0xff5d8f},
+  coin:{icon:'🪙',name:'金幣袋',color:0xffb703}
+};
+function scoreMult(){ return doubleTimer>0?2:1; }
+function gainXP(amount){
+  if(gameState!=='playing') return;
+  xp+=amount;
+  while(xp>=xpNext){ xp-=xpNext; playerLevel++; pendingLevels++; xpNext=60+playerLevel*40; }
+  if(pendingLevels>0&&!upgradeOpen) openUpgradeChoice();
+  updateHUD();
+}
+var UPGRADE_POOL=[
+  {id:'double',icon:'🔫',name:'雙管炮',desc:'每次射擊多一發平行子彈（可疊加）'},
+  {id:'spread',icon:'🎆',name:'散射炮',desc:'子彈向左右散射，覆蓋更闊（可疊加）'},
+  {id:'homing',icon:'🎯',name:'追蹤導彈',desc:'子彈自動追蹤最近敵人（疊加追得更勁）'},
+  {id:'freeze',icon:'❄️',name:'冰凍彈',desc:'命中機會凍結敵人，令佢哋停低（可疊加）'},
+  {id:'laser',icon:'🔦',name:'貫穿雷射',desc:'子彈貫穿敵人繼續飛（可疊加貫穿數）'},
+  {id:'rate',icon:'⏩',name:'射速提升',desc:'開火速度 +18%（可疊加）'},
+  {id:'damage',icon:'💥',name:'傷害提升',desc:'子彈傷害 +35%（可疊加）'},
+  {id:'speed',icon:'🏎️',name:'移動速度',desc:'車速 +12%（可疊加）'},
+  {id:'maxhp',icon:'❤️',name:'最大生命 +200',desc:'生命上限 +200 並即時回復 200'}
+];
+function openUpgradeChoice(){
+  if(pendingLevels<=0) return;
+  upgradeOpen=true;
+  var pool=UPGRADE_POOL.slice();
+  var choices=[];
+  while(choices.length<3&&pool.length){
+    choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  }
+  el('upgradeSub').textContent='Lv.'+playerLevel+'！'+(mp.active?'（多人唔停頓，快啲揀）':'時間暫停，慢慢揀')+
+    (pendingLevels>1?'　仲有 '+(pendingLevels-1)+' 次升級等緊':'');
+  var box=el('upgradeChoices'); box.innerHTML='';
+  choices.forEach(function(c){
+    var btn=document.createElement('button');
+    btn.className='upgBtn';
+    btn.innerHTML=c.icon+' '+c.name+(upg[c.id]?' <span style="color:#8ef0b3">Lv.'+upg[c.id]+' → '+(upg[c.id]+1)+'</span>':'')+
+      '<small>'+c.desc+'</small>';
+    btn.addEventListener('click',function(){ applyUpgrade(c.id); });
+    box.appendChild(btn);
+  });
+  el('upgradeScreen').classList.toggle('mpMode',!!mp.active);
+  el('upgradeScreen').classList.remove('hidden');
+  sfx('buy'); vibrate(40);
+}
+function applyUpgrade(id){
+  upg[id]=(upg[id]||0)+1;
+  pendingLevels=Math.max(0,pendingLevels-1);
+  if(id==='maxhp'){ PLAYER_MAX_HP+=200; hp=Math.min(PLAYER_MAX_HP,hp+200); }
+  var def=null;
+  UPGRADE_POOL.forEach(function(u){ if(u.id===id) def=u; });
+  toast('⬆️ 已升級：'+(def?def.icon+' '+def.name:id)+' Lv.'+upg[id],1800);
+  sfx('equip'); vibrate(30);
+  if(pendingLevels>0){ openUpgradeChoice(); }
+  else{ upgradeOpen=false; el('upgradeScreen').classList.add('hidden'); }
+  updateHUD();
+}
+function bulletDamage(){ return Math.round(30*(1+upg.damage*0.35)*(buffTimer>0?1.3:1)); }
+function fireInterval(){ return 0.24/Math.pow(1.18,upg.rate); }
+
+/* ----- 技能 ----- */
+function skillReady(){ return skillCd<=0&&gameState==='playing'&&!mpDead; }
+function activateSkill(){
+  if(gameState!=='playing'||mpDead) return;
+  var cb=combatOf(save.equipped);
+  if(skillCd>0){ toast(cb.icon+' '+cb.skill+' 冷卻中 '+Math.ceil(skillCd)+'s',900); return; }
+  skillCd=cb.cd; skillCdMax=cb.cd;
+  showBanner(cb.icon+' '+cb.skill+'！',1300);
+  sfx('bossDown'); vibrate([50,30,80]);
+  if(mp.active&&!mp.isHost){
+    /* 客人：本地視覺效果，實際傷害/治療由房主執行 */
+    skillVisual(cb.type,player.position.x,player.position.z,cb.color);
+    if(cb.type==='dashRam'){ dashTime=Math.max(dashTime,0.45); }
+    if(cb.type==='coins'){ speedTimer=Math.max(speedTimer,5); }
+    mpSendHost({t:'skill',carId:save.equipped,x:mpR2(player.position.x),z:mpR2(player.position.z),yaw:mpR2(bodyYaw)});
+  }else{
+    executeSkill(mp.active?1:0,save.equipped,player.position.x,player.position.z,bodyYaw);
+    if(mp.active&&mp.isHost)
+      mpBroadcast({t:'skillFx',slot:1,carId:save.equipped,x:mpR2(player.position.x),z:mpR2(player.position.z),yaw:mpR2(bodyYaw)});
+  }
+  updateHUD();
+}
+function skillVisual(type,x,z,color){
+  var c=new THREE.Vector3(x,1.6,z);
+  explode(c,color||0xffd76a,30); explode(c,0xffffff,16);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,0.22,10,44),
+    new THREE.MeshBasicMaterial({color:color||0xffd76a,transparent:true,opacity:0.95}));
+  ring.rotation.x=Math.PI/2; ring.position.set(x,0.5,z); scene.add(ring);
+  particles.push({mesh:ring,life:0.55,vel:new THREE.Vector3(0,1.2,0),grow:26});
+  muzzleLight.position.copy(c); muzzleLight.intensity=5;
+  shake=Math.min(0.7,shake+0.3);
+}
+function damageEnemyObj(e,amount){
+  if(!e||e.hp<=0) return;
+  e.hp-=amount; e.flash=0.15;
+  var idx=enemies.indexOf(e);
+  if(e.hp<=0&&idx>=0) killEnemy(idx);
+}
+function enemiesInRadius(x,z,r){
+  return enemies.filter(function(e){
+    var dx=e.mesh.position.x-x, dz=e.mesh.position.z-z;
+    return dx*dx+dz*dz<r*r;
+  });
+}
+function applyHealToSlot(slot,amount){
+  if(!mp.active||slot===1||slot===0){ hp=Math.min(PLAYER_MAX_HP,hp+amount); }
+  else{ var en=mp.players[slot]; if(en&&en.alive) en.hp=Math.min(PLAYER_MAX_HP,en.hp+amount); }
+}
+function executeSkill(slot,carId,x,z,yaw){
+  var cb=combatOf(carId);
+  skillVisual(cb.type,x,z,cb.color);
+  var list, i, e;
+  if(cb.type==='nova'||cb.type==='repel'){
+    list=enemiesInRadius(x,z,19);
+    list.slice().forEach(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      var d=Math.max(1,Math.sqrt(dx*dx+dz*dz));
+      if(!en.isBoss){ en.mesh.position.x+=dx/d*7; en.mesh.position.z+=dz/d*7; }
+      damageEnemyObj(en,cb.type==='nova'?170:120);
+    });
+  }else if(cb.type==='magma'||cb.type==='poison'){
+    list=enemiesInRadius(x,z,21);
+    list.slice().forEach(function(en){
+      en.slowT=4;
+      if(cb.type==='poison'){ en.poisonT=5; en.poisonDps=32; }
+      damageEnemyObj(en,80);
+    });
+  }else if(cb.type==='freezeNova'){
+    list=enemiesInRadius(x,z,26);
+    list.slice().forEach(function(en){ en.frozen=Math.max(en.frozen||0,en.isBoss?1.2:3); damageEnemyObj(en,60); });
+  }else if(cb.type==='vortex'){
+    list=enemiesInRadius(x,z,24);
+    list.slice().forEach(function(en){
+      if(!en.isBoss){
+        en.mesh.position.x+=(x-en.mesh.position.x)*0.62;
+        en.mesh.position.z+=(z-en.mesh.position.z)*0.62;
+      }
+      damageEnemyObj(en,140);
+    });
+  }else if(cb.type==='chain'){
+    list=enemies.slice().sort(function(a,b){
+      var da=(a.mesh.position.x-x)*(a.mesh.position.x-x)+(a.mesh.position.z-z)*(a.mesh.position.z-z);
+      var db=(b.mesh.position.x-x)*(b.mesh.position.x-x)+(b.mesh.position.z-z)*(b.mesh.position.z-z);
+      return da-db;
+    }).slice(0,5);
+    list.forEach(function(en,i2){
+      explode(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)),0xffc300,14);
+      damageEnemyObj(en,190-i2*28);
+    });
+  }else if(cb.type==='beam'){
+    var dir=dirFromYaw(yaw);
+    list=enemies.filter(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      var along=dx*dir.x+dz*dir.z;
+      var side=Math.abs(dx*dir.z-dz*dir.x);
+      return along>0&&along<58&&side<(en.isBoss?6:3.6);
+    });
+    list.slice().forEach(function(en){
+      explode(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)),0xfff3b0,16);
+      damageEnemyObj(en,230);
+    });
+    for(i=1;i<=8;i++) explode(new THREE.Vector3(x+dir.x*i*6,2,z+dir.z*i*6),0xfff3b0,5);
+  }else if(cb.type==='barrage'){
+    for(i=0;i<10;i++){
+      fireBullet(new THREE.Vector3(x,2.2,z),yaw+(i-4.5)*0.14,true,54,55,0xff9a3c,0,false,
+        undefined,{homing:2.2,freeze:0,pierce:0});
+    }
+  }else if(cb.type==='dashRam'){
+    if(slot===1||slot===0) dashTime=Math.max(dashTime,0.45);
+    var fdir=dirFromYaw(yaw);
+    list=enemies.filter(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      var along=dx*fdir.x+dz*fdir.z, side=Math.abs(dx*fdir.z-dz*fdir.x);
+      return along>-2&&along<17&&side<4.5;
+    });
+    list.slice().forEach(function(en){
+      if(!en.isBoss){ en.mesh.position.x+=fdir.x*8; en.mesh.position.z+=fdir.z*8; }
+      damageEnemyObj(en,180);
+    });
+  }else if(cb.type==='healShield'){
+    applyHealToSlot(slot,300);
+    if(slot===1||slot===0) shield=50;
+    else{ var en2=mp.players[slot]; if(en2) en2.shield=50; }
+    spawnFloatingText(new THREE.Vector3(x,3.4,z),'+300 💗');
+  }else if(cb.type==='healAura'){
+    if(mp.active){ mpPlayerList().forEach(function(p){ if(p.alive||p.slot===1) applyHealToSlot(p.slot,250); }); }
+    else hp=Math.min(PLAYER_MAX_HP,hp+250);
+    spawnFloatingText(new THREE.Vector3(x,3.4,z),'全隊 +250 🍮');
+  }else if(cb.type==='coins'){
+    runCoins+=300;
+    if(slot===1||slot===0) speedTimer=Math.max(speedTimer,5);
+    spawnFloatingText(new THREE.Vector3(x,3.4,z),'+300 🪙');
+    sfx('coin');
+  }else if(cb.type==='buff'){
+    buffTimer=Math.max(buffTimer,8);
+    if(mp.active&&mp.isHost){
+      mpPlayerList().forEach(function(p){ p.buffUntil=survival+8; });
+      mpBroadcast({t:'buff',sec:8});
+    }
+    toast('🎤 歌聲應援！全隊攻擊+速度提升 8 秒',2000);
+  }
+  updateHUD();
+}
+
+/* ----- 道具掉落 ----- */
+function buildDropMesh(type){
+  var def=DROP_DEFS[type]||DROP_DEFS.coin;
+  var g=new THREE.Group();
+  var crate=new THREE.Mesh(new THREE.BoxGeometry(1.05,1.05,1.05),
+    new THREE.MeshStandardMaterial({color:def.color,roughness:0.4,metalness:0.1,
+      emissive:def.color,emissiveIntensity:0.35}));
+  crate.castShadow=true; g.add(crate);
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.07,8,36),
+    new THREE.MeshBasicMaterial({color:def.color,transparent:true,opacity:0.9}));
+  ring.rotation.x=Math.PI/2; ring.position.y=-0.68; g.add(ring);
+  var c=document.createElement('canvas'); c.width=128; c.height=128;
+  var ctx=c.getContext('2d');
+  ctx.font='84px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(def.icon,64,68);
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({
+    map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+  spr.scale.set(1.9,1.9,1); spr.position.y=1.25; g.add(spr);
+  return g;
+}
+function spawnDrop(type,x,z,id,life){
+  if(id!==undefined&&drops.some(function(d){return d.id===id;})) return null;
+  if(drops.length>=14) return null;
+  var mesh=buildDropMesh(type);
+  var px=THREE.MathUtils.clamp(x,-ARENA_R+4,ARENA_R-4);
+  var pz=THREE.MathUtils.clamp(z,-ARENA_R+4,ARENA_R-4);
+  mesh.position.set(px,1.0,pz);
+  scene.add(mesh);
+  var d={id:id!==undefined?id:++dropSeq,type:type,mesh:mesh,x:px,z:pz,
+    life:life!==undefined?life:16,phase:Math.random()*10};
+  drops.push(d);
+  return d;
+}
+function removeDropAt(i){
+  var d=drops[i];
+  if(d){ scene.remove(d.mesh); disposeGroup(d.mesh); drops.splice(i,1); }
+}
+function removeDropById(id){
+  for(var i=drops.length-1;i>=0;i--) if(drops[i].id===id) removeDropAt(i);
+}
+function maybeDropItem(x,z){
+  if(mp.active&&!mp.isHost) return;
+  var giftMission=mission&&mission.type==='gifts';
+  var roll=Math.random();
+  var type=null;
+  if(giftMission&&roll<0.38) type='gift';
+  else if(roll<0.20){
+    var types=['speed','shield','double','magnet','bomb','gift','coin'];
+    type=types[Math.floor(Math.random()*types.length)];
+  }
+  if(!type) return;
+  var d=spawnDrop(type,x,z);
+  if(d&&mp.active&&mp.isHost) mpBroadcast({t:'drop',id:d.id,type:type,x:d.x,z:d.z,life:d.life});
+}
+function applyDropEffect(type,slot){
+  var def=DROP_DEFS[type]||DROP_DEFS.coin;
+  var mine=!mp.active||slot===mp.mySlot;
+  if(type==='speed'){ if(mine) speedTimer=Math.max(speedTimer,8); }
+  else if(type==='shield'){
+    if(mine){ shield=50; invulnTimer=Math.max(invulnTimer,5); }
+    else if(mp.isHost){ var en=mp.players[slot]; if(en){ en.shield=50; en.invulnUntil=survival+5; } }
+  }
+  else if(type==='double'){ doubleTimer=Math.max(doubleTimer,15); }
+  else if(type==='magnet'){
+    if(mine) magnetTimer=Math.max(magnetTimer,10);
+    else if(mp.isHost){ var men=mp.players[slot]; if(men) men.magnetUntil=survival+10; }
+  }
+  else if(type==='bomb'){
+    explode(new THREE.Vector3(player.position.x,3,player.position.z),0xff7b1c,42);
+    shake=Math.min(0.9,shake+0.55); sfx('explosion'); vibrate([70,40,70]);
+    if(!mp.active||mp.isHost){
+      enemies.slice().forEach(function(en){ damageEnemyObj(en,160); });
+    }
+  }
+  else if(type==='gift'){
+    runCoins+=100;
+    if(mission&&mission.type==='gifts'&&(!mp.active||mp.isHost)) missionProgressAdd(1);
+  }
+  else if(type==='coin'){ runCoins+=150; }
+  if(mine){ toast(def.icon+' '+def.name+'！',1500); sfx('coin'); vibrate(25); }
+  else toast('P'+slot+' 拾取 '+def.icon+def.name,1300);
+  updateHUD();
+}
+function updateDrops(dt){
+  var authoritative=!mp.active||mp.isHost;
+  for(var i=drops.length-1;i>=0;i--){
+    var d=drops[i];
+    d.life-=dt;
+    if(magnetTimer>0&&!mpDead){
+      var mdx=player.position.x-d.x, mdz=player.position.z-d.z;
+      var md=Math.sqrt(mdx*mdx+mdz*mdz);
+      if(md<19&&md>0.5){ d.x+=mdx/md*dt*17; d.z+=mdz/md*dt*17; }
+    }
+    if(authoritative&&mp.active&&mp.isHost){
+      mpPlayerList().forEach(function(rp){
+        if(rp.slot===1||!rp.alive||!rp.magnetUntil||survival>=rp.magnetUntil) return;
+        var gdx=rp.tx-d.x, gdz=rp.tz-d.z;
+        var gd=Math.sqrt(gdx*gdx+gdz*gdz);
+        if(gd<19&&gd>0.5){ d.x+=gdx/gd*dt*17; d.z+=gdz/gd*dt*17; }
+      });
+    }
+    d.mesh.position.set(d.x,1.0+Math.sin(survival*3.4+d.phase)*0.22,d.z);
+    d.mesh.rotation.y+=dt*2.2;
+    d.mesh.visible=d.life>4||Math.sin(survival*14+d.phase)>-0.25;
+    if(d.life<=0){
+      if(authoritative&&mp.active&&mp.isHost) mpBroadcast({t:'dropGone',id:d.id});
+      removeDropAt(i); continue;
+    }
+    if(!authoritative||gameState!=='playing') continue;
+    var pickedSlot=0;
+    if(!mpDead){
+      var dx=player.position.x-d.x, dz=player.position.z-d.z;
+      if(dx*dx+dz*dz<2.7*2.7) pickedSlot=mp.active?1:0;
+    }
+    if(!pickedSlot&&mp.active&&mp.isHost){
+      var plist=mpPlayerList();
+      for(var pi=0;pi<plist.length;pi++){
+        var rp=plist[pi];
+        if(rp.slot===1||!rp.alive) continue;
+        var rdx=rp.tx-d.x, rdz=rp.tz-d.z;
+        if(rdx*rdx+rdz*rdz<2.7*2.7){ pickedSlot=rp.slot; break; }
+      }
+    }
+    if(pickedSlot||(!mp.active&&!mpDead&&
+        (player.position.x-d.x)*(player.position.x-d.x)+
+        (player.position.z-d.z)*(player.position.z-d.z)<2.7*2.7)){
+      var slot=mp.active?pickedSlot:0;
+      var def=DROP_DEFS[d.type]||DROP_DEFS.coin;
+      spawnFloatingText(new THREE.Vector3(d.x,3.1,d.z),def.icon+' '+def.name);
+      explode(new THREE.Vector3(d.x,1.3,d.z),def.color,14);
+      if(mp.active&&mp.isHost)
+        mpBroadcast({t:'dropPicked',id:d.id,type:d.type,slot:slot,x:d.x,z:d.z});
+      applyDropEffect(d.type,slot);
+      removeDropAt(i);
+    }
+  }
+  /* 磁石亦吸生命包 */
+  if(magnetTimer>0&&!mpDead){
+    healthPacks.forEach(function(pk){
+      var dx=player.position.x-pk.x, dz=player.position.z-pk.z;
+      var dd=Math.sqrt(dx*dx+dz*dz);
+      if(dd<19&&dd>0.5){ pk.x+=dx/dd*dt*15; pk.z+=dz/dd*dt*15; pk.mesh.position.x=pk.x; pk.mesh.position.z=pk.z; }
+    });
+  }
+}
+
+/* ----- 任務 ----- */
+var MISSION_TYPES=['kills','gifts','defend','survive','boss'];
+function startMission(idx){
+  missionIdx=idx;
+  var type=MISSION_TYPES[idx%MISSION_TYPES.length];
+  var round=Math.floor(idx/MISSION_TYPES.length);
+  mission={type:type,progress:0,round:round,
+    target:type==='kills'?30+round*15:type==='gifts'?10+round*4:type==='boss'?1:0,
+    timeLeft:type==='defend'?90:type==='survive'?120:0,
+    reward:500+idx*200};
+  if(type==='defend'){ treeHp=treeMaxHp=1000+round*400; }
+  var names={kills:'⚔️ 擊敗 '+mission.target+' 隻敵人',gifts:'🎁 收集 '+mission.target+' 份禮物',
+    defend:'🎄 守護中央聖誕樹 90 秒',survive:'⏱️ 生存 2 分鐘',boss:'🎅 擊敗聖誕老人 Boss'};
+  showBanner('🎯 新任務：'+names[type],2200);
+  toast('完成獎勵 '+mission.reward+' 🪙 + ⭐',2200);
+  sfx('wave');
+  updateMissionBar();
+}
+function missionText(){
+  if(!mission) return '';
+  var star='⭐×'+missionStars+'　';
+  if(mission.type==='kills') return star+'🎯 擊敗敵人 '+mission.progress+'/'+mission.target;
+  if(mission.type==='gifts') return star+'🎯 收集禮物 '+mission.progress+'/'+mission.target+'（打怪跌🎁）';
+  if(mission.type==='defend') return star+'🎯 守護聖誕樹 '+Math.ceil(mission.timeLeft)+'s　🌲血 '+Math.max(0,Math.ceil(treeHp));
+  if(mission.type==='survive') return star+'🎯 生存 '+fmtTime(Math.max(0,mission.timeLeft));
+  if(mission.type==='boss') return star+'🎯 擊敗聖誕老人 Boss（'+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore+' 分出場）';
+  return '';
+}
+function updateMissionBar(){
+  var bar=el('missionBar');
+  if(gameState==='playing'&&mission){ bar.textContent=missionText(); bar.classList.remove('hidden'); }
+  else bar.classList.add('hidden');
+}
+function completeMission(){
+  if(!mission) return;
+  runCoins+=mission.reward; missionStars++;
+  showBanner('⭐ 任務完成！+'+mission.reward+' 🪙',2600);
+  sfx('bossDown'); vibrate([50,30,90]);
+  if(mp.active&&mp.isHost) mpBroadcast({t:'missionDone',reward:mission.reward,stars:missionStars});
+  respawnHouses();
+  startMission(missionIdx+1);
+  updateHUD();
+}
+function failMission(reason){
+  showBanner('💔 任務失敗：'+reason,2400);
+  sfx('error');
+  if(mp.active&&mp.isHost) mpBroadcast({t:'toast',msg:'💔 任務失敗：'+reason});
+  respawnHouses();
+  startMission(missionIdx+1);
+}
+function missionProgressAdd(n){
+  if(!mission) return;
+  mission.progress+=n;
+  if((mission.type==='kills'||mission.type==='gifts'||mission.type==='boss')&&
+     mission.progress>=mission.target) completeMission();
+  updateMissionBar();
+}
+function updateMission(dt){
+  if(!mission||gameState!=='playing') return;
+  if(mp.active&&!mp.isHost){ updateMissionBar(); return; }
+  if(mission.type==='defend'||mission.type==='survive'){
+    mission.timeLeft-=dt;
+    if(mission.type==='defend'&&treeHp<=0){ failMission('聖誕樹被摧毀'); return; }
+    if(mission.timeLeft<=0){ completeMission(); return; }
+  }
+  updateMissionBar();
+}
+
+/* ----- 地圖互動 ----- */
+function respawnHouses(){
+  houses.forEach(function(h){
+    h.hp=h.maxHp; h.alive=true; h.mesh.visible=true;
+    if(h.obstacle) h.obstacle.disabled=false;
+  });
+  if(mp.active&&mp.isHost&&mp.started) mpBroadcast({t:'housesReset'});
+}
+function breakHouse(h){
+  h.alive=false; h.hp=0; h.mesh.visible=false;
+  if(h.obstacle) h.obstacle.disabled=true;
+  var c=new THREE.Vector3(h.x,3.2,h.z);
+  explode(c,0xffb703,34); explode(c,0xffffff,24); explode(c,0xff5d8f,20);
+  sfx('explosion'); vibrate(45);
+  toast('🏠 薑餅屋倒塌！跌出禮物同金幣',1800);
+  var d=spawnDrop('gift',h.x+3,h.z+3);
+  if(d&&mp.active&&mp.isHost) mpBroadcast({t:'drop',id:d.id,type:'gift',x:d.x,z:d.z,life:d.life});
+  var d2=spawnDrop('coin',h.x-3,h.z-3);
+  if(d2&&mp.active&&mp.isHost) mpBroadcast({t:'drop',id:d2.id,type:'coin',x:d2.x,z:d2.z,life:d2.life});
+  if(mp.active&&mp.isHost) mpBroadcast({t:'houseDown',idx:h.idx});
+}
+function damageHouse(h,amount){
+  if(!h.alive) return;
+  h.hp-=amount;
+  if(h.hp<=0) breakHouse(h);
+}
+function triggerTreeChain(){
+  if(treeChainCd>0) return;
+  treeChainCd=8;
+  var c=new THREE.Vector3(BIG_TREE_POS.x,7,BIG_TREE_POS.z);
+  [0xffd76a,0xff3355,0x38b6ff,0x51ff7a,0xc77dff].forEach(function(col){ explode(c,col,20); });
+  toast('🎄 聖誕樹燈串連鎖爆炸！',1700);
+  sfx('bossDown'); vibrate(50);
+  if(!mp.active||mp.isHost){
+    enemiesInRadius(BIG_TREE_POS.x,BIG_TREE_POS.z,27).slice().forEach(function(en){
+      explode(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)),0xffd76a,12);
+      damageEnemyObj(en,130);
+    });
+    if(mp.active&&mp.isHost) mpBroadcast({t:'treeChain'});
+  }
+}
+function updateInteract(dt){
+  if(skillCd>0) skillCd-=dt;
+  if(speedTimer>0) speedTimer-=dt;
+  if(doubleTimer>0) doubleTimer-=dt;
+  if(magnetTimer>0) magnetTimer-=dt;
+  if(invulnTimer>0) invulnTimer-=dt;
+  if(buffTimer>0) buffTimer-=dt;
+  if(portalCd>0) portalCd-=dt;
+  if(treeChainCd>0) treeChainCd-=dt;
+  PORTALS.forEach(function(pt,i){
+    if(pt.ring){ pt.ring.rotation.z+=dt*(i?-1.6:1.6); }
+    if(pt.disc){ pt.disc.rotation.z-=dt*2.4; pt.disc.material.opacity=0.26+Math.sin(survival*4+i*2)*0.1; }
+  });
+  if(gameState==='playing'&&!mpDead&&portalCd<=0){
+    for(var i=0;i<2;i++){
+      var pt2=PORTALS[i];
+      var dx=player.position.x-pt2.x, dz=player.position.z-pt2.z;
+      if(dx*dx+dz*dz<3.4*3.4){
+        var other=PORTALS[1-i];
+        explode(player.position.clone().add(new THREE.Vector3(0,1.6,0)),i?0xff8fab:0x7dd8ff,26);
+        player.position.set(other.x*0.88,0,other.z*0.88);
+        portalCd=2.5;
+        explode(player.position.clone().add(new THREE.Vector3(0,1.6,0)),i?0x7dd8ff:0xff8fab,26);
+        toast('🌀 傳送門！去到地圖另一邊',1500);
+        sfx('dash'); vibrate(40);
+        break;
+      }
+    }
+  }
+  updateDrops(dt);
+  updateMission(dt);
+}
+function resetGameplayState(){
+  PLAYER_MAX_HP=1000;
+  xp=0; playerLevel=1; xpNext=60; pendingLevels=0; upgradeOpen=false;
+  upg=freshUpg();
+  skillCd=0; skillCdMax=combatOf(save.equipped).cd;
+  speedTimer=0; doubleTimer=0; magnetTimer=0; invulnTimer=0; buffTimer=0;
+  portalCd=0; treeChainCd=0;
+  missionStars=0; treeHp=treeMaxHp=1000;
+  el('upgradeScreen').classList.add('hidden');
+  respawnHouses();
+  startMission(0);
+}
+
 function playerShoot(){
   if(fireCooldown>0||gameState!=='playing'||mpDead) return;
-  fireCooldown=0.24;
+  fireCooldown=fireInterval();
   /* 子彈向前射：沿車頭方向；瞄準輔助只作 ±0.12 rad 微調，唔會打側邊 */
   var target=nearestEnemy(85,bodyYaw,0.3);
   var yaw=bodyYaw;
@@ -1866,11 +2504,30 @@ function playerShoot(){
   turretYaw=angleLerp(turretYaw,yaw,0.8);
   var tipPos=new THREE.Vector3();
   player.userData.barrelTip.getWorldPosition(tipPos);
+  var cb=combatOf(save.equipped);
+  var dmg=bulletDamage();
+  var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser};
+  var color=upg.laser>0?0x7df9ff:cb.color;
+  /* 雙管：平行多發；散射：左右角度 */
+  var shots=[];
+  var parallels=1+upg.double;
+  for(var pi2=0;pi2<parallels;pi2++){
+    var sideOff=(pi2-(parallels-1)/2)*0.85;
+    var perp=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    var base=tipPos.clone().addScaledVector(perp,sideOff);
+    shots.push({pos:base,yaw:yaw});
+    for(var si=1;si<=upg.spread;si++){
+      shots.push({pos:base.clone(),yaw:yaw+si*0.13});
+      shots.push({pos:base.clone(),yaw:yaw-si*0.13});
+    }
+  }
+  if(shots.length>11) shots=shots.slice(0,11);
   if(mp.active&&!mp.isHost){
-    fireBullet(tipPos,yaw,true,62,30,0xffd76a,0,true);
-    mpSendHost({t:'shot',x:tipPos.x,y:tipPos.y,z:tipPos.z,yaw:yaw});
+    shots.forEach(function(sh){ fireBullet(sh.pos,sh.yaw,true,62,dmg,color,0,true,undefined,opts); });
+    mpSendHost({t:'shot',dmg:dmg,homing:opts.homing,freeze:opts.freeze,pierce:opts.pierce,color:color,
+      shots:shots.map(function(sh){return {x:mpR2(sh.pos.x),y:mpR2(sh.pos.y),z:mpR2(sh.pos.z),yaw:mpR2(sh.yaw)};})});
   }else{
-    fireBullet(tipPos,yaw,true,62,30,0xffd76a);
+    shots.forEach(function(sh){ fireBullet(sh.pos,sh.yaw,true,62,dmg,color,0,false,undefined,opts); });
   }
   recoil=1; shake=Math.min(0.35,shake+0.12);
   muzzleFlash.position.copy(tipPos);
@@ -1880,7 +2537,7 @@ function playerShoot(){
   sfx('shoot');
 }
 function damagePlayer(amount){
-  if(gameState!=='playing'||mpDead) return;
+  if(gameState!=='playing'||mpDead||invulnTimer>0) return;
   var left=amount;
   if(shield>0){ var absorbed=Math.min(shield,left); shield-=absorbed; left-=absorbed; }
   hp-=left;
@@ -1907,8 +2564,11 @@ function killEnemy(index){
     var bossPos={x:e.mesh.position.x,z:e.mesh.position.z};
     scene.remove(e.mesh); disposeGroup(e.mesh);
     enemies.splice(index,1);
-    boss=null; kills++; score+=1000; runCoins+=5000;
+    boss=null; kills++; score+=1000*scoreMult(); runCoins+=5000;
     maybeDropHealthPack(bossPos.x,bossPos.z);
+    gainXP(100);
+    if(mission&&mission.type==='boss') missionProgressAdd(1);
+    else if(mission&&mission.type==='kills') missionProgressAdd(1);
     nextBossScore+=5000;
     hp=PLAYER_MAX_HP; shield=50; energy=100;
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
@@ -1927,8 +2587,11 @@ function killEnemy(index){
   var killPos={x:e.mesh.position.x,z:e.mesh.position.z};
   scene.remove(e.mesh); disposeGroup(e.mesh);
   enemies.splice(index,1);
-  kills++; score+=e.kind==='reindeer'?200:120;
+  kills++; score+=(e.kind==='reindeer'?200:120)*scoreMult();
   maybeDropHealthPack(killPos.x,killPos.z);
+  maybeDropItem(killPos.x,killPos.z);
+  gainXP(e.kind==='reindeer'?16:11);
+  if(mission&&mission.type==='kills') missionProgressAdd(1);
   var gain=e.kind==='reindeer'?130:70;
   runCoins+=gain;
   toast('擊退'+(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+gain+' 🪙',850);
@@ -1941,6 +2604,7 @@ function clearField(){
   particles.forEach(function(p){ scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
   enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0; mp.enemyMap={};
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
+  while(drops.length) removeDropAt(drops.length-1);
   floatingTexts.forEach(function(ft){ scene.remove(ft.mesh);
     if(ft.mesh.material.map) ft.mesh.material.map.dispose(); ft.mesh.material.dispose(); });
   floatingTexts=[];
@@ -1959,6 +2623,8 @@ function beginRun(isMP){
   fireCooldown=0; dashCooldown=0; dashTime=0; recoil=0; spawnTimer=0.4; shake=0;
   waveCount=1; waveTimer=45;
   boss=null; bossLevel=0; nextBossScore=3000; bossIntro=0;
+  resetGameplayState();
+  hp=PLAYER_MAX_HP;
   gameState='playing';
   el('startScreen').classList.add('hidden');
   el('garageScreen').classList.add('hidden');
@@ -1975,6 +2641,7 @@ function beginRun(isMP){
   sfx('wave');
 }
 function endToMenu(){
+  upgradeOpen=false; el('upgradeScreen').classList.add('hidden');
   if(mp.active&&!mp.leaving){
     mp.leaving=true;
     if(!mp.isHost) mpSendHost({t:'leave'});
@@ -1995,6 +2662,7 @@ function endToMenu(){
   playMusic('menu');
 }
 function gameOver(){
+  upgradeOpen=false; el('upgradeScreen').classList.add('hidden');
   gameState='over';
   explode(player.position.clone().add(new THREE.Vector3(0,1.5,0)),0xff5252,42);
   var survivalBonus=Math.floor(survival)*2;
@@ -2058,6 +2726,9 @@ function refreshPreview(){
   el('previewName').textContent=v.name;
   var owned=save.owned.indexOf(v.id)>=0;
   el('previewInfo').textContent=owned?(save.equipped===v.id?'已裝備':'已擁有'):'售價 '+v.price+' 🪙';
+  var cbG=combatOf(v.id);
+  el('previewSkill').innerHTML='<b>武器：</b>'+cbG.weapon+' — '+cbG.wdesc+
+    '<br><b>技能：</b>'+cbG.icon+' '+cbG.skill+'（冷卻 '+cbG.cd+' 秒）— '+cbG.sdesc;
   el('buyEquipBtn').textContent=save.equipped===v.id?'已裝備 ✓':(owned?'選擇出戰':'購買 '+v.price+' 🪙');
   el('garageCoins').textContent=save.coins;
 }
@@ -2201,6 +2872,7 @@ function bindHoldButton(id,onDown,onUp){
 bindHoldButton('fireBtn',function(e){ firePointerId=e.pointerId; fireHeld=true; },
   function(e){ if(e.pointerId===firePointerId){ fireHeld=false; firePointerId=null; } });
 bindHoldButton('dashBtn',function(){ dashQueued=true; },null);
+bindHoldButton('skillBtn',function(){ activateSkill(); },null);
 el('pauseBtn').addEventListener('click',function(e){ e.preventDefault(); pauseGame(true); });
 el('resumeBtn').addEventListener('click',function(){ pauseGame(false); });
 el('pauseRestartBtn').addEventListener('click',function(){ if(mp.active){ toast('多人遊戲唔可以重新開始',1600); return; } maybeFullscreenOnStart(); startGame(); });
@@ -2221,6 +2893,7 @@ window.addEventListener('keydown',function(e){
   if(e.key==='Shift') dashQueued=true;
   var k=e.key.toLowerCase();
   if((k==='c'||k==='v')&&gameState==='playing') toggleCamera();
+  if((k==='q'||k==='e')&&gameState==='playing') activateSkill();
   if(k==='escape'){
     if(gameState==='playing') pauseGame(true);
     else if(gameState==='paused') pauseGame(false);
@@ -2256,9 +2929,13 @@ function updatePlayer(dt){
   var desired=new THREE.Vector3()
     .addScaledVector(fwd,-inputY)
     .addScaledVector(new THREE.Vector3(-fwd.z,0,fwd.x),inputX);
-  var speed=15.5*(dashTime>0?2.05:1);
+  var onIce=onIceLake(player.position.x,player.position.z);
+  var speed=15.5*(dashTime>0?2.05:1)*(1+upg.speed*0.12)*
+    (speedTimer>0?1.45:1)*(buffTimer>0?1.3:1)*(onIce?1.35:1);
   desired.multiplyScalar(speed);
-  var accel=mag>0.03?7.5:9.5;
+  var accel=onIce?2.1:(mag>0.03?7.5:9.5); /* 冰湖滑行：轉向/煞車變鈍但更快 */
+  if(onIce&&mag>0.1&&Math.random()<0.35)
+    explode(player.position.clone().add(new THREE.Vector3(0,0.25,0)),0xbfe6ff,1);
   playerVel.lerp(desired,Math.min(1,dt*accel));
   player.position.addScaledVector(playerVel,dt);
   collideObstacles(player.position,1.7);
@@ -2323,6 +3000,18 @@ function updateEnemies(dt){
   if(spawnTimer<=0){ spawnTimer=interval; spawnEnemy(); if(survival>70&&Math.random()<0.5) spawnEnemy(); }
   for(var i=enemies.length-1;i>=0;i--){
     var e=enemies[i];
+    /* 狀態效果：冰凍 / 減速 / 中毒 */
+    if(e.poisonT>0){
+      e.poisonT-=dt;
+      e.hp-=e.poisonDps*dt;
+      if(Math.random()<0.3) explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.8,0)),0x51c878,2);
+      if(e.hp<=0){ killEnemy(i); continue; }
+    }
+    var frozenNow=e.frozen>0;
+    if(frozenNow) e.frozen-=dt;
+    if(e.slowT>0) e.slowT-=dt;
+    var speedFactor=frozenNow?0:(e.slowT>0?0.45:1);
+    if(e.barFg) e.barFg.material.color.setHex(frozenNow?0x7dd8ff:(e.isBoss?0xffd76a:0x51ff7a));
     /* 目標：最近嘅存活玩家（單人=自己；多人房主計全隊） */
     var tp={x:player.position.x,z:player.position.z,slot:1};
     if(mp.active&&mp.isHost){
@@ -2337,12 +3026,17 @@ function updateEnemies(dt){
       });
       if(!tp) continue;
     }
+    var attackingTree=false;
+    if(mission&&mission.type==='defend'&&!e.isBoss&&e.targetTree){
+      tp={x:BIG_TREE_POS.x,z:BIG_TREE_POS.z,slot:0};
+      attackingTree=true;
+    }
     var dx=tp.x-e.mesh.position.x;
     var dz=tp.z-e.mesh.position.z;
     var dist=Math.sqrt(dx*dx+dz*dz);
     var yaw=Math.atan2(dx,dz);
     e.mesh.rotation.y=angleLerp(e.mesh.rotation.y,yaw,dt*4);
-    var stopDist=e.isBoss?18:(e.kind==='snowman'?24:13);
+    var stopDist=attackingTree?8.5:(e.isBoss?18:(e.kind==='snowman'?24:13));
     var enraged=e.isBoss&&e.hp<e.maxHp*0.35;
     if(e.isBoss){
       e.chargeCd-=dt;
@@ -2355,14 +3049,14 @@ function updateEnemies(dt){
         e.chargeCd=enraged?4:6; e.chargeTime=0.85; e.chargeYaw=yaw;
         toast('🎅 聖誕老人衝鋒！快閃！',900); sfx('wave'); vibrate(45);
       }else if(dist>stopDist){
-        var bs=e.speed*(enraged?1.45:1);
+        var bs=e.speed*(enraged?1.45:1)*speedFactor;
         e.mesh.position.x+=Math.sin(yaw)*bs*dt;
         e.mesh.position.z+=Math.cos(yaw)*bs*dt;
       }
     }else if(dist>stopDist){
-      e.mesh.position.x+=Math.sin(yaw)*e.speed*dt;
-      e.mesh.position.z+=Math.cos(yaw)*e.speed*dt;
-    }else if(e.kind!=='snowman'){
+      e.mesh.position.x+=Math.sin(yaw)*e.speed*speedFactor*dt;
+      e.mesh.position.z+=Math.cos(yaw)*e.speed*speedFactor*dt;
+    }else if(e.kind!=='snowman'&&!frozenNow){
       e.mesh.position.x+=Math.cos(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
       e.mesh.position.z-=Math.sin(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
     }
@@ -2377,8 +3071,13 @@ function updateEnemies(dt){
       e.mesh.rotation.z=Math.sin(survival*2.8+e.phase)*0.06;
     }
     collideObstacles(e.mesh.position,1.8);
-    e.shootCd-=dt;
-    if(e.shootCd<=0&&dist<62){
+    if(!frozenNow) e.shootCd-=dt;
+    if(attackingTree&&dist<11&&!frozenNow){
+      treeHp-=(e.kind==='reindeer'?16:11)*dt*2.2;
+      if(Math.random()<0.25) explode(new THREE.Vector3(BIG_TREE_POS.x,3,BIG_TREE_POS.z),0xff9a3c,2);
+      updateMissionBar();
+    }
+    if(e.shootCd<=0&&dist<62&&!frozenNow&&!attackingTree){
       var tipPos=new THREE.Vector3();
       e.mesh.userData.barrelTip.getWorldPosition(tipPos);
       if(e.isBoss){
@@ -2411,7 +3110,7 @@ function updateEnemies(dt){
         if(o.material&&o.material.emissive) o.material.emissive.setHex(e.flash>0?0x661111:0x000000);
       });
     }
-    if(dist<(e.isBoss?5.2:3.4)){
+    if(dist<(e.isBoss?5.2:3.4)&&!attackingTree&&!frozenNow){
       if(mp.active&&mp.isHost&&tp.slot!==1) mpDamageRemote(mp.players[tp.slot],(e.isBoss?26:16)*dt*3);
       else damagePlayer((e.isBoss?26:16)*dt*3);
       e.mesh.position.x-=Math.sin(yaw)*dt*7;
@@ -2423,11 +3122,49 @@ function updateBullets(dt){
   for(var i=bullets.length-1;i>=0;i--){
     var b=bullets[i];
     b.life-=dt;
+    if(b.friendly&&b.homing>0&&enemies.length){
+      var hBest=null,hBestD=48*48;
+      enemies.forEach(function(en){
+        var hdx=en.mesh.position.x-b.mesh.position.x, hdz=en.mesh.position.z-b.mesh.position.z;
+        var hd=hdx*hdx+hdz*hdz;
+        if(hd<hBestD){ hBestD=hd; hBest=en; }
+      });
+      if(hBest){
+        var spd=b.vel.length();
+        var want=new THREE.Vector3(hBest.mesh.position.x-b.mesh.position.x,0,
+          hBest.mesh.position.z-b.mesh.position.z).normalize().multiplyScalar(spd);
+        b.vel.lerp(want,Math.min(1,dt*(2.2+b.homing*2.4)));
+        b.mesh.rotation.y=Math.atan2(b.vel.x,b.vel.z);
+      }
+    }
     b.mesh.position.addScaledVector(b.vel,dt);
     var dead=b.life<=0||b.mesh.position.y<0.05;
+    if(!dead&&b.friendly&&!b.visualOnly){
+      /* 打薑餅屋：扣屋血，爆屋跌禮物 */
+      for(var hi2=0;hi2<houses.length;hi2++){
+        var hh=houses[hi2];
+        if(!hh.alive) continue;
+        var hdx2=b.mesh.position.x-hh.x, hdz2=b.mesh.position.z-hh.z;
+        if(hdx2*hdx2+hdz2*hdz2<hh.r*hh.r*0.8&&b.mesh.position.y<11){
+          explode(b.mesh.position.clone(),0xffb703,8);
+          damageHouse(hh,b.damage*2.2);
+          dead=true; break;
+        }
+      }
+      /* 打中央聖誕樹：觸發燈串連鎖 */
+      if(!dead){
+        var tdx=b.mesh.position.x-BIG_TREE_POS.x, tdz=b.mesh.position.z-BIG_TREE_POS.z;
+        if(tdx*tdx+tdz*tdz<30&&b.mesh.position.y<16){
+          triggerTreeChain();
+          dead=true;
+        }
+      }
+    }
     if(!dead){
       for(var o=0;o<obstacles.length;o++){
         var ob=obstacles[o];
+        if(ob.disabled) continue;
+        if(b.friendly&&ob.houseIdx>=0) continue; /* 屋已喺上面處理 */
         var odx=b.mesh.position.x-ob.x, odz=b.mesh.position.z-ob.z;
         if(odx*odx+odz*odz<ob.r*ob.r*0.72&&b.mesh.position.y<7){ dead=true; break; }
       }
@@ -2439,12 +3176,18 @@ function updateBullets(dt){
         var dz=b.mesh.position.z-e.mesh.position.z;
         var dy=b.mesh.position.y-(e.isBoss?3.6:1.7);
         if(dx*dx+dz*dz<(e.isBoss?13.5:5.0)&&Math.abs(dy)<(e.isBoss?4.0:1.9)){
+          if(b.hitIds&&b.hitIds[e.id]) continue;
+          if(b.hitIds) b.hitIds[e.id]=true;
           e.hp-=b.damage; e.flash=0.13;
-          explode(b.mesh.position.clone(),0xffd76a,7);
-          score+=10;
+          if(b.freeze>0&&Math.random()<0.22+0.16*b.freeze)
+            e.frozen=Math.max(e.frozen||0,e.isBoss?0.5:1.1+0.5*b.freeze);
+          explode(b.mesh.position.clone(),b.freeze>0?0x7dd8ff:0xffd76a,7);
+          score+=10*scoreMult();
           sfx('enemyHit');
           if(e.hp<=0) killEnemy(j);
-          dead=true; break;
+          if(b.pierce>0){ b.pierce--; }
+          else dead=true;
+          break;
         }
       }
     }else if(!dead&&!b.friendly&&!b.visualOnly){
@@ -2491,7 +3234,8 @@ function updateBullets(dt){
   for(var p=particles.length-1;p>=0;p--){
     var pt=particles[p];
     pt.life-=dt;
-    pt.vel.y-=17*dt;
+    if(pt.grow){ var gs=1+dt*pt.grow; pt.mesh.scale.x*=gs; pt.mesh.scale.y*=gs; pt.mesh.material.opacity=Math.max(0,pt.life*1.6); }
+    else pt.vel.y-=17*dt;
     pt.mesh.position.addScaledVector(pt.vel,dt);
     if(pt.mesh.position.y<0.15){ pt.mesh.position.y=0.15; pt.vel.y*=-0.35; }
     pt.mesh.material.opacity=Math.max(0,pt.life*1.8);
@@ -2567,16 +3311,21 @@ function animate(){
     updateHealthPacks(dt);
     if(mp.active){ if(mp.isHost) mpHostTick(dt); else mpGuestTick(dt); }
     updateHUD();
+  }else if(gameState==='playing'&&upgradeOpen&&!mp.active){
+    /* 單人升級三選一：時間暫停 */
+    updateHUD();
   }else if(gameState==='playing'&&mp.active&&!mp.isHost){
     /* 客人：唔計分/唔生敵，全部跟房主快照 */
+    survival+=dt;
     updatePlayer(dt);
     mpGuestTick(dt);
     updateBullets(dt);
     updateHealthPacks(dt);
+    updateInteract(dt);
     updateHUD();
   }else if(gameState==='playing'){
     survival+=dt;
-    score+=dt*2;
+    score+=dt*2*scoreMult();
     if(!boss&&score>=nextBossScore) spawnBoss();
     waveTimer-=dt;
     if(waveTimer<=0){ waveTimer=45; waveCount++;
@@ -2587,6 +3336,7 @@ function animate(){
     updateEnemies(dt);
     updateBullets(dt);
     updateHealthPacks(dt);
+    updateInteract(dt);
     if(mp.active&&mp.isHost) mpHostTick(dt);
     updateHUD();
   }else if(gameState==='garage'&&previewRenderer&&previewModel){
@@ -2667,7 +3417,7 @@ function mpSendHost(msg){
   msg._mid=++mp.msgSeq;
   if(msg.t==='join') mpPublishTo([mp.client],mpTopic('join'),msg,1);
   else mpPublishTo([mp.client],mpTopic('input/'+mp.myId),msg,
-    (msg.t==='shot'||msg.t==='leave')?1:0);
+    (msg.t==='shot'||msg.t==='leave'||msg.t==='skill')?1:0);
 }
 function mpSetLobbyStatus(txt){ el('lobbyStatus').textContent=txt; }
 function mpShowRetry(show){ el('lobbyRetryBtn').classList.toggle('hidden',!show); }
@@ -2917,12 +3667,32 @@ function mpHostOnGuestMsg(msg){
     entry2.bodyYaw=entry2.tBody; entry2.turretYaw=entry2.tTurret;
   }else if(msg.t==='shot'&&mp.started&&entry2.alive){
     var now=performance.now();
-    if(now-entry2.lastShot<180) return;
+    if(now-entry2.lastShot<130) return;
     entry2.lastShot=now;
-    var shotYaw=entry2.tBody+THREE.MathUtils.clamp(
-      angleDiff(entry2.tBody,+msg.yaw||0),-0.15,0.15);
-    fireBullet(new THREE.Vector3(+msg.x||entry2.x,+msg.y||1.6,+msg.z||entry2.z),
-      shotYaw,true,62,30,0xffd76a,0,false,entry2.slot);
+    var gDmg=THREE.MathUtils.clamp(+msg.dmg||30,10,220);
+    var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
+      freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
+      pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6)};
+    var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
+    var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
+      :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
+    shotList.forEach(function(sh){
+      var shotYaw=entry2.tBody+THREE.MathUtils.clamp(
+        angleDiff(entry2.tBody,+sh.yaw||0),-0.85,0.85);
+      fireBullet(new THREE.Vector3(+sh.x||entry2.x,+sh.y||1.6,+sh.z||entry2.z),
+        shotYaw,true,62,gDmg,gColor,0,false,entry2.slot,gOpts);
+    });
+  }else if(msg.t==='skill'&&mp.started&&entry2.alive){
+    var nowS=Date.now();
+    if(entry2.lastSkill&&nowS-entry2.lastSkill<combatOf(msg.carId).cd*1000-500) return;
+    entry2.lastSkill=nowS;
+    var skX=THREE.MathUtils.clamp(+msg.x||entry2.x,-ARENA_R+2,ARENA_R-2);
+    var skZ=THREE.MathUtils.clamp(+msg.z||entry2.z,-ARENA_R+2,ARENA_R-2);
+    executeSkill(entry2.slot,vehicleById(msg.carId).id,skX,skZ,+msg.yaw||entry2.tBody);
+    mpBroadcast({t:'skillFx',slot:entry2.slot,carId:vehicleById(msg.carId).id,
+      x:mpR2(skX),z:mpR2(skZ),yaw:mpR2(+msg.yaw||0)},entry2.slot);
+    var cbS=combatOf(msg.carId);
+    toast('P'+entry2.slot+' '+cbS.icon+' '+cbS.skill+'！',1500);
   }else if(msg.t==='leave'){
     mpRemoveGuest(entry2,'已離開');
   }
@@ -3041,6 +3811,7 @@ function mpGuestOnData(msg){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
     hp=PLAYER_MAX_HP; shield=50; energy=100;
+    gainXP(100);
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
     toast('全隊獎勵！生命/護盾全滿',2600);
     sfx('bossDown'); setTimeout(function(){sfx('coin');},350);
@@ -3059,6 +3830,54 @@ function mpGuestOnData(msg){
   }else if(msg.t==='kill'){
     toast('全隊擊退'+(msg.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+msg.gain+' 🪙',850);
     sfx('explosion');
+    gainXP(msg.kind==='reindeer'?16:11);
+  }else if(msg.t==='drop'){
+    spawnDrop(msg.type,msg.x,msg.z,msg.id,msg.life);
+  }else if(msg.t==='dropPicked'){
+    removeDropById(msg.id);
+    var dDef=DROP_DEFS[msg.type]||DROP_DEFS.coin;
+    spawnFloatingText(new THREE.Vector3(msg.x,3.1,msg.z),dDef.icon+' '+dDef.name);
+    explode(new THREE.Vector3(msg.x,1.3,msg.z),dDef.color,14);
+    if(msg.type==='bomb'){
+      shake=Math.min(0.9,shake+0.55); sfx('explosion'); vibrate([70,40,70]);
+      toast('💣 全屏炸彈！',1500);
+    }else if(msg.slot===mp.mySlot){
+      applyDropEffect(msg.type,msg.slot);
+    }else{
+      if(msg.type==='double') doubleTimer=Math.max(doubleTimer,15);
+      toast('P'+msg.slot+' 拾取 '+dDef.icon+dDef.name,1300);
+    }
+    updateHUD();
+  }else if(msg.t==='dropGone'){
+    removeDropById(msg.id);
+  }else if(msg.t==='houseDown'){
+    var hh2=houses[msg.idx];
+    if(hh2&&hh2.alive){
+      hh2.alive=false; hh2.hp=0; hh2.mesh.visible=false;
+      if(hh2.obstacle) hh2.obstacle.disabled=true;
+      explode(new THREE.Vector3(hh2.x,3.2,hh2.z),0xffb703,30);
+      toast('🏠 薑餅屋倒塌！',1600); sfx('explosion');
+    }
+  }else if(msg.t==='housesReset'){
+    houses.forEach(function(h){ h.hp=h.maxHp; h.alive=true; h.mesh.visible=true;
+      if(h.obstacle) h.obstacle.disabled=false; });
+  }else if(msg.t==='treeChain'){
+    treeChainCd=8;
+    var tc=new THREE.Vector3(BIG_TREE_POS.x,7,BIG_TREE_POS.z);
+    [0xffd76a,0xff3355,0x38b6ff,0x51ff7a].forEach(function(col){ explode(tc,col,18); });
+    toast('🎄 聖誕樹燈串連鎖爆炸！',1700); sfx('bossDown');
+  }else if(msg.t==='skillFx'){
+    var cbF=combatOf(msg.carId);
+    skillVisual(cbF.type,msg.x,msg.z,cbF.color);
+    if(msg.slot!==mp.mySlot) toast('P'+msg.slot+' '+cbF.icon+' '+cbF.skill+'！',1500);
+    sfx('bossDown');
+  }else if(msg.t==='buff'){
+    buffTimer=Math.max(buffTimer,msg.sec||8);
+    toast('🎤 歌聲應援！全隊攻擊+速度提升',1800);
+  }else if(msg.t==='missionDone'){
+    missionStars=msg.stars||missionStars+1;
+    showBanner('⭐ 任務完成！+'+msg.reward+' 🪙',2600);
+    sfx('bossDown'); vibrate([50,30,90]);
   }else if(msg.t==='toast'){
     toast(msg.msg,1800);
   }else if(msg.t==='death'){
@@ -3157,6 +3976,13 @@ function mpSnapshotMsg(){
     healthPacks:healthPacks.map(function(pk){
       return {id:pk.id,x:mpR2(pk.x),z:mpR2(pk.z),life:mpR2(pk.life)};
     }),
+    mission:mission?{idx:missionIdx,type:mission.type,progress:mission.progress,
+      target:mission.target,timeLeft:mpR2(mission.timeLeft),reward:mission.reward,
+      stars:missionStars,treeHp:mpR2(treeHp),treeMaxHp:treeMaxHp}:null,
+    drops:drops.map(function(d){
+      return {id:d.id,type:d.type,x:mpR2(d.x),z:mpR2(d.z),life:mpR2(d.life)};
+    }),
+    houses:houses.map(function(h){ return {idx:h.idx,hp:Math.round(h.hp),alive:h.alive}; }),
     enemies:enemies.map(function(e){
       return {id:e.id,kind:e.kind,isBoss:!!e.isBoss,
         x:mpR2(e.mesh.position.x),y:mpR2(e.mesh.position.y),z:mpR2(e.mesh.position.z),
@@ -3275,6 +4101,32 @@ function mpApplySnapshot(msg){
   });
   for(var hi=healthPacks.length-1;hi>=0;hi--)
     if(!seenPack[healthPacks[hi].id]) removeHealthPackAt(hi);
+  if(msg.mission){
+    var isNewMission=!mission||missionIdx!==msg.mission.idx;
+    missionIdx=msg.mission.idx;
+    mission={type:msg.mission.type,progress:msg.mission.progress,
+      target:msg.mission.target,timeLeft:msg.mission.timeLeft,
+      reward:msg.mission.reward,round:0};
+    missionStars=msg.mission.stars||0;
+    treeHp=msg.mission.treeHp; treeMaxHp=msg.mission.treeMaxHp||1000;
+    if(isNewMission) showBanner('🎯 任務：'+missionText().replace(/^⭐×\d+　/,''),2000);
+  }
+  var seenDrop={};
+  (msg.drops||[]).forEach(function(sd){
+    seenDrop[sd.id]=true;
+    var ex=null;
+    drops.forEach(function(d){ if(d.id===sd.id) ex=d; });
+    if(!ex) spawnDrop(sd.type,sd.x,sd.z,sd.id,sd.life);
+    else { ex.life=sd.life; ex.x=sd.x; ex.z=sd.z; }
+  });
+  for(var di=drops.length-1;di>=0;di--)
+    if(!seenDrop[drops[di].id]) removeDropAt(di);
+  (msg.houses||[]).forEach(function(sh){
+    var h=houses[sh.idx]; if(!h) return;
+    h.hp=sh.hp;
+    if(sh.alive&&!h.alive){ h.alive=true; h.mesh.visible=true; if(h.obstacle) h.obstacle.disabled=false; }
+    if(!sh.alive&&h.alive){ h.alive=false; h.mesh.visible=false; if(h.obstacle) h.obstacle.disabled=true; }
+  });
   updateHUD();
 }
 function mpGuestBossIntro(msg){
@@ -3311,6 +4163,7 @@ function mpRespawnLocal(x,z){
 }
 function mpDamageRemote(entry,amount){
   if(!entry.alive) return;
+  if(entry.invulnUntil&&survival<entry.invulnUntil) return;
   var left=amount;
   if(entry.shield>0){ var ab=Math.min(entry.shield,left); entry.shield-=ab; left-=ab; }
   entry.hp-=left;
