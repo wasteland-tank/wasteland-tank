@@ -1,8 +1,12 @@
 # Game files only — ignore everything else in this folder
 *
 !car_shooter.html
+!car_shooter_3d.html
 !index.html
 !manifest.json
+!mission.mp3
+!merry_christmax.mp3
+!merry_christmax.ogg
 !.gitignore
 !.github/
 !.github/workflows/

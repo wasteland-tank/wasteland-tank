@@ -295,7 +295,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v14-menu-ogg';
+var APP_VERSION='3d-v15-boss-mission';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -389,6 +389,73 @@ function playMenuMp3(){
     }
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
+}
+/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
+var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
+function ensureBossMusic(){
+  if(bossMusicFailed) return null;
+  try{
+    if(!bossMusic){
+      bossMusic=new Audio('mission.mp3');
+      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.8;
+      bossMusic.addEventListener('error',function(){
+        bossMusicFailed=true;
+        if(bossMusicActive){
+          bossMusicActive=false;
+          if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
+        }
+      });
+    }
+    return bossMusic;
+  }catch(e){ bossMusicFailed=true; return null; }
+}
+function startBossMusic(){
+  if(!save.musicOn||bossMusicFailed) return;
+  var a=ensureBossMusic(); if(!a) return;
+  stopMusic(true); /* 停原本戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
+  bossMusicActive=true;
+  try{
+    a.currentTime=0; a.volume=0.8;
+    var pr=a.play();
+    if(pr&&typeof pr.catch==='function'){
+      pr.catch(function(err){
+        if(err&&err.name==='NotAllowedError') return;
+        bossMusicFailed=true;
+        if(bossMusicActive){
+          bossMusicActive=false;
+          if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
+        }
+      });
+    }
+  }catch(e){
+    bossMusicFailed=true; bossMusicActive=false;
+    if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
+  }
+}
+function stopBossMusic(){
+  bossMusicActive=false;
+  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
+}
+function syncBossMusic(){
+  var inBattle=(gameState==='playing'||gameState==='paused');
+  if(inBattle&&boss&&save.musicOn){
+    if(!bossMusicActive) startBossMusic();
+    if(bossMusicActive&&bossMusic){
+      try{
+        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
+        else if(bossMusic.paused){
+          var pr=bossMusic.play();
+          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
+        }
+      }catch(e){}
+    }
+    return;
+  }
+  if(bossMusicActive){
+    stopBossMusic();
+    /* Boss 被擊敗而戰鬥未完：恢復原本戰鬥音樂 */
+    if(save.musicOn&&gameState==='playing'&&!boss) playMusic(trackForVehicle(save.equipped));
+  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -619,8 +686,14 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
-  else stopMusic(true);
+  if(on){
+    ensureAudio();
+    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
+    if(desiredTrack) playMusic(desiredTrack);
+  }else{
+    stopBossMusic();
+    stopMusic(true);
+  }
 }
 
 /* ---------- 共用工具 ---------- */
@@ -2623,6 +2696,7 @@ function clearField(){
   bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); });
   particles.forEach(function(p){ scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
   enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0; mp.enemyMap={};
+  stopBossMusic();
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
   floatingTexts.forEach(function(ft){ scene.remove(ft.mesh);
@@ -2658,6 +2732,7 @@ function beginRun(isMP){
             :'戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',2000);
   ensureAudio();
   playMusic(trackForVehicle(save.equipped));
+  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -2679,6 +2754,7 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
+  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -3371,6 +3447,7 @@ function animate(){
   updateSnowfall(dt,clock.elapsedTime);
   updateMeteors(dt);
   updateCamera(dt);
+  syncBossMusic();
   renderer.render(scene,camera);
 }
 
