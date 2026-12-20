@@ -133,7 +133,7 @@
 <div id="hud" class="hidden">
   <div id="hudTop">
     <div class="panel">
-      <div class="barRow"><span>生命</span><div class="barOuter"><div id="hpFill" class="barFill" style="width:100%"></div></div><span id="hpText">100</span></div>
+      <div class="barRow"><span>生命</span><div class="barOuter"><div id="hpFill" class="barFill" style="width:100%"></div></div><span id="hpText">1000</span></div>
       <div class="barRow"><span>護盾</span><div class="barOuter"><div id="shieldFill" class="barFill" style="width:100%"></div></div><span id="shieldText">50</span></div>
       <div class="barRow"><span>能源</span><div class="barOuter"><div id="energyFill" class="barFill" style="width:100%"></div></div><span id="energyText">100</span></div>
     </div>
@@ -263,7 +263,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v11-mqtt-multiplayer';
+var APP_VERSION='3d-v12-hp1000';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -1469,7 +1469,8 @@ scene.add(muzzleFlash);
 var gameState='menu'; /* menu | garage | playing | paused | over */
 var cameraMode='third'; /* third | first */
 var player=null, playerVel=new THREE.Vector3(), bodyYaw=0, turretYaw=0, aimYaw=0, camYaw=0;
-var hp=100, shield=50, energy=100, score=0, kills=0, runCoins=0, survival=0;
+var PLAYER_MAX_HP=1000, HEALTH_PACK_HEAL=100;
+var hp=PLAYER_MAX_HP, shield=50, energy=100, score=0, kills=0, runCoins=0, survival=0;
 var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
 var waveCount=1, waveTimer=45;
 var boss=null, bossLevel=0, nextBossScore=3000, bossIntro=0;
@@ -1551,7 +1552,7 @@ function fmtTime(sec){
   return m+':'+(s<10?'0':'')+s;
 }
 function updateHUD(){
-  el('hpFill').style.width=Math.max(0,hp)+'%';
+  el('hpFill').style.width=Math.max(0,Math.min(100,hp/PLAYER_MAX_HP*100))+'%';
   el('shieldFill').style.width=Math.max(0,shield*2)+'%';
   el('energyFill').style.width=Math.max(0,energy)+'%';
   el('hpText').textContent=Math.ceil(Math.max(0,hp));
@@ -1712,7 +1713,7 @@ function nearestEnemy(maxDist,coneYaw,coneAngle){
   return best;
 }
 
-/* ---------- 恢復生命包：每擊敗 10 隻掉一個，拾取 +10 生命 ---------- */
+/* ---------- 恢復生命包：每擊敗 10 隻掉一個，拾取 +100 生命 ---------- */
 function spawnFloatingText(pos,text){
   var c=document.createElement('canvas'); c.width=256; c.height=96;
   var g=c.getContext('2d');
@@ -1777,18 +1778,18 @@ function maybeDropHealthPack(x,z){
   /* 只喺單人/房主呼叫（擊殺計數權威）；全隊共享每 10 擊殺 */
   if(kills<=0||kills%10!==0) return;
   var pack=spawnHealthPack(x,z);
-  toast('💚 恢復生命包出現！行過去拾取 +10 生命',2200);
+  toast('💚 恢復生命包出現！行過去拾取 +100 生命',2200);
   sfx('heal');
   if(mp.active&&mp.isHost)
     mpBroadcast({t:'healthPack',id:pack.id,x:pack.x,z:pack.z,life:pack.life});
 }
 function healFeedback(x,z,slot){
   explode(new THREE.Vector3(x,1.3,z),0x51ff7a,18);
-  spawnFloatingText(new THREE.Vector3(x,3.1,z),'+10 💚');
+  spawnFloatingText(new THREE.Vector3(x,3.1,z),'+100 💚');
   if(slot===undefined||slot===mp.mySlot||(!mp.active)){
-    toast('💚 恢復生命 +10',1400); sfx('heal'); vibrate(30);
+    toast('💚 恢復生命 +100',1400); sfx('heal'); vibrate(30);
   }else{
-    toast('P'+slot+' 拾取生命包 +10 💚',1400);
+    toast('P'+slot+' 拾取生命包 +100 💚',1400);
   }
 }
 function updateHealthPacks(dt){
@@ -1821,7 +1822,7 @@ function updateHealthPacks(dt){
     if(!authoritative||gameState!=='playing') continue;
     /* 拾取判定（房主權威）：邊個玩家行近就醫邊個，滿血唔浪費 */
     var pickedSlot=0;
-    if(!mpDead&&hp<100){
+    if(!mpDead&&hp<PLAYER_MAX_HP){
       var dx=player.position.x-pack.x, dz=player.position.z-pack.z;
       if(dx*dx+dz*dz<2.6*2.6) pickedSlot=mp.active?1:0;
     }
@@ -1829,19 +1830,19 @@ function updateHealthPacks(dt){
       var plist=mpPlayerList();
       for(var pi=0;pi<plist.length;pi++){
         var rp=plist[pi];
-        if(rp.slot===1||!rp.alive||rp.hp>=100) continue;
+        if(rp.slot===1||!rp.alive||rp.hp>=PLAYER_MAX_HP) continue;
         var rdx=rp.tx-pack.x, rdz=rp.tz-pack.z;
         if(rdx*rdx+rdz*rdz<2.6*2.6){ pickedSlot=rp.slot; break; }
       }
     }
-    if(pickedSlot||(!mp.active&&!mpDead&&hp<100&&
+    if(pickedSlot||(!mp.active&&!mpDead&&hp<PLAYER_MAX_HP&&
         (player.position.x-pack.x)*(player.position.x-pack.x)+
         (player.position.z-pack.z)*(player.position.z-pack.z)<2.6*2.6)){
       var slot=mp.active?pickedSlot:0;
-      if(!mp.active||slot===1) hp=Math.min(100,hp+10);
+      if(!mp.active||slot===1) hp=Math.min(PLAYER_MAX_HP,hp+HEALTH_PACK_HEAL);
       else{
         var entry=mp.players[slot];
-        if(entry) entry.hp=Math.min(100,entry.hp+10);
+        if(entry) entry.hp=Math.min(PLAYER_MAX_HP,entry.hp+HEALTH_PACK_HEAL);
       }
       healFeedback(pack.x,pack.z,mp.active?slot:undefined);
       if(mp.active&&mp.isHost)
@@ -1909,13 +1910,13 @@ function killEnemy(index){
     boss=null; kills++; score+=1000; runCoins+=5000;
     maybeDropHealthPack(bossPos.x,bossPos.z);
     nextBossScore+=5000;
-    hp=100; shield=50; energy=100;
+    hp=PLAYER_MAX_HP; shield=50; energy=100;
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
     toast('生命/護盾全滿！下一位 Boss 喺 '+nextBossScore+' 分出場',2800);
     sfx('bossDown'); setTimeout(function(){ sfx('coin'); },350);
     vibrate([60,40,60,40,140]);
     if(mp.active&&mp.isHost){
-      mpPlayerList().forEach(function(p){ if(p.slot!==1){ p.hp=100; p.shield=50; } });
+      mpPlayerList().forEach(function(p){ if(p.slot!==1){ p.hp=PLAYER_MAX_HP; p.shield=50; } });
       mpBroadcast({t:'bossDown'});
     }
     updateHUD();
@@ -1954,7 +1955,7 @@ function beginRun(isMP){
   player.position.set(spawnX,0,10); player.rotation.y=Math.PI;
   bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
   playerVel.set(0,0,0);
-  hp=100; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
+  hp=PLAYER_MAX_HP; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
   fireCooldown=0; dashCooldown=0; dashTime=0; recoil=0; spawnTimer=0.4; shake=0;
   waveCount=1; waveTimer=45;
   boss=null; bossLevel=0; nextBossScore=3000; bossIntro=0;
@@ -2637,7 +2638,7 @@ function mpPlayerList(){
 }
 function mpMyCar(){ var v=vehicleById(save.equipped); return {carId:v.id,carName:v.name}; }
 function mpMakeEntry(slot,carId,carName){
-  return {slot:slot,carId:carId,carName:carName,hp:100,shield:50,alive:true,
+  return {slot:slot,carId:carId,carName:carName,hp:PLAYER_MAX_HP,shield:50,alive:true,
     x:(slot-2.5)*6,z:10,bodyYaw:Math.PI,turretYaw:Math.PI,
     tx:(slot-2.5)*6,tz:10,tBody:Math.PI,tTurret:Math.PI,
     mesh:null,barFg:null,pid:'',lastSeen:Date.now(),respawnAt:0,lastShot:0};
@@ -3039,18 +3040,18 @@ function mpGuestOnData(msg){
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
-    hp=100; shield=50; energy=100;
+    hp=PLAYER_MAX_HP; shield=50; energy=100;
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
     toast('全隊獎勵！生命/護盾全滿',2600);
     sfx('bossDown'); setTimeout(function(){sfx('coin');},350);
     vibrate([60,40,60,40,140]);
   }else if(msg.t==='healthPack'){
     spawnHealthPack(msg.x,msg.z,msg.id,msg.life);
-    toast('💚 恢復生命包出現！行過去拾取 +10 生命',2200);
+    toast('💚 恢復生命包出現！行過去拾取 +100 生命',2200);
     sfx('heal');
   }else if(msg.t==='healthPicked'){
     removeHealthPackById(msg.id);
-    if(msg.slot===mp.mySlot) hp=Math.min(100,hp+10);
+    if(msg.slot===mp.mySlot) hp=Math.min(PLAYER_MAX_HP,hp+HEALTH_PACK_HEAL);
     healFeedback(msg.x,msg.z,msg.slot);
     updateHUD();
   }else if(msg.t==='healthPackGone'){
@@ -3116,7 +3117,7 @@ function mpRemoveRemoteMesh(entry){
 }
 function mpSetupRemotePlayers(){
   mpPlayerList().forEach(function(p){
-    p.hp=100; p.shield=50; p.alive=true; p.respawnAt=0;
+    p.hp=PLAYER_MAX_HP; p.shield=50; p.alive=true; p.respawnAt=0;
     p.x=p.tx=(p.slot-2.5)*6; p.z=p.tz=10;
     p.bodyYaw=p.tBody=Math.PI; p.turretYaw=p.tTurret=Math.PI;
     if(p.slot!==mp.mySlot) mpCreateRemoteMesh(p);
@@ -3135,7 +3136,7 @@ function mpInterpRemotes(dt){
       p.mesh.userData.turret.rotation.y=angleDiff(p.mesh.rotation.y,p.tTurret);
     if(p.bar) p.bar.lookAt(camera.position.x,p.mesh.position.y+3.95,camera.position.z);
     if(p.barFg){
-      var frac=Math.max(0,Math.min(1,p.hp/100));
+      var frac=Math.max(0,Math.min(1,p.hp/PLAYER_MAX_HP));
       p.barFg.scale.x=Math.max(0.001,frac);
       p.barFg.position.x=-(1-frac)*1.15;
     }
@@ -3169,7 +3170,7 @@ function mpHostTick(dt){
   mpPlayerList().forEach(function(p){
     if(p.slot!==1&&p.alive) p.shield=Math.min(50,p.shield+dt*2.2);
     if(!p.alive&&p.respawnAt>0&&survival>=p.respawnAt){
-      p.alive=true; p.hp=100; p.shield=50; p.respawnAt=0;
+      p.alive=true; p.hp=PLAYER_MAX_HP; p.shield=50; p.respawnAt=0;
       p.x=p.tx=(p.slot-2.5)*6; p.z=p.tz=10;
       if(p.mesh){ p.mesh.position.set(p.x,0,p.z); p.mesh.visible=true; }
       if(p.slot===1) mpRespawnLocal(p.x,p.z);
@@ -3301,7 +3302,7 @@ function mpEnterDeath(){
   updateHUD();
 }
 function mpRespawnLocal(x,z){
-  mpDead=false; hp=100; shield=50; energy=100;
+  mpDead=false; hp=PLAYER_MAX_HP; shield=50; energy=100;
   player.position.set(x,0,z); player.visible=true;
   bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
   playerVel.set(0,0,0);
