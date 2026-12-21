@@ -326,9 +326,10 @@ var VEHICLES=[
   {id:'miffy',  name:'米菲',     price:2000,  kind:'miffy',  color:0xffffff, accent:0x2456c8, css:'#ffffff'},
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'},
-  {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'}
+  {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'},
+  {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'}
 ];
-var APP_VERSION='3d-v19-menu-instrumental';
+var APP_VERSION='3d-v20-yoyo';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -359,7 +360,8 @@ var CAR_COMBAT={
   miffy:{weapon:'🌙 月亮光炮',wdesc:'柔和月光彈',skill:'月亮光束',icon:'🌙',type:'beam',cd:17,color:0xfff3b0,sdesc:'向前射出貫穿光束，沿途敵人全部受傷'},
   chiikawa:{weapon:'💧 哭哭水彈炮',wdesc:'眼淚水彈，喊住打',skill:'哭聲震退',icon:'😭',type:'repel',cd:14,color:0x7cc7ff,sdesc:'大哭震退周圍敵人並造成傷害'},
   hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'},
-  umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'}
+  umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'},
+  yoyo:{weapon:'🍎 蘋果風車炮',wdesc:'紅蘋果同黃風車輪住射，轉住飛向敵人',skill:'風車旋風',icon:'🌪️',type:'pinwheelTornado',cd:15,color:0xffb703,sdesc:'捲起 4 秒風車旋風跟住自己，持續傷害、減速並吸住周圍敵人'}
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
@@ -561,6 +563,9 @@ var TRACKS={
   umaru:{bpm:104,wave:'triangle',vol:0.115,drum:'soft',box:true,
     mel:[72,0,76,0,79,0,76,0, 74,0,0,72,0,0,0,0, 72,0,76,0,81,0,79,76, 74,0,72,0,72,0,0,0],
     bass:[48,0,0,55,0,0,53,0, 48,0,0,55,0,0,48,0]},
+  yoyo:{bpm:122,wave:'triangle',vol:0.115,drum:'cute',box:true,
+    mel:[72,76,79,84,79,76,74,76, 77,81,84,81,79,0,76,0, 72,76,79,84,86,84,79,76, 74,76,79,76,72,0,0,0],
+    bass:[48,0,55,0,53,0,55,0, 48,0,55,0,50,0,55,0]},
   /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
   xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
     mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
@@ -1096,6 +1101,132 @@ function buildUmaru(v){
   g.add(box(0.54,0.14,0.2,0xd90429,-1.03,1.62,-0.82));
   return finishCartoon(g,0xe67e3a);
 }
+
+function makePinwheel(scale){
+  var grp=new THREE.Group();
+  var rotor=new THREE.Group(); rotor.userData.isPinwheelRotor=true; grp.add(rotor);
+  for(var i=0;i<6;i++){
+    var a=i/6*Math.PI*2;
+    var blade=cone(0.22,0.62,i%2?0xd9ed4a:0xf2e33c,Math.cos(a)*0.34,Math.sin(a)*0.34,0);
+    blade.scale.set(1.15,1,0.28);
+    blade.rotation.z=a-Math.PI/2+0.55;
+    rotor.add(blade);
+  }
+  var hub=ball(0.17,0xffffff,0,0,0.09,1,1,0.65); rotor.add(hub);
+  grp.userData.rotor=rotor;
+  grp.scale.setScalar(scale||1);
+  return grp;
+}
+function spinVehiclePinwheels(mesh,dt,speed){
+  if(!mesh) return;
+  mesh.traverse(function(o){ if(o.userData&&o.userData.isPinwheelRotor) o.rotation.z-=dt*(speed||2.6); });
+}
+function buildYoyo(v){
+  /* 跟多角度參考圖：光澤紅蘋果頭＋啡果椗、圓臉豆豆眼雀斑、
+     黃橙漸變星形披風裙（正面 YOYO 字）、黑靴、手持黃風車 */
+  var g=cartoonBase(0xffcf3f,0xe63946), t=g.userData.turret;
+  var ch=new THREE.Group(); ch.position.set(0,0.35,-0.2); ch.scale.setScalar(0.9); t.add(ch);
+  var RED=0xe51f2e, SKIN=0xffe9dc;
+  function glossy(color,rough){
+    return new THREE.MeshPhysicalMaterial({color:color,roughness:rough===undefined?0.16:rough,
+      metalness:0.02,clearcoat:0.85,clearcoatRoughness:0.22});
+  }
+  /* 星形披風裙：擠出星形輪廓，頂點色做黃→橙漸變（正面側面背面一致） */
+  var capeShape=new THREE.Shape();
+  capeShape.moveTo(-0.82,0.42);
+  capeShape.lineTo(-1.28,0.02); capeShape.lineTo(-0.98,-0.34);
+  capeShape.lineTo(-1.08,-1.08); capeShape.lineTo(-0.58,-0.86);
+  capeShape.lineTo(-0.24,-1.18); capeShape.lineTo(0.08,-0.9);
+  capeShape.lineTo(0.42,-1.2); capeShape.lineTo(0.76,-0.88);
+  capeShape.lineTo(1.1,-1.06); capeShape.lineTo(0.98,-0.32);
+  capeShape.lineTo(1.3,0.04); capeShape.lineTo(0.84,0.42);
+  capeShape.quadraticCurveTo(0,0.62,-0.82,0.42);
+  var capeGeo=new THREE.ExtrudeGeometry(capeShape,
+    {depth:0.62,bevelEnabled:true,bevelThickness:0.14,bevelSize:0.14,bevelSegments:3,steps:1});
+  (function(){
+    var pos=capeGeo.attributes.position, colors=[];
+    var top=new THREE.Color(0xffd60a), bot=new THREE.Color(0xff8c42), tmp=new THREE.Color();
+    for(var i=0;i<pos.count;i++){
+      var k=THREE.MathUtils.clamp((0.5-pos.getY(i))/1.7,0,1);
+      tmp.copy(top).lerp(bot,k);
+      colors.push(tmp.r,tmp.g,tmp.b);
+    }
+    capeGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  })();
+  var cape=new THREE.Mesh(capeGeo,new THREE.MeshStandardMaterial({
+    vertexColors:true,roughness:0.42,metalness:0.02}));
+  cape.position.set(0,-0.18,-0.42); cape.castShadow=true; ch.add(cape);
+  /* 正面 YOYO 字（canvas 貼圖） */
+  (function(){
+    var c=document.createElement('canvas'); c.width=256; c.height=96;
+    var ctx=c.getContext('2d');
+    ctx.clearRect(0,0,256,96);
+    ctx.fillStyle='#e63946'; ctx.font='900 62px Arial,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('YOYO',128,52);
+    var tex=new THREE.CanvasTexture(c);
+    var label=new THREE.Mesh(new THREE.PlaneGeometry(1.05,0.4),
+      new THREE.MeshBasicMaterial({map:tex,transparent:true}));
+    label.position.set(0,-0.52,0.38); ch.add(label);
+  })();
+  /* 蘋果頭：光澤紅球體包住面，側面背面全紅 */
+  var apple=new THREE.Mesh(new THREE.SphereGeometry(0.98,32,24),glossy(RED));
+  apple.position.set(0,0.88,-0.08); apple.scale.set(1.02,0.98,0.96);
+  apple.castShadow=true; ch.add(apple);
+  /* 頭頂凹位＋彎啡果椗 */
+  ch.add(ball(0.3,0xc9182a,0,1.78,-0.08,1.25,0.42,1.1));
+  var stem=cyl(0.075,0.105,0.58,0x6b3a1e,0.1,2.02,-0.08,12);
+  stem.material=glossy(0x6b3a1e,0.35); stem.rotation.z=-0.34; ch.add(stem);
+  /* 紅色瀏海髮束＋兩側髮片 */
+  [[-0.52,1.28,0.62],[-0.18,1.38,0.72],[0.18,1.38,0.72],[0.52,1.28,0.62]].forEach(function(p){
+    var fringe=ball(0.3,RED,p[0],p[1],p[2],0.92,1.05,0.62);
+    fringe.material=glossy(RED); ch.add(fringe);
+  });
+  [-1,1].forEach(function(sd){
+    var sideHair=ball(0.46,RED,sd*0.78,0.72,0.34,0.52,1.35,0.72);
+    sideHair.material=glossy(RED); ch.add(sideHair);
+  });
+  /* 圓臉＋豆豆眼＋雀斑 */
+  ch.add(ball(0.64,SKIN,0,0.78,0.42,0.98,0.92,0.7));
+  [-1,1].forEach(function(sd){
+    ch.add(eye(sd*0.27,0.86,0.95,0.085,0x2a1a12));
+    [[0.42,0.68],[0.52,0.74],[0.47,0.6]].forEach(function(p){
+      ch.add(ball(0.026,0xb06a3a,sd*p[0],p[1],0.92,1,1,0.5));
+    });
+    ch.add(ball(0.13,0xffc2b8,sd*0.5,0.64,0.86,1.2,0.72,0.4)); /* 腮紅 */
+  });
+  var mouth=torus(0.09,0.024,0xa85a4a,0,0.62,0.97,Math.PI);
+  mouth.rotation.z=Math.PI; ch.add(mouth);
+  /* 手臂：左手舉起揮手，右手揸風車 */
+  var armL=cyl(0.14,0.17,0.62,0xffd60a,-1.08,0.02,0.3,12);
+  armL.rotation.z=1.15; ch.add(armL);
+  ch.add(ball(0.16,SKIN,-1.34,0.22,0.34,1.1,0.85,0.8));
+  var armR=cyl(0.14,0.17,0.58,0xffb703,1.02,-0.28,0.42,12);
+  armR.rotation.z=-0.9; ch.add(armR);
+  ch.add(ball(0.16,SKIN,1.24,-0.42,0.52,1.05,0.85,0.85));
+  /* 風車：藍棍＋黃綠風車葉，慢慢轉（animate 統一驅動） */
+  var stick=cyl(0.045,0.045,0.95,0x38b6d8,1.3,-0.28,0.58,10);
+  stick.rotation.z=0.22; ch.add(stick);
+  var pin=makePinwheel(1.05); pin.position.set(1.42,0.28,0.66); ch.add(pin);
+  /* 腿＋光澤黑靴 */
+  [-1,1].forEach(function(sd){
+    ch.add(cyl(0.14,0.14,0.42,SKIN,sd*0.34,-1.42,0.18,12));
+    var boot=cyl(0.2,0.23,0.42,0x1c1410,sd*0.34,-1.72,0.2,16);
+    boot.material=glossy(0x1c1410,0.22); ch.add(boot);
+    var toe=ball(0.21,0x1c1410,sd*0.34,-1.86,0.42,0.95,0.68,1.35);
+    toe.material=glossy(0x1c1410,0.22); ch.add(toe);
+  });
+  /* 車身蘋果配件 */
+  [-1,1].forEach(function(sd){
+    var miniApple=ball(0.3,RED,sd*0.92,1.02,0.95,1,0.95,1);
+    miniApple.material=glossy(RED); g.add(miniApple);
+    var miniStem=cyl(0.035,0.05,0.3,0x6b3a1e,sd*0.92+0.05,1.36,0.95,8);
+    miniStem.rotation.z=-0.3; g.add(miniStem);
+    var leaf=ball(0.16,0x51c878,sd*0.92+0.2,1.34,0.95,1.35,0.42,0.7);
+    leaf.rotation.z=sd*0.4; g.add(leaf);
+  });
+  return finishCartoon(g,0xe63946);
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
@@ -1108,6 +1239,7 @@ function buildVehicle(v){
   if(v.kind==='chiikawa') return buildChiikawa(v);
   if(v.kind==='hachiware') return buildHachiware(v);
   if(v.kind==='umaru') return buildUmaru(v);
+  if(v.kind==='yoyo') return buildYoyo(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -1844,6 +1976,7 @@ var particlePool=[], particleGeo=null, bulletGeoCache={};
 var skillPreview=null, skillPreviewKey='', dashTrailT=0, ghostTimer=0;
 var bounceAnims=[], pendingBounceImpacts=[];
 var snackRainFx=[]; /* 零食雨落下特效（薯片/可樂罐） */ /* 毛絨彈跳動畫＋房主權威落地結算 */
+var tornadoFx=[], tornadoDmg=[]; /* 風車旋風視覺＋房主權威持續傷害 */
 var qualityLevel=0, fpsEma=60, qualityTimer=0;
 var healthPacks=[], healthPackSeq=0, floatingTexts=[];
 var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
@@ -2066,7 +2199,7 @@ function spawnBoss(){
   if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,level:bossLevel,
     x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
-var snackShotFlip=false;
+var snackShotFlip=false, appleShotFlip=false;
 function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot,opts){
   opts=opts||{};
   /* 玩家子彈放大 2 倍（半徑 0.17 -> 0.34），敵彈不變 */
@@ -2098,6 +2231,32 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
       chipEdge.rotation.x=Math.PI/2.4-Math.PI/2; mesh.add(chipEdge);
     }
   }
+  var spinMesh=null;
+  if(opts.apple){
+    /* YOYO 蘋果風車炮：紅蘋果同黃風車輪住射，飛行時旋轉 */
+    appleShotFlip=!appleShotFlip;
+    mesh.material.color.setHex(appleShotFlip?0xe51f2e:0xffd60a);
+    spinMesh=new THREE.Group();
+    if(appleShotFlip){
+      var appleBody=new THREE.Mesh(new THREE.SphereGeometry(0.42,20,16),
+        new THREE.MeshPhysicalMaterial({color:0xe51f2e,roughness:0.16,metalness:0.02,
+          clearcoat:0.85,clearcoatRoughness:0.22}));
+      appleBody.scale.set(1,0.95,1); spinMesh.add(appleBody);
+      var aStem=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.065,0.34,8),
+        new THREE.MeshBasicMaterial({color:0x6b3a1e}));
+      aStem.position.set(0.07,0.5,0); aStem.rotation.z=-0.32; spinMesh.add(aStem);
+      var aLeaf=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,8),
+        new THREE.MeshBasicMaterial({color:0x51c878}));
+      aLeaf.scale.set(1.4,0.42,0.72); aLeaf.position.set(0.27,0.48,0);
+      aLeaf.rotation.z=0.42; spinMesh.add(aLeaf);
+    }else{
+      var pinShot=makePinwheel(0.92); spinMesh.add(pinShot);
+      var pinStick=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.72,8),
+        new THREE.MeshBasicMaterial({color:0x38b6d8}));
+      pinStick.position.set(0.1,-0.55,-0.08); pinStick.rotation.z=0.2; spinMesh.add(pinStick);
+    }
+    mesh.add(spinMesh);
+  }
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
@@ -2105,13 +2264,13 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
     homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
-    color:color||0xffd76a,trailT:0,snack:!!opts.snack});
+    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,spinMesh:spinMesh});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
       speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0,
-      snack:!!opts.snack},exceptSlot);
+      snack:!!opts.snack,apple:!!opts.apple},exceptSlot);
   }
 }
 function explode(pos,color,count){
@@ -2407,6 +2566,7 @@ function skillRangeFor(type){
   if(type==='vortex') return {shape:'circle',r:24};
   if(type==='fluffyBounce') return {shape:'circle',r:17};
   if(type==='snackRain') return {shape:'circle',r:20};
+  if(type==='pinwheelTornado') return {shape:'circle',r:18};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -2604,6 +2764,110 @@ function updateSnackRainFx(dt){
     }
   }
 }
+
+/* ----- 風車旋風：跟住施放者 4 秒，風車/蘋果/葉圍住轉 -----
+   視覺（tornadoFx）所有端都播；持續傷害（tornadoDmg）只由
+   房主/單人結算，客人經 skillFx 只睇到同一套旋風。 */
+var TORNADO_RADIUS=18, TORNADO_TIME=4, TORNADO_TICK=0.5, TORNADO_DAMAGE=30;
+function startPinwheelTornadoFx(slot,x,z){
+  var mesh=bounceMeshForSlot(slot);
+  var grp=new THREE.Group(); grp.position.set(x,0,z); scene.add(grp);
+  var rangeMesh=makeRangeMesh('pinwheelTornado',0xffb703,0.14); grp.add(rangeMesh);
+  var funnel=new THREE.Mesh(new THREE.CylinderGeometry(7.5,2.1,7.5,28,1,true),
+    new THREE.MeshBasicMaterial({color:0xfff3b0,transparent:true,opacity:0.13,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  funnel.position.y=3.75; grp.add(funnel);
+  var rings=[];
+  for(var ri=0;ri<4;ri++){
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(2.6+ri*1.65,0.09,8,48),
+      new THREE.MeshBasicMaterial({color:ri%2?0xffd60a:0xffffff,transparent:true,
+        opacity:0.55,depthWrite:false}));
+    ring.rotation.x=Math.PI/2+(ri%2?0.16:-0.16);
+    ring.position.y=0.8+ri*1.65; grp.add(ring); rings.push(ring);
+  }
+  var orbiters=[];
+  for(var oi=0;oi<9;oi++){
+    var orb=new THREE.Group();
+    if(oi%3===0){ orb.add(makePinwheel(0.85)); }
+    else if(oi%3===1){
+      var oa=ball(0.34,0xe51f2e,0,0,0,1,0.95,1); orb.add(oa);
+      var os=cyl(0.04,0.055,0.3,0x6b3a1e,0.06,0.42,0,8); os.rotation.z=-0.3; orb.add(os);
+    }else{
+      var leaf=ball(0.34,oi%2?0x51c878:0xd9ed4a,0,0,0,1.5,0.36,0.75);
+      leaf.rotation.z=0.6; orb.add(leaf);
+    }
+    grp.add(orb);
+    orbiters.push({mesh:orb,angle:oi/9*Math.PI*2,radius:4.2+(oi%3)*2.4,
+      height:1+(oi%4)*1.55,speed:3.4+(oi%3)*0.7});
+  }
+  tornadoFx.push({mesh:grp,followMesh:mesh,life:TORNADO_TIME,t:0,
+    funnel:funnel,rings:rings,orbiters:orbiters,particleT:0});
+  explode(new THREE.Vector3(x,2.4,z),0xffd60a,20);
+  explode(new THREE.Vector3(x,2.4,z),0xe51f2e,12);
+  muzzleLight.position.set(x,3.4,z); muzzleLight.intensity=4;
+  shake=Math.min(0.7,shake+0.24);
+}
+function pinwheelTornadoTick(td){
+  var mesh=bounceMeshForSlot(td.slot);
+  var cx=mesh?mesh.position.x:td.x, cz=mesh?mesh.position.z:td.z;
+  td.x=cx; td.z=cz;
+  enemiesInRadius(cx,cz,TORNADO_RADIUS).slice().forEach(function(en){
+    var dx=en.mesh.position.x-cx, dz=en.mesh.position.z-cz;
+    var d=Math.max(0.001,Math.sqrt(dx*dx+dz*dz));
+    /* 吸向中心＋切線旋轉，唔會瞬移，係滑行入旋風 */
+    var pullX=-dx/d+(-dz/d)*0.85, pullZ=-dz/d+(dx/d)*0.85;
+    if(en.isBoss){
+      en.kbX=(en.kbX||0)+pullX*2.2; en.kbZ=(en.kbZ||0)+pullZ*2.2;
+      en.slowT=Math.max(en.slowT||0,0.55);
+    }else{
+      knockEnemy(en,pullX,pullZ,8.5,0.22);
+      en.slowT=Math.max(en.slowT||0,0.85);
+    }
+    damageEnemyObj(en,TORNADO_DAMAGE,{color:'#ffd60a',
+      particleColor:Math.random()<0.5?0xffd60a:0xe51f2e,particles:7});
+  });
+}
+function updatePinwheelTornadoes(dt){
+  if(gameState==='paused') return;
+  for(var i=tornadoFx.length-1;i>=0;i--){
+    var fx=tornadoFx[i]; fx.life-=dt; fx.t+=dt;
+    if(fx.followMesh) fx.mesh.position.set(fx.followMesh.position.x,0,fx.followMesh.position.z);
+    fx.funnel.rotation.y+=dt*5.2;
+    fx.funnel.material.opacity=0.13*Math.min(1,fx.life/0.6);
+    fx.rings.forEach(function(ring,ri){
+      ring.rotation.z+=dt*(ri%2?-3.4:3.4);
+      ring.material.opacity=0.55*Math.min(1,fx.life/0.6);
+    });
+    fx.orbiters.forEach(function(ob){
+      ob.angle+=dt*ob.speed;
+      ob.mesh.position.set(Math.cos(ob.angle)*ob.radius,
+        ob.height+Math.sin(fx.t*3+ob.angle*2)*0.35,Math.sin(ob.angle)*ob.radius);
+      ob.mesh.rotation.y=-ob.angle;
+      spinVehiclePinwheels(ob.mesh,dt,13);
+    });
+    fx.particleT-=dt;
+    if(fx.particleT<=0){
+      fx.particleT=0.16;
+      var pa=Math.random()*Math.PI*2, pr=3+Math.random()*11;
+      spawnTrailParticle(new THREE.Vector3(
+        fx.mesh.position.x+Math.cos(pa)*pr,0.7+Math.random()*4.6,
+        fx.mesh.position.z+Math.sin(pa)*pr),
+        [0xffd60a,0xe51f2e,0x51c878,0xffffff][Math.floor(Math.random()*4)]);
+    }
+    if(fx.life<=0){
+      scene.remove(fx.mesh); disposeGroup(fx.mesh); tornadoFx.splice(i,1);
+    }
+  }
+  for(var j=tornadoDmg.length-1;j>=0;j--){
+    var td=tornadoDmg[j]; td.life-=dt; td.tickT-=dt;
+    if(td.tickT<=0&&td.life>0){
+      td.tickT=TORNADO_TICK;
+      pinwheelTornadoTick(td);
+      updateHUD();
+    }
+    if(td.life<=0) tornadoDmg.splice(j,1);
+  }
+}
 function skillVisual(type,x,z,color,yaw,slot){
   if(type==='fluffyBounce'){
     /* 先顯示落地衝擊範圍預警，再播彈跳動畫；衝擊波/傷害等落地 */
@@ -2612,6 +2876,10 @@ function skillVisual(type,x,z,color,yaw,slot){
     fxRings.push({mesh:tg,life:BOUNCE_LAND_T+0.18,maxLife:BOUNCE_LAND_T+0.18,kind:'telegraph',
       followMesh:bounceMeshForSlot(slot===undefined?(mp.active?mp.mySlot:0):slot)});
     startFluffyBounce(slot===undefined?(mp.active?mp.mySlot:0):slot,x,z);
+    return;
+  }
+  if(type==='pinwheelTornado'){
+    startPinwheelTornadoFx(slot===undefined?(mp.active?mp.mySlot:0):slot,x,z);
     return;
   }
   if(type==='snackRain'){
@@ -2813,6 +3081,7 @@ function updateFx(dt,t){
   }
   updateBounceAnims(dt);
   updateSnackRainFx(dt);
+  updatePinwheelTornadoes(dt);
   updateSkillPreview(dt,t);
   /* 自動畫質：慢就降 pixelRatio / 落雪，唔使玩家自己調 */
   if(dt>0&&dt<0.2) fpsEma=fpsEma*0.96+(1/dt)*0.04;
@@ -2920,6 +3189,9 @@ function executeSkill(slot,carId,x,z,yaw){
       }
       damageEnemyObj(en,SNACK_DAMAGE,{color:'#ffb703',particleColor:0xff8c42,particles:12});
     });
+  }else if(cb.type==='pinwheelTornado'){
+    /* 視覺已由 skillVisual 播；房主/單人登記 4 秒持續傷害 */
+    tornadoDmg.push({slot:slot,x:x,z:z,life:TORNADO_TIME,tickT:0.18});
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
     if(slot===1||slot===0) shield=50;
@@ -3262,7 +3534,8 @@ function playerShoot(){
   var cb=combatOf(save.equipped);
   var dmg=bulletDamage();
   var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser,
-    snack:(save.equipped==='umaru'&&upg.laser<=0)};
+    snack:(save.equipped==='umaru'&&upg.laser<=0),
+    apple:(save.equipped==='yoyo'&&upg.laser<=0)};
   var color=upg.laser>0?0x7df9ff:cb.color;
   /* 雙管：平行多發；散射：左右角度 */
   var shots=[];
@@ -3381,6 +3654,8 @@ function clearField(){
   bounceAnims=[]; pendingBounceImpacts=[];
   snackRainFx.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
   snackRainFx=[];
+  tornadoFx.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
+  tornadoFx=[]; tornadoDmg=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
   if(skillPreview) skillPreview.visible=false;
@@ -3943,6 +4218,7 @@ function updateBullets(dt){
     }
     b.mesh.position.addScaledVector(b.vel,dt);
     if(b.snack){ b.mesh.rotation.x+=dt*14; b.mesh.rotation.z+=dt*9; }
+    if(b.apple&&b.spinMesh){ b.spinMesh.rotation.z-=dt*17; b.spinMesh.rotation.y+=dt*7; }
     b.trailT-=dt;
     if(b.trailT<=0){ b.trailT=b.friendly?0.035:0.06; spawnTrailParticle(b.mesh.position,b.color); }
     var dead=b.life<=0||b.mesh.position.y<0.05;
@@ -4149,6 +4425,7 @@ function animate(){
     updateHUD();
   }else if(gameState==='garage'&&previewRenderer&&previewModel){
     previewModel.rotation.y+=dt*0.9;
+    spinVehiclePinwheels(previewModel,dt,2.8);
     previewRenderer.render(previewScene,previewCamera);
   }else if(gameState==='over'){
     updateBullets(dt);
@@ -4156,6 +4433,8 @@ function animate(){
   if(player&&gameState!=='playing'){
     player.userData.turret.rotation.y=Math.sin(menuAngle*1.4)*0.35;
   }
+  spinVehiclePinwheels(player,dt,gameState==='playing'?4.2:2.6);
+  if(mp.active) mpPlayerList().forEach(function(p){ if(p.mesh) spinVehiclePinwheels(p.mesh,dt,4.2); });
   updateSnowfall(dt,clock.elapsedTime);
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
@@ -4482,7 +4761,7 @@ function mpHostOnGuestMsg(msg){
     var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
       freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
       pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6),
-      snack:(entry2.carId==='umaru')};
+      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo')};
     var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
     var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
       :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
@@ -4616,7 +4895,7 @@ function mpGuestOnData(msg){
     mpApplySnapshot(msg);
   }else if(msg.t==='bullet'){
     fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
-      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack});
+      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
