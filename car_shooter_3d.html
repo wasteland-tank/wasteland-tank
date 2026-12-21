@@ -325,9 +325,10 @@ var VEHICLES=[
   {id:'usagi',  name:'兔兔',     price:2000,  kind:'usagi',  color:0xfff3d6, accent:0xffd23f, css:'#fff3d6'},
   {id:'miffy',  name:'米菲',     price:2000,  kind:'miffy',  color:0xffffff, accent:0x2456c8, css:'#ffffff'},
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
-  {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
+  {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'},
+  {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'}
 ];
-var APP_VERSION='3d-v17-fluffy-bounce-xmas-music';
+var APP_VERSION='3d-v18-umaru';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -357,7 +358,8 @@ var CAR_COMBAT={
   usagi:{weapon:'🥕 跳跳胡蘿蔔炮',wdesc:'彈跳胡蘿蔔彈，活潑好動',skill:'連環跳彈',icon:'🐰',type:'barrage',cd:16,color:0xff9a3c,sdesc:'一次射出 10 發追蹤跳彈，自動追敵'},
   miffy:{weapon:'🌙 月亮光炮',wdesc:'柔和月光彈',skill:'月亮光束',icon:'🌙',type:'beam',cd:17,color:0xfff3b0,sdesc:'向前射出貫穿光束，沿途敵人全部受傷'},
   chiikawa:{weapon:'💧 哭哭水彈炮',wdesc:'眼淚水彈，喊住打',skill:'哭聲震退',icon:'😭',type:'repel',cd:14,color:0x7cc7ff,sdesc:'大哭震退周圍敵人並造成傷害'},
-  hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'}
+  hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'},
+  umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'}
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
@@ -556,6 +558,9 @@ var TRACKS={
   hachiware:{bpm:118,wave:'triangle',vol:0.11,drum:'cute',
     mel:[74,79,83,79,86,83,79,74, 76,81,84,81,79,0,76,0, 74,79,83,88,86,83,81,79, 81,79,76,74,79,0,0,0],
     bass:[43,0,50,0,48,0,50,0, 43,0,50,0,45,0,50,0]},
+  umaru:{bpm:104,wave:'triangle',vol:0.115,drum:'soft',box:true,
+    mel:[72,0,76,0,79,0,76,0, 74,0,0,72,0,0,0,0, 72,0,76,0,81,0,79,76, 74,0,72,0,72,0,0,0],
+    bass:[48,0,0,55,0,0,53,0, 48,0,0,55,0,0,48,0]},
   /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
   xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
     mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
@@ -994,6 +999,103 @@ function buildHachiware(v){
   t.add(ball(0.16,0x8a6a4a,-0.95,-0.15,0.62,1,1.25,0.55));
   return finishCartoon(g,0x7fa8c9);
 }
+
+function buildUmaru(v){
+  /* 跟多角度參考圖：金髮大眼、橙色倉鼠斗篷包住背同兩側、圓耳、
+     額頭小倉鼠臉、頭頂迷你倉鼠、白裙、粉紅 leggings/襪、腳邊小倉鼠 */
+  var g=cartoonBase(0xf6e3c8,0xe67e3a), t=g.userData.turret;
+  var ch=new THREE.Group(); ch.position.z=-0.22; t.add(ch);
+  var ORANGE=0xf59a4e, ORANGE_D=0xe07f35, HAIR=0xf7dc9a, SKIN=0xffe3cf, PINK=0xe75480;
+  /* 斗篷：背部大片＋兩側垂落，正面睇到橙色包邊，背面全橙 */
+  ch.add(ball(0.98,ORANGE,0,0.5,-0.46,1.08,1.5,0.62));
+  ch.add(ball(0.85,ORANGE,0,-0.42,-0.5,1.12,1.05,0.6));
+  [-1,1].forEach(function(sd){
+    var side=ball(0.62,ORANGE,sd*0.8,0.18,-0.2,0.48,1.5,0.82);
+    side.rotation.z=sd*0.08; ch.add(side);
+    var frontEdge=ball(0.4,ORANGE,sd*0.58,-0.08,0.55,0.34,1.25,0.4);
+    frontEdge.rotation.z=sd*0.1; ch.add(frontEdge);
+    /* 斗篷圓耳＋奶白內耳 */
+    ch.add(ball(0.25,ORANGE,sd*0.68,1.6,-0.02));
+    ch.add(ball(0.13,0xfff3e0,sd*0.68,1.6,0.19,1,1,0.55));
+    /* 長金髮側髮＋髮尾 */
+    var sideHair=ball(0.42,HAIR,sd*0.6,0.32,0.42,0.42,1.65,0.52);
+    sideHair.rotation.z=sd*0.06; ch.add(sideHair);
+    ch.add(ball(0.3,HAIR,sd*0.52,-0.62,0.3,0.5,1.15,0.5));
+  });
+  /* 兜帽頂＋臉 */
+  ch.add(ball(0.92,ORANGE,0,0.9,-0.1,1.04,1.02,0.96));
+  ch.add(ball(0.68,SKIN,0,0.72,0.38,0.96,0.94,0.72));
+  /* 金色瀏海（分束） */
+  [[-0.46,1.06,0.66,0.3],[-0.16,1.14,0.74,0.32],[0.16,1.14,0.74,0.32],[0.46,1.06,0.66,0.3],[0,1.02,0.8,0.26]].forEach(function(p){
+    ch.add(ball(p[3],HAIR,p[0],p[1],p[2],0.95,1.15,0.62));
+  });
+  /* 大啡眼＋高光＋眼睫毛＋眉 */
+  [-1,1].forEach(function(sd){
+    ch.add(eye(sd*0.28,0.78,0.97,0.135,0x6b3410));
+    ch.add(ball(0.048,0xffffff,sd*0.28+0.045,0.85,1.06));
+    ch.add(ball(0.026,0xffffff,sd*0.28-0.04,0.7,1.06));
+    var lash=box(0.24,0.045,0.04,0x4a2c14,sd*0.3,0.97,0.94);
+    lash.rotation.z=sd*-0.28; ch.add(lash);
+    var brow=box(0.2,0.035,0.035,0xb07a3a,sd*0.28,1.06,0.92);
+    brow.rotation.z=sd*0.12; ch.add(brow);
+    ch.add(ball(0.15,0xffb3c9,sd*0.5,0.56,0.88,1.25,0.72,0.42)); /* 腮紅 */
+  });
+  ch.add(ball(0.045,0xe8a87c,0,0.62,1.02,1,0.8,0.6)); /* 鼻 */
+  ch.add(ball(0.17,0x7a2e35,0,0.4,0.96,1.12,0.98,0.48)); /* 張口笑 */
+  ch.add(ball(0.11,0xff8fa3,0,0.33,1.02,1,0.8,0.45)); /* 脷 */
+  /* 額頭小倉鼠臉：奶白口鼻＋鼻嘴＋額紋 */
+  ch.add(ball(0.17,0xfff3e0,0,1.44,0.74,1.35,0.78,0.52));
+  ch.add(ball(0.04,0x5b3a1e,0,1.47,0.9,1.2,0.8,0.6));
+  [-1,1].forEach(function(sd){
+    var wm=torus(0.055,0.016,0x5b3a1e,sd*0.055,1.4,0.88,Math.PI);
+    wm.rotation.z=Math.PI; ch.add(wm);
+    var line=box(0.16,0.03,0.03,0xc96a28,sd*0.14,1.62,0.7);
+    line.rotation.z=sd*-0.35; ch.add(line);
+  });
+  /* 頭頂迷你倉鼠 */
+  var mini=new THREE.Group(); mini.position.set(0,1.98,-0.04); ch.add(mini);
+  mini.add(ball(0.34,ORANGE,0,0,0,1.18,0.84,1.02));
+  [-1,1].forEach(function(sd){
+    mini.add(ball(0.11,ORANGE_D,sd*0.21,0.26,-0.02));
+    mini.add(eye(sd*0.13,0.05,0.31,0.04,0x3a2410));
+    mini.add(ball(0.09,ORANGE_D,sd*0.24,-0.24,0.2,1.1,0.6,0.9));
+  });
+  mini.add(ball(0.15,0xfff3e0,0,-0.06,0.27,1.3,0.8,0.55));
+  mini.add(ball(0.035,0x5b3a1e,0,-0.02,0.4,1.2,0.8,0.6));
+  /* 白裙＋手臂＋斗篷鈕 */
+  var dress=cone(0.8,1.2,0xffffff,0,-0.3,0.2); dress.scale.z=0.8; ch.add(dress);
+  ch.add(ball(0.52,0xffffff,0,0.08,0.28,1.05,0.9,0.78));
+  ch.add(ball(0.11,ORANGE_D,0,0.12,0.82));
+  [-1,1].forEach(function(sd){
+    var arm=cyl(0.15,0.18,0.85,0xffffff,sd*0.78,-0.18,0.32,14);
+    arm.rotation.z=sd*1.05; ch.add(arm);
+    ch.add(ball(0.14,SKIN,sd*1.08,-0.38,0.36,1.15,0.75,0.9));
+    /* 粉紅 leggings＋襪鞋 */
+    ch.add(cyl(0.13,0.13,0.48,PINK,sd*0.28,-0.98,0.28,14));
+    ch.add(ball(0.16,0xf2a0b5,sd*0.28,-1.24,0.38,0.95,0.72,1.35));
+  });
+  /* 腳邊兩隻小倉鼠（車身兩側前方） */
+  [-1,1].forEach(function(sd){
+    var ham=new THREE.Group(); ham.position.set(sd*0.94,0.98,1.02); g.add(ham);
+    ham.add(ball(0.29,ORANGE,0,0,0,1.05,0.92,1));
+    [-1,1].forEach(function(s2){
+      ham.add(ball(0.1,ORANGE_D,s2*0.17,0.25,-0.02));
+      ham.add(eye(s2*0.11,0.06,0.26,0.038,0x3a2410));
+      ham.add(ball(0.08,ORANGE_D,s2*0.2,-0.24,0.16,1.1,0.6,0.9));
+    });
+    ham.add(ball(0.13,0xfff3e0,0,-0.07,0.23,1.3,0.8,0.55));
+    ham.add(ball(0.032,0x5b3a1e,0,-0.03,0.34,1.2,0.8,0.6));
+  });
+  /* 車身零食配件：可樂杯＋薯片袋 */
+  var cup=cyl(0.2,0.15,0.52,0xd90429,0.98,1.28,-0.82,16); g.add(cup);
+  g.add(cyl(0.21,0.21,0.08,0xffffff,0.98,1.56,-0.82,16));
+  var straw=cyl(0.035,0.035,0.55,0xffffff,1.08,1.82,-0.82,8);
+  straw.rotation.z=-0.35; g.add(straw);
+  var chips=box(0.52,0.68,0.18,0xffc300,-0.98,1.3,-0.82);
+  chips.rotation.z=0.16; g.add(chips);
+  g.add(box(0.54,0.14,0.2,0xd90429,-1.03,1.62,-0.82));
+  return finishCartoon(g,0xe67e3a);
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
@@ -1005,6 +1107,7 @@ function buildVehicle(v){
   if(v.kind==='miffy') return buildMiffy(v);
   if(v.kind==='chiikawa') return buildChiikawa(v);
   if(v.kind==='hachiware') return buildHachiware(v);
+  if(v.kind==='umaru') return buildUmaru(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -1739,7 +1842,8 @@ var enemies=[], bullets=[], particles=[];
 var dyingEnemies=[], fxRings=[], ghostPool=[], activeGhosts=[];
 var particlePool=[], particleGeo=null, bulletGeoCache={};
 var skillPreview=null, skillPreviewKey='', dashTrailT=0, ghostTimer=0;
-var bounceAnims=[], pendingBounceImpacts=[]; /* 毛絨彈跳動畫＋房主權威落地結算 */
+var bounceAnims=[], pendingBounceImpacts=[];
+var snackRainFx=[]; /* 零食雨落下特效（薯片/可樂罐） */ /* 毛絨彈跳動畫＋房主權威落地結算 */
 var qualityLevel=0, fpsEma=60, qualityTimer=0;
 var healthPacks=[], healthPackSeq=0, floatingTexts=[];
 var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
@@ -1962,27 +2066,52 @@ function spawnBoss(){
   if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,level:bossLevel,
     x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
+var snackShotFlip=false;
 function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot,opts){
+  opts=opts||{};
   /* 玩家子彈放大 2 倍（半徑 0.17 -> 0.34），敵彈不變 */
   var bgk=friendly?'f':'e';
   if(!bulletGeoCache[bgk]) bulletGeoCache[bgk]=new THREE.SphereGeometry(friendly?0.34:0.2,14,12);
   var mesh=new THREE.Mesh(bulletGeoCache[bgk],
     new THREE.MeshBasicMaterial({color:color||0xffd76a}));
   var bGlow=makeGlowSprite(color||0xffd76a,friendly?2.1:1.35,0.62); mesh.add(bGlow);
+  if(opts.snack){
+    /* 小埋可樂薯片炮：可樂罐同薯片輪住射 */
+    snackShotFlip=!snackShotFlip;
+    mesh.material.color.setHex(snackShotFlip?0xd90429:0xffc300);
+    if(snackShotFlip){
+      var can=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.78,14),
+        new THREE.MeshBasicMaterial({color:0xd90429}));
+      can.rotation.x=Math.PI/2; mesh.add(can);
+      var canTop=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.09,14),
+        new THREE.MeshBasicMaterial({color:0xd9dee6}));
+      canTop.rotation.x=Math.PI/2; canTop.position.z=0.42; mesh.add(canTop);
+      var canBand=new THREE.Mesh(new THREE.CylinderGeometry(0.315,0.315,0.2,14),
+        new THREE.MeshBasicMaterial({color:0xffffff}));
+      canBand.rotation.x=Math.PI/2; mesh.add(canBand);
+    }else{
+      var chip=new THREE.Mesh(new THREE.CylinderGeometry(0.46,0.46,0.1,18),
+        new THREE.MeshBasicMaterial({color:0xffd76a}));
+      chip.rotation.x=Math.PI/2.4; chip.scale.set(1,1,0.72); mesh.add(chip);
+      var chipEdge=new THREE.Mesh(new THREE.TorusGeometry(0.44,0.055,8,24),
+        new THREE.MeshBasicMaterial({color:0xe8a13a}));
+      chipEdge.rotation.x=Math.PI/2.4-Math.PI/2; mesh.add(chipEdge);
+    }
+  }
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
   scene.add(mesh);
-  opts=opts||{};
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
     homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
-    color:color||0xffd76a,trailT:0});
+    color:color||0xffd76a,trailT:0,snack:!!opts.snack});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
-      speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0},exceptSlot);
+      speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0,
+      snack:!!opts.snack},exceptSlot);
   }
 }
 function explode(pos,color,count){
@@ -2277,6 +2406,7 @@ function skillRangeFor(type){
   if(type==='freezeNova') return {shape:'circle',r:26};
   if(type==='vortex') return {shape:'circle',r:24};
   if(type==='fluffyBounce') return {shape:'circle',r:17};
+  if(type==='snackRain') return {shape:'circle',r:20};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -2427,6 +2557,53 @@ function updateBounceAnims(dt){
     }
   }
 }
+
+/* ----- 零食雨爆發：薯片可樂由天而降，落地濺開 ----- */
+var SNACK_RADIUS=20, SNACK_DAMAGE=130;
+function spawnSnackRainFx(x,z){
+  var count=Math.min(34,Math.max(0,90-snackRainFx.length));
+  for(var i=0;i<count;i++){
+    var a=Math.random()*Math.PI*2, rr=Math.sqrt(Math.random())*SNACK_RADIUS*0.94;
+    var px=x+Math.cos(a)*rr, pz=z+Math.sin(a)*rr;
+    var grp=new THREE.Group();
+    if(i%2===0){ /* 薯片 */
+      var chip=new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.1,16),
+        new THREE.MeshBasicMaterial({color:i%4===0?0xffd76a:0xffb703}));
+      chip.scale.set(1,1,0.72); grp.add(chip);
+    }else{ /* 可樂罐 */
+      var can=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.85,14),
+        new THREE.MeshBasicMaterial({color:0xd90429}));
+      grp.add(can);
+      var band=new THREE.Mesh(new THREE.CylinderGeometry(0.335,0.335,0.22,14),
+        new THREE.MeshBasicMaterial({color:0xffffff}));
+      grp.add(band);
+      var top=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.32,0.09,14),
+        new THREE.MeshBasicMaterial({color:0xd9dee6}));
+      top.position.y=0.46; grp.add(top);
+    }
+    grp.position.set(px,8.5+Math.random()*4.5,pz);
+    grp.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+    scene.add(grp);
+    snackRainFx.push({mesh:grp,delay:Math.random()*0.45,
+      fall:13+Math.random()*6,spin:(Math.random()-0.5)*14,landed:false});
+  }
+}
+function updateSnackRainFx(dt){
+  if(gameState==='paused') return;
+  for(var i=snackRainFx.length-1;i>=0;i--){
+    var fx=snackRainFx[i];
+    if(fx.delay>0){ fx.delay-=dt; fx.mesh.visible=fx.delay<=0; continue; }
+    fx.mesh.visible=true;
+    fx.mesh.position.y-=fx.fall*dt;
+    fx.mesh.rotation.x+=fx.spin*dt; fx.mesh.rotation.z+=fx.spin*0.7*dt;
+    if(fx.mesh.position.y<=0.45){
+      explode(fx.mesh.position.clone().setY(0.7),
+        Math.random()<0.5?0xffd76a:0xff8c42,4);
+      scene.remove(fx.mesh); disposeGroup(fx.mesh);
+      snackRainFx.splice(i,1);
+    }
+  }
+}
 function skillVisual(type,x,z,color,yaw,slot){
   if(type==='fluffyBounce'){
     /* 先顯示落地衝擊範圍預警，再播彈跳動畫；衝擊波/傷害等落地 */
@@ -2435,6 +2612,22 @@ function skillVisual(type,x,z,color,yaw,slot){
     fxRings.push({mesh:tg,life:BOUNCE_LAND_T+0.18,maxLife:BOUNCE_LAND_T+0.18,kind:'telegraph',
       followMesh:bounceMeshForSlot(slot===undefined?(mp.active?mp.mySlot:0):slot)});
     startFluffyBounce(slot===undefined?(mp.active?mp.mySlot:0):slot,x,z);
+    return;
+  }
+  if(type==='snackRain'){
+    var stg=makeRangeMesh(type,0xff8c42,0.2);
+    stg.position.set(x,0,z); scene.add(stg);
+    fxRings.push({mesh:stg,life:0.95,maxLife:0.95,kind:'telegraph'});
+    var swave=new THREE.Mesh(new THREE.TorusGeometry(1,0.07,8,64),
+      new THREE.MeshBasicMaterial({color:0xff8c42,transparent:true,opacity:0.95,
+        depthWrite:false}));
+    swave.rotation.x=Math.PI/2; swave.position.set(x,0.42,z); scene.add(swave);
+    fxRings.push({mesh:swave,life:0.6,maxLife:0.6,kind:'wave',targetR:SNACK_RADIUS});
+    spawnSnackRainFx(x,z);
+    explode(new THREE.Vector3(x,2.2,z),0xffd76a,18);
+    explode(new THREE.Vector3(x,2.2,z),0xd90429,10);
+    muzzleLight.position.set(x,3,z); muzzleLight.intensity=4;
+    shake=Math.min(0.7,shake+0.3);
     return;
   }
   var c=new THREE.Vector3(x,1.6,z);
@@ -2619,6 +2812,7 @@ function updateFx(dt,t){
     if(mk.charAt(0)==='e') xmasMatCache[mk].opacity=0.68+Math.sin(t*4.2+twI++*1.37)*0.32;
   }
   updateBounceAnims(dt);
+  updateSnackRainFx(dt);
   updateSkillPreview(dt,t);
   /* 自動畫質：慢就降 pixelRatio / 落雪，唔使玩家自己調 */
   if(dt>0&&dt<0.2) fpsEma=fpsEma*0.96+(1/dt)*0.04;
@@ -2712,6 +2906,20 @@ function executeSkill(slot,carId,x,z,yaw){
   }else if(cb.type==='fluffyBounce'){
     /* 動畫已由 skillVisual 播；傷害等落地嗰刻由房主/單人結算 */
     pendingBounceImpacts.push({t:BOUNCE_LAND_T,slot:slot,x:x,z:z});
+  }else if(cb.type==='snackRain'){
+    list=enemiesInRadius(x,z,SNACK_RADIUS);
+    list.slice().forEach(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      if(en.isBoss){
+        en.kbX=(en.kbX||0)+dx/Math.max(1,Math.sqrt(dx*dx+dz*dz))*4;
+        en.kbZ=(en.kbZ||0)+dz/Math.max(1,Math.sqrt(dx*dx+dz*dz))*4;
+        en.slowT=Math.max(en.slowT||0,1.5);
+      }else{
+        knockEnemy(en,dx,dz,15,0.5);
+        en.slowT=Math.max(en.slowT||0,3);
+      }
+      damageEnemyObj(en,SNACK_DAMAGE,{color:'#ffb703',particleColor:0xff8c42,particles:12});
+    });
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
     if(slot===1||slot===0) shield=50;
@@ -3053,7 +3261,8 @@ function playerShoot(){
   player.userData.barrelTip.getWorldPosition(tipPos);
   var cb=combatOf(save.equipped);
   var dmg=bulletDamage();
-  var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser};
+  var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser,
+    snack:(save.equipped==='umaru'&&upg.laser<=0)};
   var color=upg.laser>0?0x7df9ff:cb.color;
   /* 雙管：平行多發；散射：左右角度 */
   var shots=[];
@@ -3165,11 +3374,13 @@ function clearField(){
   fxRings.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
   activeGhosts.forEach(function(gh){ scene.remove(gh.mesh); if(ghostPool.length<16) ghostPool.push(gh.mesh); });
   bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.material.dispose();
-    b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); }); });
+    b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); if(ch.geometry&&ch.type==='Mesh') ch.geometry.dispose(); }); });
   particles.forEach(function(pt){ recycleParticle(pt); });
   bounceAnims.forEach(function(a){ if(a.mesh){ a.mesh.position.y=a.baseY||0; a.mesh.scale.set(1,1,1); }
     if(a.shadow){ scene.remove(a.shadow); disposeGroup(a.shadow); } });
   bounceAnims=[]; pendingBounceImpacts=[];
+  snackRainFx.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
+  snackRainFx=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
   if(skillPreview) skillPreview.visible=false;
@@ -3731,6 +3942,7 @@ function updateBullets(dt){
       }
     }
     b.mesh.position.addScaledVector(b.vel,dt);
+    if(b.snack){ b.mesh.rotation.x+=dt*14; b.mesh.rotation.z+=dt*9; }
     b.trailT-=dt;
     if(b.trailT<=0){ b.trailT=b.friendly?0.035:0.06; spawnTrailParticle(b.mesh.position,b.color); }
     var dead=b.life<=0||b.mesh.position.y<0.05;
@@ -3823,7 +4035,7 @@ function updateBullets(dt){
         sfx('explosion');
       }
       scene.remove(b.mesh); b.mesh.material.dispose();
-      b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); });
+      b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); if(ch.geometry&&ch.type==='Mesh') ch.geometry.dispose(); });
       bullets.splice(i,1);
     }
   }
@@ -4269,7 +4481,8 @@ function mpHostOnGuestMsg(msg){
     var gDmg=THREE.MathUtils.clamp(+msg.dmg||30,10,220);
     var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
       freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
-      pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6)};
+      pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6),
+      snack:(entry2.carId==='umaru')};
     var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
     var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
       :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
@@ -4403,7 +4616,7 @@ function mpGuestOnData(msg){
     mpApplySnapshot(msg);
   }else if(msg.t==='bullet'){
     fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
-      msg.speed,msg.damage,msg.color,msg.aoe,true);
+      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
