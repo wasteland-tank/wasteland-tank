@@ -180,6 +180,39 @@
   #missionBar { background:linear-gradient(180deg, rgba(36,54,92,.88), rgba(8,14,30,.82)); box-shadow:0 8px 20px rgba(0,0,0,.45); backdrop-filter:blur(4px); }
   #toast { background:linear-gradient(180deg, rgba(36,54,92,.95), rgba(8,14,30,.95)); box-shadow:0 12px 30px rgba(0,0,0,.55); }
   .upgBtn { background:linear-gradient(165deg,#33588f,#16233f); box-shadow:0 10px 26px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22); }
+
+  /* v21 美化：極光夜色、玻璃金邊、光澤血條、車庫卡片 */
+  #vignette { background:
+    radial-gradient(ellipse at 50% 40%, rgba(0,0,0,0) 50%, rgba(2,5,18,.42) 100%),
+    linear-gradient(180deg, rgba(64,255,190,.10), rgba(120,90,255,.06) 22%, rgba(0,0,0,0) 42%, rgba(0,0,0,0) 70%, rgba(3,7,22,.34)); }
+  @keyframes titleShine { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+  h1.title { background:linear-gradient(100deg,#fff6c9,#ffd76a 34%,#fffbe8 50%,#ffb703 66%,#ff9a3c);
+    background-size:220% auto; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    animation:titleShine 5.5s ease-in-out infinite; }
+  .subtitle { box-shadow:0 8px 22px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.22); }
+  .bigBtn { border-color:#ffe9a8; box-shadow:0 6px 0 #8a3403,0 14px 28px rgba(0,0,0,.52),0 0 22px rgba(255,167,38,.28); }
+  .bigBtn.blue { box-shadow:0 6px 0 #0b3f78,0 14px 28px rgba(0,0,0,.52),0 0 20px rgba(56,182,255,.25); }
+  .panel { border-color:rgba(255,215,106,.48); border-radius:16px;
+    background:linear-gradient(155deg,rgba(31,50,92,.82),rgba(7,13,29,.68));
+    box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 24px rgba(56,182,255,.07); }
+  .barOuter { height:13px; background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(255,255,255,.12)); }
+  .barFill { position:relative; box-shadow:inset 0 2px 2px rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.28),0 0 10px rgba(255,255,255,.18); }
+  #statsPanel { text-shadow:0 1px 5px rgba(0,0,0,.8); }
+  #cameraBtn,#homeBtn,#pauseBtn,#fsBtn { background:linear-gradient(160deg,rgba(43,74,122,.92),rgba(16,28,54,.9));
+    border-color:rgba(191,234,255,.8); box-shadow:0 8px 20px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.3); backdrop-filter:blur(4px); }
+  #joystickBase { background:radial-gradient(circle,rgba(255,255,255,.05),rgba(125,216,255,.13));
+    border-color:rgba(207,232,255,.62); box-shadow:inset 0 0 26px rgba(125,216,255,.18),0 8px 22px rgba(0,0,0,.4); backdrop-filter:blur(2px); }
+  #joystickKnob { background:radial-gradient(circle at 34% 28%,#fff3b0,#ffd76a 58%,#ff9a3c); }
+  #fireBtn { box-shadow:0 8px 24px rgba(0,0,0,.55),0 0 26px rgba(255,80,60,.42),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -10px 16px rgba(0,0,0,.3); }
+  #dashBtn { box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 22px rgba(56,182,255,.4),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.28); }
+  #skillBtn { box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 22px rgba(167,110,255,.42),inset 0 2px 0 rgba(255,255,255,.55),inset 0 -8px 14px rgba(0,0,0,.28); }
+  #bossBarOuter { box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 2px 6px rgba(0,0,0,.7); }
+  #bossBarFill { background:linear-gradient(90deg,#b3001b,#ff5d3a,#ffd76a,#fff3b0); box-shadow:inset 0 2px 2px rgba(255,255,255,.55); }
+  #garageScreen h2,#lobbyScreen h2,#upgradeScreen h2 { text-shadow:0 3px 0 rgba(122,45,18,.8),0 10px 26px rgba(0,0,0,.65); }
+  .card { border-radius:16px; box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.14); }
+  .card.selected { transform:translateY(-2px); }
+  #previewWrap { border-radius:20px; }
+  #missionBar { border-color:rgba(255,215,106,.85); }
 </style>
 </head>
 <body>
@@ -327,9 +360,10 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'},
   {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'},
-  {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'}
+  {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'},
+  {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'}
 ];
-var APP_VERSION='3d-v21-boss-mission';
+var APP_VERSION='3d-v21-beauty';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -361,7 +395,8 @@ var CAR_COMBAT={
   chiikawa:{weapon:'💧 哭哭水彈炮',wdesc:'眼淚水彈，喊住打',skill:'哭聲震退',icon:'😭',type:'repel',cd:14,color:0x7cc7ff,sdesc:'大哭震退周圍敵人並造成傷害'},
   hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'},
   umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'},
-  yoyo:{weapon:'🍎 蘋果風車炮',wdesc:'紅蘋果同黃風車輪住射，轉住飛向敵人',skill:'風車旋風',icon:'🌪️',type:'pinwheelTornado',cd:15,color:0xffb703,sdesc:'捲起 4 秒風車旋風跟住自己，持續傷害、減速並吸住周圍敵人'}
+  yoyo:{weapon:'🍎 蘋果風車炮',wdesc:'紅蘋果同黃風車輪住射，轉住飛向敵人',skill:'風車旋風',icon:'🌪️',type:'pinwheelTornado',cd:15,color:0xffb703,sdesc:'捲起 4 秒風車旋風跟住自己，持續傷害、減速並吸住周圍敵人'},
+  yoyoLamp:{weapon:'🔦 手電筒光炮',wdesc:'藍手電筒射出黃色光彈，照亮聖誕夜',skill:'強光照射',icon:'💡',type:'flashBlind',cd:14,color:0xffd60a,sdesc:'手電筒爆發強光，範圍傷害並令敵人致盲硬直'}
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
@@ -430,73 +465,6 @@ function playMenuMp3(){
     }
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
-}
-/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
-var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
-function ensureBossMusic(){
-  if(bossMusicFailed) return null;
-  try{
-    if(!bossMusic){
-      bossMusic=new Audio('mission.mp3');
-      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.82;
-      bossMusic.addEventListener('error',function(){
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-    return bossMusic;
-  }catch(e){ bossMusicFailed=true; return null; }
-}
-function startBossMusic(){
-  if(!save.musicOn||bossMusicFailed) return;
-  var a=ensureBossMusic(); if(!a) return;
-  stopMusic(true); /* 停原本聖誕戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
-  bossMusicActive=true;
-  try{
-    a.currentTime=0; a.volume=0.82;
-    var pr=a.play();
-    if(pr&&typeof pr.catch==='function'){
-      pr.catch(function(err){
-        if(err&&err.name==='NotAllowedError') return;
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-  }catch(e){
-    bossMusicFailed=true; bossMusicActive=false;
-    if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-  }
-}
-function stopBossMusic(){
-  bossMusicActive=false;
-  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
-}
-function syncBossMusic(){
-  var inBattle=(gameState==='playing'||gameState==='paused');
-  if(inBattle&&boss&&save.musicOn){
-    if(!bossMusicActive) startBossMusic();
-    if(bossMusicActive&&bossMusic){
-      try{
-        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
-        else if(bossMusic.paused){
-          var pr=bossMusic.play();
-          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
-        }
-      }catch(e){}
-    }
-    return;
-  }
-  if(bossMusicActive){
-    stopBossMusic();
-    /* Boss 被擊敗而戰鬥未完：恢復原本聖誕戰鬥音樂 */
-    if(save.musicOn&&gameState==='playing'&&!boss){ setMusicDuck(false); playMusic('xmas'); }
-  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -633,6 +601,9 @@ var TRACKS={
   yoyo:{bpm:122,wave:'triangle',vol:0.115,drum:'cute',box:true,
     mel:[72,76,79,84,79,76,74,76, 77,81,84,81,79,0,76,0, 72,76,79,84,86,84,79,76, 74,76,79,76,72,0,0,0],
     bass:[48,0,55,0,53,0,55,0, 48,0,55,0,50,0,55,0]},
+  yoyoLamp:{bpm:112,wave:'sine',vol:0.125,drum:'cute',box:true,bell:true,
+    mel:[74,0,78,81,0,78,74,0, 76,0,79,83,81,79,76,0, 74,0,78,81,86,81,78,76, 74,76,78,0,74,0,0,0],
+    bass:[50,0,57,0,52,0,57,0, 50,0,57,0,54,0,57,0]},
   /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
   xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
     mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
@@ -755,14 +726,8 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){
-    ensureAudio();
-    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
-    if(desiredTrack) playMusic(desiredTrack);
-  }else{
-    stopBossMusic();
-    stopMusic(true);
-  }
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -1300,6 +1265,111 @@ function buildYoyo(v){
   });
   return finishCartoon(g,0xe63946);
 }
+
+function buildYoyoLamp(v){
+  /* 跟多角度參考圖：檸檬黃 bob 頭＋頭頂尖、直瀏海、右側白色 YOYO 雲朵髮夾、
+     啡色橢圓眼＋腮紅小笑、粉紅 oversized 毛衣裙、粉紅 leggings、
+     黃靴白邊、雙手抱藍色手電筒（黃燈＋白色小吊飾） */
+  var g=cartoonBase(0xf6b8c8,0xf7d154), t=g.userData.turret;
+  var ch=new THREE.Group(); ch.position.set(0,0.28,-0.2); ch.scale.setScalar(0.9); t.add(ch);
+  var HAIR=0xf7d154, HAIR_D=0xeebd3f, SKIN=0xffe4d6, PINK=0xf2a7bb, PINK_D=0xe58aa5, BLUE=0x2f7fd0;
+  function smooth(color,rough){
+    return new THREE.MeshPhysicalMaterial({color:color,roughness:rough===undefined?0.32:rough,
+      metalness:0.01,clearcoat:0.55,clearcoatRoughness:0.35});
+  }
+  /* 粉紅毛衣裙：寬鬆圓身＋下擺羅紋＋領口 */
+  var dress=ball(0.82,PINK,0,-0.42,0,1.02,1.08,0.82); dress.material=smooth(PINK,0.55); ch.add(dress);
+  var hem=cyl(0.78,0.84,0.24,PINK_D,0,-1.08,0,28); hem.scale.z=0.82; ch.add(hem);
+  for(var rib=0;rib<12;rib++){
+    var ra=rib/12*Math.PI*2;
+    ch.add(box(0.05,0.22,0.05,PINK,Math.cos(ra)*0.8,-1.08,Math.sin(ra)*0.66));
+  }
+  var collar=torus(0.34,0.1,PINK_D,0,0.28,0.08); collar.rotation.x=Math.PI/2.25; ch.add(collar);
+  /* 檸檬 bob 頭髮：大圓包頭＋兩側垂髮＋背面全黃 */
+  var hair=ball(1.0,HAIR,0,0.92,-0.14,1.04,1.02,0.98); hair.material=smooth(HAIR,0.28); ch.add(hair);
+  [-1,1].forEach(function(sd){
+    var side=ball(0.52,HAIR,sd*0.82,0.52,-0.02,0.5,1.28,0.82); side.material=smooth(HAIR,0.28); ch.add(side);
+    var tip=ball(0.34,HAIR_D,sd*0.8,-0.08,0.08,0.62,0.9,0.8); ch.add(tip);
+  });
+  var backHair=ball(0.9,HAIR,0,0.42,-0.52,1.02,1.18,0.55); backHair.material=smooth(HAIR,0.28); ch.add(backHair);
+  /* 頭頂檸檬尖 */
+  var peak=cone(0.3,0.55,HAIR,0,1.98,-0.1); peak.material=smooth(HAIR,0.28); ch.add(peak);
+  ch.add(ball(0.13,HAIR,0,2.24,-0.1,1,0.75,1));
+  /* 圓臉 */
+  ch.add(ball(0.66,SKIN,0,0.72,0.4,0.96,0.92,0.7));
+  /* 直瀏海：五束齊邊 */
+  [[-0.52,1.22],[-0.27,1.3],[0,1.33],[0.27,1.3],[0.52,1.22]].forEach(function(p){
+    var bang=ball(0.27,HAIR,p[0],p[1],0.68,0.92,1.18,0.58); bang.material=smooth(HAIR,0.28); ch.add(bang);
+  });
+  /* 啡色橢圓眼＋高光＋腮紅＋小笑 */
+  [-1,1].forEach(function(sd){
+    ch.add(ball(0.11,0x4a2410,sd*0.28,0.8,0.98,0.82,1.35,0.5));
+    ch.add(ball(0.032,0xffffff,sd*0.28+0.035,0.9,1.06));
+    ch.add(ball(0.15,0xffb3a7,sd*0.5,0.58,0.88,1.25,0.72,0.4));
+  });
+  ch.add(ball(0.04,0xe8a87c,0,0.64,1.04,1,0.8,0.6));
+  var smile=torus(0.1,0.024,0xa85a4a,0,0.56,1.0,Math.PI); smile.rotation.z=Math.PI; ch.add(smile);
+  /* 右側白色雲朵髮夾＋YOYO 字 */
+  var clip=new THREE.Group(); clip.position.set(0.72,1.28,0.62); clip.rotation.set(-0.12,0.5,-0.18); ch.add(clip);
+  [[0,0,0,0.24],[-0.2,-0.03,0,0.17],[0.2,-0.03,0,0.17],[-0.1,0.13,0,0.16],[0.12,0.13,0,0.15]].forEach(function(p){
+    clip.add(ball(p[3],0xffffff,p[0],p[1],p[2],1.15,0.82,0.45));
+  });
+  (function(){
+    var c=document.createElement('canvas'); c.width=256; c.height=96;
+    var ctx=c.getContext('2d'); ctx.clearRect(0,0,256,96);
+    ctx.font='900 54px Arial,sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#ff8fab'; ctx.fillText('YoYo',128,50);
+    var label=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.2),
+      new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+    label.position.z=0.13; clip.add(label);
+  })();
+  /* 手臂向前抱手電筒 */
+  [-1,1].forEach(function(sd){
+    var arm=cyl(0.16,0.2,0.72,PINK,sd*0.62,-0.42,0.42,16);
+    arm.rotation.set(0.95,0,sd*0.72); arm.material=smooth(PINK,0.55); ch.add(arm);
+    ch.add(ball(0.16,SKIN,sd*0.3,-0.62,0.82,1.05,0.85,0.85));
+  });
+  /* 藍色手電筒：粗筒身、黃燈面、光暈錐、黃開關、白吊飾 */
+  var lamp=new THREE.Group(); lamp.position.set(0,-0.58,0.88); lamp.rotation.x=0.38; ch.add(lamp);
+  var lampBody=cyl(0.34,0.24,0.82,BLUE,0,0,0,24); lampBody.material=smooth(BLUE,0.25); lamp.add(lampBody);
+  var lampHead=cyl(0.42,0.36,0.34,0x3a93e0,0,0.5,0,24); lampHead.material=smooth(0x3a93e0,0.25); lamp.add(lampHead);
+  for(var groove=0;groove<8;groove++){
+    var ga=groove/8*Math.PI*2;
+    lamp.add(box(0.045,0.3,0.045,0x1f5fa8,Math.cos(ga)*0.4,0.5,Math.sin(ga)*0.4));
+  }
+  var lens=cyl(0.34,0.34,0.07,0xfff3b0,0,0.7,0,24);
+  lens.material=new THREE.MeshBasicMaterial({color:0xfff0a0}); lamp.add(lens);
+  var beam=new THREE.Mesh(new THREE.ConeGeometry(0.72,1.7,24,1,true),
+    new THREE.MeshBasicMaterial({color:0xffe98a,transparent:true,opacity:0.2,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  beam.position.y=1.55; lamp.add(beam);
+  lamp.add(box(0.18,0.26,0.08,0xffd60a,0,-0.18,0.28));
+  lamp.add(cyl(0.2,0.23,0.16,0x1f5fa8,0,-0.48,0,20));
+  var charm=new THREE.Group(); charm.position.set(0.48,0.18,0.18); lamp.add(charm);
+  charm.add(ball(0.13,0xffffff,0,0,0,1,1.12,0.82));
+  charm.add(cone(0.07,0.16,0xffffff,0,0.18,0));
+  charm.add(eye(-0.045,0.03,0.11,0.022,0x333333)); charm.add(eye(0.045,0.03,0.11,0.022,0x333333));
+  charm.add(ball(0.045,0xffd60a,0,-0.16,0.04));
+  /* 粉紅 leggings＋黃靴白邊 */
+  [-1,1].forEach(function(sd){
+    ch.add(cyl(0.15,0.15,0.5,0xe58aa5,sd*0.3,-1.42,0.16,14));
+    var trim=cyl(0.21,0.21,0.14,0xffffff,sd*0.3,-1.66,0.18,18); ch.add(trim);
+    var boot=cyl(0.2,0.23,0.4,0xf7c948,sd*0.3,-1.88,0.18,18); boot.material=smooth(0xf7c948,0.3); ch.add(boot);
+    var toe=ball(0.21,0xf7c948,sd*0.3,-2.02,0.4,0.95,0.68,1.35); toe.material=smooth(0xf7c948,0.3); ch.add(toe);
+  });
+  /* 車身配件：兩側迷你手電筒＋檸檬片 */
+  [-1,1].forEach(function(sd){
+    var mini=new THREE.Group(); mini.position.set(sd*0.94,1.08,0.92); mini.rotation.x=0.5; g.add(mini);
+    mini.add(cyl(0.17,0.13,0.48,BLUE,0,0,0,18));
+    var miniLens=cyl(0.18,0.18,0.06,0xfff0a0,0,0.28,0,18);
+    miniLens.material=new THREE.MeshBasicMaterial({color:0xfff0a0}); mini.add(miniLens);
+    var lemon=cyl(0.3,0.3,0.1,0xf7d154,sd*0.92,1.18,-0.88,24);
+    lemon.rotation.x=Math.PI/2; g.add(lemon);
+    var lemonCore=cyl(0.22,0.22,0.11,0xfff3b0,sd*0.92,1.18,-0.88,24);
+    lemonCore.rotation.x=Math.PI/2; g.add(lemonCore);
+  });
+  return finishCartoon(g,0x2f7fd0);
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
@@ -1313,6 +1383,7 @@ function buildVehicle(v){
   if(v.kind==='hachiware') return buildHachiware(v);
   if(v.kind==='umaru') return buildUmaru(v);
   if(v.kind==='yoyo') return buildYoyo(v);
+  if(v.kind==='yoyoLamp') return buildYoyoLamp(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -1429,27 +1500,27 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-if(THREE.ACESFilmicToneMapping!==undefined){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; }
+if(THREE.ACESFilmicToneMapping!==undefined){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.2; }
 if(THREE.SRGBColorSpace!==undefined) renderer.outputColorSpace=THREE.SRGBColorSpace;
 var scene=new THREE.Scene();
 scene.background=new THREE.Color(0x081736);
-scene.fog=new THREE.Fog(0x10264a,66,228);
+scene.fog=new THREE.Fog(0x142c52,58,242);
 var camera=new THREE.PerspectiveCamera(62,window.innerWidth/window.innerHeight,0.1,500);
 camera.position.set(0,9,18);
-var hemi=new THREE.HemisphereLight(0xa8ccff,0x3a2c4a,0.78); scene.add(hemi);
-var rimLight=new THREE.DirectionalLight(0xff9ec7,0.34); rimLight.position.set(-60,38,-70); scene.add(rimLight);
-var warmFill=new THREE.DirectionalLight(0xffc27a,0.22); warmFill.position.set(-35,26,65); scene.add(warmFill);
-var sun=new THREE.DirectionalLight(0xcfe2ff,1.08);
+var hemi=new THREE.HemisphereLight(0xb9d7ff,0x463257,0.88); scene.add(hemi);
+var rimLight=new THREE.DirectionalLight(0xff9ec7,0.5); rimLight.position.set(-60,38,-70); scene.add(rimLight);
+var warmFill=new THREE.DirectionalLight(0xffc27a,0.32); warmFill.position.set(-35,26,65); scene.add(warmFill);
+var sun=new THREE.DirectionalLight(0xd8e9ff,1.16);
 sun.position.set(55,80,35); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-120; sun.shadow.camera.right=120;
 sun.shadow.camera.top=120; sun.shadow.camera.bottom=-120;
-sun.shadow.camera.far=260;
+sun.shadow.camera.far=260; sun.shadow.bias=-0.0004; sun.shadow.normalBias=0.6; if(sun.shadow.radius!==undefined) sun.shadow.radius=4;
 scene.add(sun);
 var muzzleLight=new THREE.PointLight(0xffb703,0,18); scene.add(muzzleLight);
 /* ---------- 夜空：星星 / 月亮 / 流星 ---------- */
 var meteorPool=[], meteorTimer=3.5;
-var glowTexture=null, twinkleStars=null, moonGlow=null;
+var glowTexture=null, twinkleStars=null, moonGlow=null, skyUniforms=null;
 function makeGlowSprite(color,scale,opacity){
   if(!glowTexture){
     var gc=document.createElement('canvas'); gc.width=128; gc.height=128;
@@ -1468,13 +1539,19 @@ function makeGlowSprite(color,scale,opacity){
   return spr;
 }
 function buildNightSky(){
+  skyUniforms={uTime:{value:0}};
   var skyDome=new THREE.Mesh(new THREE.SphereGeometry(330,28,16),new THREE.ShaderMaterial({
-    side:THREE.BackSide,depthWrite:false,fog:false,
+    side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyUniforms,
     vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-    fragmentShader:'varying vec3 vP; void main(){ float h=normalize(vP).y;'+
-      'vec3 top=vec3(0.012,0.035,0.13); vec3 mid=vec3(0.05,0.13,0.34); vec3 hor=vec3(0.24,0.34,0.58);'+
-      'vec3 warm=vec3(0.55,0.30,0.22); vec3 c=mix(hor,mid,smoothstep(0.0,0.32,h)); c=mix(c,top,smoothstep(0.3,0.85,h));'+
-      'c+=warm*pow(max(0.0,1.0-abs(h+0.02)*5.5),2.0)*0.55; gl_FragColor=vec4(c,1.0); }'}));
+    fragmentShader:'varying vec3 vP; uniform float uTime; void main(){ vec3 d=normalize(vP); float h=d.y; float ang=atan(d.z,d.x);'+
+      'vec3 top=vec3(0.008,0.025,0.11); vec3 mid=vec3(0.045,0.12,0.34); vec3 hor=vec3(0.26,0.37,0.62);'+
+      'vec3 warm=vec3(0.58,0.31,0.2); vec3 c=mix(hor,mid,smoothstep(0.0,0.34,h)); c=mix(c,top,smoothstep(0.3,0.88,h));'+
+      'c+=warm*pow(max(0.0,1.0-abs(h+0.02)*5.5),2.0)*0.55;'+
+      'float band=exp(-pow((h-0.46-0.09*sin(ang*2.0+uTime*0.12))*4.6,2.0));'+
+      'float rays=0.55+0.45*sin(ang*18.0+uTime*0.55+sin(ang*5.0)*2.0);'+
+      'c+=vec3(0.08,0.85,0.48)*band*rays*0.2;'+
+      'float band2=exp(-pow((h-0.62-0.07*sin(ang*3.0-uTime*0.09))*5.4,2.0));'+
+      'c+=vec3(0.55,0.25,0.9)*band2*rays*0.11; gl_FragColor=vec4(c,1.0); }'}));
   scene.add(skyDome);
   var COUNT=900, pos=new Float32Array(COUNT*3);
   for(var i=0;i<COUNT;i++){
@@ -1504,7 +1581,7 @@ function buildNightSky(){
   var halo=new THREE.Mesh(new THREE.SphereGeometry(19,24,16),
     new THREE.MeshBasicMaterial({color:0xffeeb8,transparent:true,opacity:0.16,fog:false,depthWrite:false}));
   halo.position.copy(moon.position); scene.add(halo);
-  moonGlow=makeGlowSprite(0xffeeb8,86,0.5); moonGlow.position.copy(moon.position); scene.add(moonGlow);
+  moonGlow=makeGlowSprite(0xffeeb8,108,0.55); moonGlow.position.copy(moon.position); scene.add(moonGlow);
   [[-4,3,2.6],[4.5,-2,3.4],[1,6,1.8],[-6,-5,2]].forEach(function(cr){
     var crater=new THREE.Mesh(new THREE.SphereGeometry(cr[2],14,10),
       new THREE.MeshBasicMaterial({color:0xd9cba6,fog:false}));
@@ -1515,17 +1592,17 @@ function buildNightSky(){
   [[-52,54],[48,38],[0,30]].forEach(function(pt){
     var glow=new THREE.PointLight(0xffc27a,900,85,1.9);
     glow.position.set(pt[0],9,pt[1]); scene.add(glow);
-    var vGlow=makeGlowSprite(0xffc27a,34,0.2); vGlow.position.set(pt[0],7,pt[1]); scene.add(vGlow);
+    var vGlow=makeGlowSprite(0xffc27a,42,0.27); vGlow.position.set(pt[0],7,pt[1]); scene.add(vGlow);
   });
   for(var m=0;m<3;m++){
     var grp=new THREE.Group();
     var head=new THREE.Mesh(new THREE.SphereGeometry(0.55,12,10),
       new THREE.MeshBasicMaterial({color:0xffffff,fog:false,transparent:true,opacity:0}));
     grp.add(head);
-    var trail=new THREE.Mesh(new THREE.ConeGeometry(0.5,17,10,1,true),
+    var trail=new THREE.Mesh(new THREE.ConeGeometry(0.68,22,10,1,true),
       new THREE.MeshBasicMaterial({color:0xbfe6ff,fog:false,transparent:true,opacity:0,
         blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
-    trail.position.y=8.5; grp.add(trail);
+    trail.position.y=11; grp.add(trail);
     grp.visible=false; scene.add(grp);
     meteorPool.push({grp:grp,head:head,trail:trail,life:0,vel:new THREE.Vector3()});
   }
@@ -1554,7 +1631,7 @@ function updateMeteors(dt){
     mt.grp.position.addScaledVector(mt.vel,dt);
     var fade=Math.max(0,Math.min(1,mt.life*1.6));
     mt.head.material.opacity=fade;
-    mt.trail.material.opacity=fade*0.55;
+    mt.trail.material.opacity=fade*0.72;
     if(mt.life<=0) mt.grp.visible=false;
   });
 }
@@ -1609,7 +1686,7 @@ function buildChristmasTree(scale,seedOff){
   return tree;
 }
 /* 落雪粒子 */
-var snowPoints=null, snowPos=null, snowSparkle=null, iceShine=null;
+var snowPoints=null, snowPos=null, snowSparkle=null, iceShine=null, snowFar=null, snowFarPos=null;
 function buildSnowfall(){
   var COUNT=650;
   snowPos=new Float32Array(COUNT*3);
@@ -1622,8 +1699,19 @@ function buildSnowfall(){
   var geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
   snowPoints=new THREE.Points(geo,new THREE.PointsMaterial({
-    color:0xffffff,size:0.4,transparent:true,opacity:0.92,depthWrite:false}));
+    color:0xffffff,size:0.46,transparent:true,opacity:0.95,depthWrite:false}));
   scene.add(snowPoints);
+  var FAR=170; snowFarPos=new Float32Array(FAR*3);
+  for(var fi=0;fi<FAR;fi++){
+    var fa=Math.random()*Math.PI*2, fd=35+Math.sqrt(Math.random())*115;
+    snowFarPos[fi*3]=Math.cos(fa)*fd; snowFarPos[fi*3+1]=Math.random()*58; snowFarPos[fi*3+2]=Math.sin(fa)*fd;
+  }
+  var farGeo=new THREE.BufferGeometry();
+  farGeo.setAttribute('position',new THREE.BufferAttribute(snowFarPos,3));
+  snowFar=new THREE.Points(farGeo,new THREE.PointsMaterial({
+    color:0xdceeff,size:1.15,transparent:true,opacity:0.42,depthWrite:false,
+    map:glowTexture||undefined,blending:THREE.AdditiveBlending}));
+  scene.add(snowFar);
 }
 function updateSnowfall(dt,t){
   if(!snowPoints) return;
@@ -1633,13 +1721,21 @@ function updateSnowfall(dt,t){
     if(snowPos[i+1]<0.1) snowPos[i+1]=46;
   }
   snowPoints.geometry.attributes.position.needsUpdate=true;
+  if(snowFar&&snowFarPos){
+    for(var fj=0;fj<snowFarPos.length;fj+=3){
+      snowFarPos[fj+1]-=dt*1.7;
+      snowFarPos[fj]+=Math.sin(t*0.55+fj)*dt*0.6;
+      if(snowFarPos[fj+1]<0.2) snowFarPos[fj+1]=58;
+    }
+    snowFar.geometry.attributes.position.needsUpdate=true;
+  }
 }
 function buildArena(){
   var ground=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R+14,56),
     new THREE.MeshStandardMaterial({color:0x8fa9c9,roughness:1}));
   ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
   var inner=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R,56),
-    new THREE.MeshStandardMaterial({color:0xb9cfe8,roughness:0.92}));
+    new THREE.MeshStandardMaterial({color:0xc3d7ef,roughness:0.78,metalness:0.04}));
   inner.rotation.x=-Math.PI/2; inner.position.y=0.02; inner.receiveShadow=true; scene.add(inner);
   var pathMat=new THREE.MeshStandardMaterial({color:0xdcc49c,roughness:0.95,transparent:true,opacity:0.82});
   var ringPath=new THREE.Mesh(new THREE.RingGeometry(29,33.5,64),pathMat);
@@ -1663,7 +1759,7 @@ function buildArena(){
     color:0xffffff,size:0.22,transparent:true,opacity:0.75,depthWrite:false}));
   scene.add(snowSparkle);
   var ice=new THREE.Mesh(new THREE.CircleGeometry(1,40),
-    new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:0.18,metalness:0.35,transparent:true,opacity:0.92}));
+    new THREE.MeshStandardMaterial({color:0xa8e2f7,roughness:0.08,metalness:0.55,transparent:true,opacity:0.95}));
   ice.rotation.x=-Math.PI/2; ice.scale.set(ICE_LAKE.rx,ICE_LAKE.rz,1);
   ice.position.set(ICE_LAKE.x,0.07,ICE_LAKE.z); ice.receiveShadow=true; scene.add(ice);
   var iceEdge=new THREE.Mesh(new THREE.TorusGeometry(1,0.012,8,64),
@@ -1700,6 +1796,11 @@ function buildArena(){
       orb.position.set(Math.cos(oa)*2.6,2.9+Math.sin(oa)*2.6,0);
       grp.add(orb);
     }
+    var portalGlow=makeGlowSprite(pi?0xff8fab:0x7dd8ff,12.5,0.5);
+    portalGlow.position.y=2.9; grp.add(portalGlow); pt.glow=portalGlow;
+    var outerRing=new THREE.Mesh(new THREE.TorusGeometry(3.15,0.09,8,48),
+      new THREE.MeshBasicMaterial({color:pi?0xffc2d4:0xbfe6ff,transparent:true,opacity:0.75}));
+    outerRing.position.y=2.9; grp.add(outerRing); pt.outerRing=outerRing;
     grp.position.set(pt.x,0,pt.z);
     grp.rotation.y=Math.atan2(-pt.x,-pt.z);
     scene.add(grp);
@@ -1764,6 +1865,7 @@ function buildArena(){
     gift.add(box(1.15,0.85,1.15,gc,0,0.43,0));
     gift.add(box(1.2,0.2,0.3,0xffd76a,0,0.9,0));
     gift.add(box(0.3,0.2,1.2,0xffd76a,0,0.9,0));
+    var giftBow=bow(0xffd76a,0.72); giftBow.position.y=1.08; gift.add(giftBow);
     gift.position.set(Math.cos(ga)*6.4,0,-44+Math.sin(ga)*6.4);
     gift.rotation.y=ga;
     scene.add(gift);
@@ -2330,6 +2432,22 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
     }
     mesh.add(spinMesh);
   }
+  if(opts.lamp){
+    /* 檸檬YOYO 手電筒光炮：藍筒身＋黃光錐光彈 */
+    mesh.material.color.setHex(0xffd60a);
+    var lampShot=new THREE.Group();
+    var shotBody=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.2,0.72,18),
+      new THREE.MeshBasicMaterial({color:0x2f7fd0}));
+    shotBody.rotation.x=Math.PI/2; lampShot.add(shotBody);
+    var shotLens=new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.34,0.1,18),
+      new THREE.MeshBasicMaterial({color:0xfff0a0}));
+    shotLens.rotation.x=Math.PI/2; shotLens.position.z=0.4; lampShot.add(shotLens);
+    var shotBeam=new THREE.Mesh(new THREE.ConeGeometry(0.62,1.5,20,1,true),
+      new THREE.MeshBasicMaterial({color:0xffe98a,transparent:true,opacity:0.34,
+        blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+    shotBeam.rotation.x=Math.PI/2; shotBeam.position.z=1.15; lampShot.add(shotBeam);
+    mesh.add(lampShot);
+  }
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
@@ -2337,13 +2455,13 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
     homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
-    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,spinMesh:spinMesh});
+    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,spinMesh:spinMesh});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
       speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0,
-      snack:!!opts.snack,apple:!!opts.apple},exceptSlot);
+      snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp},exceptSlot);
   }
 }
 function explode(pos,color,count){
@@ -2640,6 +2758,7 @@ function skillRangeFor(type){
   if(type==='fluffyBounce') return {shape:'circle',r:17};
   if(type==='snackRain') return {shape:'circle',r:20};
   if(type==='pinwheelTornado') return {shape:'circle',r:18};
+  if(type==='flashBlind') return {shape:'circle',r:18};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -2670,11 +2789,11 @@ function makeRangeMesh(type,color,opacity){
   }else{
     var disc=new THREE.Mesh(new THREE.CircleGeometry(range.r,48),discMat);
     disc.rotation.x=-Math.PI/2; disc.position.y=0.15; grp.add(disc);
-    var ring=new THREE.Mesh(new THREE.TorusGeometry(range.r,0.3,8,64),ringMat);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(range.r,0.42,10,72),ringMat);
     ring.rotation.x=Math.PI/2; ring.position.y=0.2; grp.add(ring);
     for(var i=0;i<16;i++){ /* 虛線感刻度，範圍邊界更清楚 */
       var a=i/16*Math.PI*2;
-      var tick=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.18,2.2),ringMat);
+      var tick=new THREE.Mesh(new THREE.BoxGeometry(0.66,0.24,2.6),ringMat);
       tick.position.set(Math.cos(a)*range.r,0.22,Math.sin(a)*range.r);
       tick.rotation.y=-a; grp.add(tick);
     }
@@ -2972,7 +3091,16 @@ function skillVisual(type,x,z,color,yaw,slot){
     return;
   }
   var c=new THREE.Vector3(x,1.6,z);
-  explode(c,color||0xffd76a,26); explode(c,0xffffff,14);
+  if(type==='flashBlind'){
+    explode(c,0xfff3b0,34); explode(c,0xffd60a,22); explode(c,0xffffff,18);
+    var flash=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),
+      new THREE.MeshBasicMaterial({color:0xfff6c9,transparent:true,opacity:0.55,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    flash.position.set(x,2.4,z); scene.add(flash);
+    fxRings.push({mesh:flash,life:0.42,maxLife:0.42,kind:'telegraph'});
+  }else{
+    explode(c,color||0xffd76a,26); explode(c,0xffffff,14);
+  }
   var range=skillRangeFor(type);
   var telegraph=makeRangeMesh(type,color||0xffd76a,0.2);
   telegraph.position.set(x,0,z); telegraph.rotation.y=yaw||0;
@@ -3137,16 +3265,19 @@ function updateFx(dt,t){
       scene.remove(dy.mesh); disposeGroup(dy.mesh); dyingEnemies.splice(d,1);
     }
   }
+  if(skyUniforms) skyUniforms.uTime.value=t;
   if(twinkleStars) twinkleStars.material.opacity=0.45+Math.sin(t*2.7)*0.35;
   if(moonGlow) moonGlow.material.opacity=0.42+Math.sin(t*0.8)*0.08;
   if(snowSparkle) snowSparkle.material.opacity=0.45+Math.sin(t*3.4)*0.3;
   if(iceShine){
     iceShine.position.x=ICE_LAKE.x+Math.sin(t*0.45)*9;
-    iceShine.material.opacity=0.1+Math.abs(Math.sin(t*0.9))*0.13;
+    iceShine.material.opacity=0.14+Math.abs(Math.sin(t*0.9))*0.18;
   }
   PORTALS.forEach(function(pt,pi){
     if(pt.ring) pt.ring.rotation.z+=dt*(pi?-1.4:1.4);
-    if(pt.disc) pt.disc.material.opacity=0.24+Math.sin(t*3+pi*2)*0.11;
+    if(pt.disc) pt.disc.material.opacity=0.3+Math.sin(t*3+pi*2)*0.13;
+    if(pt.glow) pt.glow.material.opacity=0.42+Math.sin(t*2.6+pi*2)*0.14;
+    if(pt.outerRing) pt.outerRing.rotation.z-=dt*(pi?-0.9:0.9);
   });
   var twI=0;
   for(var mk in xmasMatCache){
@@ -3265,6 +3396,15 @@ function executeSkill(slot,carId,x,z,yaw){
   }else if(cb.type==='pinwheelTornado'){
     /* 視覺已由 skillVisual 播；房主/單人登記 4 秒持續傷害 */
     tornadoDmg.push({slot:slot,x:x,z:z,life:TORNADO_TIME,tickT:0.18});
+  }else if(cb.type==='flashBlind'){
+    list=enemiesInRadius(x,z,18);
+    list.slice().forEach(function(en){
+      en.stunT=Math.max(en.stunT||0,en.isBoss?0.9:2.4);
+      en.slowT=Math.max(en.slowT||0,en.isBoss?1.5:3);
+      if(!en.isBoss) knockEnemy(en,en.mesh.position.x-x,en.mesh.position.z-z,8,2.4);
+      damageEnemyObj(en,120,{color:'#fff3b0',particleColor:0xffd60a,particles:14});
+      spawnFloatingText(en.mesh.position.clone().add(new THREE.Vector3(0,en.isBoss?8.4:5,0)),'💡 致盲','#fff3b0',3.4);
+    });
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
     if(slot===1||slot===0) shield=50;
@@ -3608,7 +3748,8 @@ function playerShoot(){
   var dmg=bulletDamage();
   var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser,
     snack:(save.equipped==='umaru'&&upg.laser<=0),
-    apple:(save.equipped==='yoyo'&&upg.laser<=0)};
+    apple:(save.equipped==='yoyo'&&upg.laser<=0),
+    lamp:(save.equipped==='yoyoLamp'&&upg.laser<=0)};
   var color=upg.laser>0?0x7df9ff:cb.color;
   /* 雙管：平行多發；散射：左右角度 */
   var shots=[];
@@ -3731,7 +3872,6 @@ function clearField(){
   tornadoFx=[]; tornadoDmg=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
-  stopBossMusic();
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -3769,7 +3909,6 @@ function beginRun(isMP){
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
-  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 戰音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -3791,7 +3930,6 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
-  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -3807,7 +3945,6 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
-  stopBossMusic();
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
@@ -3835,7 +3972,7 @@ function initPreview(){
   var pc=el('previewCanvas');
   previewRenderer=new THREE.WebGLRenderer({canvas:pc,antialias:true,alpha:true});
   previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  if(THREE.ACESFilmicToneMapping!==undefined){ previewRenderer.toneMapping=THREE.ACESFilmicToneMapping; previewRenderer.toneMappingExposure=1.12; }
+  if(THREE.ACESFilmicToneMapping!==undefined){ previewRenderer.toneMapping=THREE.ACESFilmicToneMapping; previewRenderer.toneMappingExposure=1.18; }
   previewScene=new THREE.Scene();
   previewCamera=new THREE.PerspectiveCamera(42,2,0.1,100);
   previewCamera.position.set(5.6,4.2,7.4);
@@ -4516,7 +4653,6 @@ function animate(){
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
-  syncBossMusic();
   renderer.render(scene,camera);
 }
 
@@ -4839,7 +4975,7 @@ function mpHostOnGuestMsg(msg){
     var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
       freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
       pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6),
-      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo')};
+      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo'),lamp:(entry2.carId==='yoyoLamp')};
     var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
     var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
       :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
@@ -4973,7 +5109,7 @@ function mpGuestOnData(msg){
     mpApplySnapshot(msg);
   }else if(msg.t==='bullet'){
     fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
-      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple});
+      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
