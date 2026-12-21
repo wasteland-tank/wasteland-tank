@@ -328,7 +328,7 @@ var VEHICLES=[
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'},
   {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'}
 ];
-var APP_VERSION='3d-v18-umaru';
+var APP_VERSION='3d-v19-menu-instrumental';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -373,8 +373,8 @@ function setMusicDuck(on){
   musicDucked=!!on;
   try{ if(musicGain&&gameState!=='paused') musicGain.gain.value=musicDucked?0.26:0.5; }catch(e){}
 }
-/* 主頁音樂：Lam 本人作品 merry_christmax.ogg（與 HTML 同目錄，檔案較細載入快）；
-   唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 merry_christmax.mp3；
+/* 主頁音樂：公有領域《Jingle Bells》旋律純音樂編曲 menu_jingle_bells.ogg（鈴鐺主音＋雪橇鈴＋鋼琴＋低音＋弦樂墊，無人聲，與 HTML 同目錄）；
+   唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 menu_jingle_bells.mp3；
    OGG 載入/播放失敗亦退回 MP3，MP3 再失敗先退回下方原創合成主頁主題，絕不阻遊戲。 */
 var menuMp3=null, menuMp3Failed=false, menuAudioFormat=null;
 function pickMenuAudioFormat(){
@@ -402,7 +402,7 @@ function ensureMenuMp3(){
     if(menuMp3) return menuMp3;
     if(!menuAudioFormat) menuAudioFormat=pickMenuAudioFormat();
     var fmt=menuAudioFormat;
-    menuMp3=new Audio('merry_christmax.'+fmt);
+    menuMp3=new Audio('menu_jingle_bells.'+fmt);
     menuMp3.loop=true; menuMp3.preload='auto'; menuMp3.volume=0.7;
     menuMp3.addEventListener('error',function(){ handleMenuAudioFailure(fmt); });
     return menuMp3;
