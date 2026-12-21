@@ -149,10 +149,42 @@
     #joystickBase { width:112px; height:112px; }
     #bossBarWrap { top:calc(64px + env(safe-area-inset-top)); }
   }
+
+  /* v15 美化：暗角、玻璃面板、按鈕光澤、技能就緒脈衝 */
+  #vignette { position:fixed; inset:0; z-index:5; pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(3,6,20,.38) 100%),
+               linear-gradient(180deg, rgba(20,40,90,.10), rgba(0,0,0,0) 30%, rgba(0,0,0,0) 72%, rgba(4,8,24,.28)); }
+  #startScreen { background:linear-gradient(180deg, rgba(10,16,40,.08), rgba(10,16,40,.55) 62%, rgba(6,10,28,.88)); }
+  h1.title { background:linear-gradient(180deg,#fff3b0,#ffd76a 55%,#ff9a3c); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 4px 0 rgba(122,45,18,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.65)); }
+  .subtitle { background:rgba(8,14,30,.45); border:1px solid rgba(160,210,255,.35); border-radius:999px; padding:6px 16px; backdrop-filter:blur(4px); }
+  .bigBtn { position:relative; overflow:hidden; transition:transform .08s, filter .15s; }
+  .bigBtn::after { content:''; position:absolute; left:0; right:0; top:0; height:46%;
+    background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(255,255,255,0)); pointer-events:none; }
+  .bigBtn:hover { filter:brightness(1.08); }
+  .panel { background:linear-gradient(160deg, rgba(24,40,76,.78), rgba(8,14,30,.66));
+    border:1px solid rgba(170,220,255,.55); box-shadow:0 8px 24px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18); backdrop-filter:blur(5px); }
+  .barOuter { box-shadow:inset 0 1px 3px rgba(0,0,0,.65); border:1px solid rgba(255,255,255,.22); }
+  #garageScreen,#lobbyScreen { background:radial-gradient(ellipse at 50% 0%, rgba(43,74,122,.92), rgba(8,12,28,.97) 70%); }
+  #previewWrap { background:radial-gradient(circle at 50% 68%, #3d6db5, #16233f 62%, #0b1226);
+    border:2px solid rgba(255,215,106,.65); box-shadow:0 14px 34px rgba(0,0,0,.55), inset 0 0 42px rgba(125,249,255,.14); }
+  #previewSkill { background:linear-gradient(160deg, rgba(36,54,92,.94), rgba(16,26,51,.94));
+    box-shadow:0 10px 26px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16); }
+  .card { background:linear-gradient(165deg,#1d2f52,#121f3a); transition:transform .1s, box-shadow .15s, border-color .15s; }
+  .card:hover { transform:translateY(-3px); }
+  .card.selected { background:linear-gradient(165deg,#2e4a7e,#1a2c50); box-shadow:0 0 0 1px #ffd76a, 0 10px 24px rgba(0,0,0,.5), 0 0 22px rgba(255,215,106,.4); }
+  .card .dot { box-shadow:inset -6px -8px 12px rgba(0,0,0,.35), inset 5px 6px 10px rgba(255,255,255,.45), 0 5px 12px rgba(0,0,0,.45); }
+  .actionBtn { box-shadow:0 8px 22px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.5), inset 0 -8px 14px rgba(0,0,0,.28); }
+  @keyframes skillReadyPulse { 0%,100%{ box-shadow:0 0 0 0 rgba(199,125,255,.75),0 8px 22px rgba(0,0,0,.55);} 50%{ box-shadow:0 0 0 13px rgba(199,125,255,0),0 8px 22px rgba(0,0,0,.55);} }
+  #skillBtn.ready { animation:skillReadyPulse 1.15s ease-in-out infinite; border-color:#ffe9a8; }
+  #missionBar { background:linear-gradient(180deg, rgba(36,54,92,.88), rgba(8,14,30,.82)); box-shadow:0 8px 20px rgba(0,0,0,.45); backdrop-filter:blur(4px); }
+  #toast { background:linear-gradient(180deg, rgba(36,54,92,.95), rgba(8,14,30,.95)); box-shadow:0 12px 30px rgba(0,0,0,.55); }
+  .upgBtn { background:linear-gradient(165deg,#33588f,#16233f); box-shadow:0 10px 26px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.22); }
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
+<div id="vignette"></div>
 
 <div id="hud" class="hidden">
   <div id="hudTop">
@@ -295,7 +327,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v15-boss-mission';
+var APP_VERSION='3d-v15-beauty-skill';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -389,73 +421,6 @@ function playMenuMp3(){
     }
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
-}
-/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
-var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
-function ensureBossMusic(){
-  if(bossMusicFailed) return null;
-  try{
-    if(!bossMusic){
-      bossMusic=new Audio('mission.mp3');
-      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.8;
-      bossMusic.addEventListener('error',function(){
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
-        }
-      });
-    }
-    return bossMusic;
-  }catch(e){ bossMusicFailed=true; return null; }
-}
-function startBossMusic(){
-  if(!save.musicOn||bossMusicFailed) return;
-  var a=ensureBossMusic(); if(!a) return;
-  stopMusic(true); /* 停原本戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
-  bossMusicActive=true;
-  try{
-    a.currentTime=0; a.volume=0.8;
-    var pr=a.play();
-    if(pr&&typeof pr.catch==='function'){
-      pr.catch(function(err){
-        if(err&&err.name==='NotAllowedError') return;
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
-        }
-      });
-    }
-  }catch(e){
-    bossMusicFailed=true; bossMusicActive=false;
-    if(save.musicOn&&gameState==='playing'&&boss) playMusic(trackForVehicle(save.equipped));
-  }
-}
-function stopBossMusic(){
-  bossMusicActive=false;
-  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
-}
-function syncBossMusic(){
-  var inBattle=(gameState==='playing'||gameState==='paused');
-  if(inBattle&&boss&&save.musicOn){
-    if(!bossMusicActive) startBossMusic();
-    if(bossMusicActive&&bossMusic){
-      try{
-        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
-        else if(bossMusic.paused){
-          var pr=bossMusic.play();
-          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
-        }
-      }catch(e){}
-    }
-    return;
-  }
-  if(bossMusicActive){
-    stopBossMusic();
-    /* Boss 被擊敗而戰鬥未完：恢復原本戰鬥音樂 */
-    if(save.musicOn&&gameState==='playing'&&!boss) playMusic(trackForVehicle(save.equipped));
-  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -686,14 +651,8 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){
-    ensureAudio();
-    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
-    if(desiredTrack) playMusic(desiredTrack);
-  }else{
-    stopBossMusic();
-    stopMusic(true);
-  }
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -1135,13 +1094,17 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+if(THREE.ACESFilmicToneMapping!==undefined){ renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.14; }
+if(THREE.SRGBColorSpace!==undefined) renderer.outputColorSpace=THREE.SRGBColorSpace;
 var scene=new THREE.Scene();
-scene.background=new THREE.Color(0x07142e);
-scene.fog=new THREE.Fog(0x0b1d3a,62,215);
+scene.background=new THREE.Color(0x081736);
+scene.fog=new THREE.Fog(0x10264a,66,228);
 var camera=new THREE.PerspectiveCamera(62,window.innerWidth/window.innerHeight,0.1,500);
 camera.position.set(0,9,18);
-var hemi=new THREE.HemisphereLight(0x8fb8e8,0x24365c,0.62); scene.add(hemi);
-var sun=new THREE.DirectionalLight(0xbcd6ff,0.95);
+var hemi=new THREE.HemisphereLight(0xa8ccff,0x3a2c4a,0.78); scene.add(hemi);
+var rimLight=new THREE.DirectionalLight(0xff9ec7,0.34); rimLight.position.set(-60,38,-70); scene.add(rimLight);
+var warmFill=new THREE.DirectionalLight(0xffc27a,0.22); warmFill.position.set(-35,26,65); scene.add(warmFill);
+var sun=new THREE.DirectionalLight(0xcfe2ff,1.08);
 sun.position.set(55,80,35); sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
 sun.shadow.camera.left=-120; sun.shadow.camera.right=120;
@@ -1151,7 +1114,33 @@ scene.add(sun);
 var muzzleLight=new THREE.PointLight(0xffb703,0,18); scene.add(muzzleLight);
 /* ---------- 夜空：星星 / 月亮 / 流星 ---------- */
 var meteorPool=[], meteorTimer=3.5;
+var glowTexture=null, twinkleStars=null, moonGlow=null;
+function makeGlowSprite(color,scale,opacity){
+  if(!glowTexture){
+    var gc=document.createElement('canvas'); gc.width=128; gc.height=128;
+    var gg=gc.getContext('2d');
+    var grad=gg.createRadialGradient(64,64,2,64,64,64);
+    grad.addColorStop(0,'rgba(255,255,255,1)');
+    grad.addColorStop(0.32,'rgba(255,255,255,.55)');
+    grad.addColorStop(1,'rgba(255,255,255,0)');
+    gg.fillStyle=grad; gg.fillRect(0,0,128,128);
+    glowTexture=new THREE.CanvasTexture(gc);
+  }
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTexture,color:color,
+    transparent:true,opacity:opacity===undefined?0.5:opacity,
+    blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
+  spr.scale.set(scale,scale,1);
+  return spr;
+}
 function buildNightSky(){
+  var skyDome=new THREE.Mesh(new THREE.SphereGeometry(330,28,16),new THREE.ShaderMaterial({
+    side:THREE.BackSide,depthWrite:false,fog:false,
+    vertexShader:'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    fragmentShader:'varying vec3 vP; void main(){ float h=normalize(vP).y;'+
+      'vec3 top=vec3(0.012,0.035,0.13); vec3 mid=vec3(0.05,0.13,0.34); vec3 hor=vec3(0.24,0.34,0.58);'+
+      'vec3 warm=vec3(0.55,0.30,0.22); vec3 c=mix(hor,mid,smoothstep(0.0,0.32,h)); c=mix(c,top,smoothstep(0.3,0.85,h));'+
+      'c+=warm*pow(max(0.0,1.0-abs(h+0.02)*5.5),2.0)*0.55; gl_FragColor=vec4(c,1.0); }'}));
+  scene.add(skyDome);
   var COUNT=900, pos=new Float32Array(COUNT*3);
   for(var i=0;i<COUNT;i++){
     var a=Math.random()*Math.PI*2, y=0.16+Math.random()*0.84;
@@ -1163,15 +1152,35 @@ function buildNightSky(){
   var stars=new THREE.Points(geo,new THREE.PointsMaterial({
     color:0xffffff,size:1.55,sizeAttenuation:false,transparent:true,opacity:0.95,fog:false,depthWrite:false}));
   scene.add(stars);
+  var tPos=new Float32Array(260*3);
+  for(var ti=0;ti<260;ti++){
+    var ta=Math.random()*Math.PI*2, ty=0.2+Math.random()*0.8;
+    var tr=Math.sqrt(Math.max(0,1-ty*ty))*268;
+    tPos[ti*3]=Math.cos(ta)*tr; tPos[ti*3+1]=ty*268; tPos[ti*3+2]=Math.sin(ta)*tr;
+  }
+  var tGeo=new THREE.BufferGeometry();
+  tGeo.setAttribute('position',new THREE.BufferAttribute(tPos,3));
+  twinkleStars=new THREE.Points(tGeo,new THREE.PointsMaterial({
+    color:0xcfe8ff,size:2.6,sizeAttenuation:false,transparent:true,opacity:0.8,fog:false,depthWrite:false}));
+  scene.add(twinkleStars);
   var moon=new THREE.Mesh(new THREE.SphereGeometry(13,28,20),
     new THREE.MeshBasicMaterial({color:0xf6ecd2,fog:false}));
   moon.position.set(-150,132,-210); scene.add(moon);
   var halo=new THREE.Mesh(new THREE.SphereGeometry(19,24,16),
     new THREE.MeshBasicMaterial({color:0xffeeb8,transparent:true,opacity:0.16,fog:false,depthWrite:false}));
   halo.position.copy(moon.position); scene.add(halo);
+  moonGlow=makeGlowSprite(0xffeeb8,86,0.5); moonGlow.position.copy(moon.position); scene.add(moonGlow);
+  [[-4,3,2.6],[4.5,-2,3.4],[1,6,1.8],[-6,-5,2]].forEach(function(cr){
+    var crater=new THREE.Mesh(new THREE.SphereGeometry(cr[2],14,10),
+      new THREE.MeshBasicMaterial({color:0xd9cba6,fog:false}));
+    crater.scale.z=0.28;
+    crater.position.set(moon.position.x+cr[0],moon.position.y+cr[1],moon.position.z+11.4);
+    scene.add(crater);
+  });
   [[-52,54],[48,38],[0,30]].forEach(function(pt){
     var glow=new THREE.PointLight(0xffc27a,900,85,1.9);
     glow.position.set(pt[0],9,pt[1]); scene.add(glow);
+    var vGlow=makeGlowSprite(0xffc27a,34,0.2); vGlow.position.set(pt[0],7,pt[1]); scene.add(vGlow);
   });
   for(var m=0;m<3;m++){
     var grp=new THREE.Group();
@@ -1230,7 +1239,7 @@ function xmasBall(r,color,x,y,z,emissive){
   var gk='s'+r, mk=(emissive?'e':'m')+color;
   if(!xmasGeoCache[gk]) xmasGeoCache[gk]=new THREE.SphereGeometry(r,12,10);
   if(!xmasMatCache[mk]) xmasMatCache[mk]=emissive?
-    new THREE.MeshBasicMaterial({color:color}):flatMat(color);
+    new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:0.95}):flatMat(color);
   var m=new THREE.Mesh(xmasGeoCache[gk],xmasMatCache[mk]);
   m.position.set(x,y,z); return m;
 }
@@ -1255,6 +1264,7 @@ function buildChristmasTree(scale,seedOff){
         Math.cos(la)*rr*0.97,y+0.32,Math.sin(la)*rr*0.97,true));
     }
   });
+  if((scale||1)>1.5){ var treeGlow=makeGlowSprite(0xffd76a,17,0.34); treeGlow.position.y=6.4; tree.add(treeGlow); }
   var star=new THREE.Mesh(new THREE.OctahedronGeometry(0.42),
     new THREE.MeshBasicMaterial({color:0xffd76a}));          /* 樹頂星 */
   star.position.y=7.05; star.scale.y=1.5; tree.add(star);
@@ -1264,9 +1274,9 @@ function buildChristmasTree(scale,seedOff){
   return tree;
 }
 /* 落雪粒子 */
-var snowPoints=null, snowPos=null;
+var snowPoints=null, snowPos=null, snowSparkle=null, iceShine=null;
 function buildSnowfall(){
-  var COUNT=800;
+  var COUNT=650;
   snowPos=new Float32Array(COUNT*3);
   for(var i=0;i<COUNT;i++){
     var a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*125;
@@ -1277,7 +1287,7 @@ function buildSnowfall(){
   var geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
   snowPoints=new THREE.Points(geo,new THREE.PointsMaterial({
-    color:0xffffff,size:0.42,transparent:true,opacity:0.92,depthWrite:false}));
+    color:0xffffff,size:0.4,transparent:true,opacity:0.92,depthWrite:false}));
   scene.add(snowPoints);
 }
 function updateSnowfall(dt,t){
@@ -1296,6 +1306,27 @@ function buildArena(){
   var inner=new THREE.Mesh(new THREE.CircleGeometry(ARENA_R,56),
     new THREE.MeshStandardMaterial({color:0xb9cfe8,roughness:0.92}));
   inner.rotation.x=-Math.PI/2; inner.position.y=0.02; inner.receiveShadow=true; scene.add(inner);
+  var pathMat=new THREE.MeshStandardMaterial({color:0xdcc49c,roughness:0.95,transparent:true,opacity:0.82});
+  var ringPath=new THREE.Mesh(new THREE.RingGeometry(29,33.5,64),pathMat);
+  ringPath.rotation.x=-Math.PI/2; ringPath.position.y=0.045; ringPath.receiveShadow=true; scene.add(ringPath);
+  var plaza=new THREE.Mesh(new THREE.CircleGeometry(11,40),
+    new THREE.MeshStandardMaterial({color:0xe2cda6,roughness:0.95,transparent:true,opacity:0.75}));
+  plaza.rotation.x=-Math.PI/2; plaza.position.set(0,0.045,-44); plaza.receiveShadow=true; scene.add(plaza);
+  for(var rp=0;rp<4;rp++){
+    var spoke=new THREE.Mesh(new THREE.PlaneGeometry(4.6,86),pathMat);
+    spoke.rotation.x=-Math.PI/2; spoke.rotation.z=rp*Math.PI/4;
+    spoke.position.y=0.04; spoke.receiveShadow=true; scene.add(spoke);
+  }
+  var sparkPos=new Float32Array(260*3);
+  for(var ski=0;ski<260;ski++){
+    var ska=Math.random()*Math.PI*2, skd=Math.sqrt(Math.random())*100;
+    sparkPos[ski*3]=Math.cos(ska)*skd; sparkPos[ski*3+1]=0.12; sparkPos[ski*3+2]=Math.sin(ska)*skd;
+  }
+  var sparkGeo=new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position',new THREE.BufferAttribute(sparkPos,3));
+  snowSparkle=new THREE.Points(sparkGeo,new THREE.PointsMaterial({
+    color:0xffffff,size:0.22,transparent:true,opacity:0.75,depthWrite:false}));
+  scene.add(snowSparkle);
   var ice=new THREE.Mesh(new THREE.CircleGeometry(1,40),
     new THREE.MeshStandardMaterial({color:0x9fd8f2,roughness:0.18,metalness:0.35,transparent:true,opacity:0.92}));
   ice.rotation.x=-Math.PI/2; ice.scale.set(ICE_LAKE.rx,ICE_LAKE.rz,1);
@@ -1304,6 +1335,11 @@ function buildArena(){
     new THREE.MeshBasicMaterial({color:0xeaf7ff,transparent:true,opacity:0.8}));
   iceEdge.rotation.x=Math.PI/2; iceEdge.scale.set(ICE_LAKE.rx,ICE_LAKE.rz,1);
   iceEdge.position.set(ICE_LAKE.x,0.1,ICE_LAKE.z); scene.add(iceEdge);
+  iceShine=new THREE.Mesh(new THREE.PlaneGeometry(30,5),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.16,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+  iceShine.rotation.x=-Math.PI/2; iceShine.rotation.z=0.5;
+  iceShine.position.set(ICE_LAKE.x,0.13,ICE_LAKE.z); scene.add(iceShine);
   for(var ic2=0;ic2<7;ic2++){ /* 冰面裂紋閃光 */
     var crack=new THREE.Mesh(new THREE.BoxGeometry(4+((ic2*37)%6),0.03,0.14),
       new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55}));
@@ -1464,6 +1500,7 @@ function buildArena(){
     win.add(hBox(1.5,0.16,0.34,st.trim,0,-0.82,0.12));                /* 窗台積雪 */
     win.add(hBox(1.3,0.3,0.34,0x6e3f22,0,-1.02,0.14));                 /* 花箱 */
     for(var f=0;f<3;f++) win.add(hBall(0.13,candyColors[(idx+f)%candyColors.length],-0.38+f*0.38,-0.8,0.3,false));
+    var winGlow=makeGlowSprite(0xffc27a,3.6,0.34); winGlow.position.set(0,0,0.45); win.add(winGlow);
     win.position.set(x,y,z); win.rotation.y=ry;
     house.add(win);
   }
@@ -1590,6 +1627,7 @@ function buildArena(){
     var glow=hMesh(hGeo('sph',0.62),0xffdf8e,0,3.65,0,true,false);
     glow.material=hMat(0xffdf8e,true,0.22); lamp.add(glow);
     lamp.add(hCone(0.52,0.5,0xffffff,0,4.12,0));
+    var lampGlow=makeGlowSprite(0xffdf8e,4.6,0.5); lampGlow.position.y=3.65; lamp.add(lampGlow);
     lamp.position.set(bw/2+1.15,0,front+1.7);
     house.add(lamp);
     /* 屋邊小景：雪人 / 禮物 / 小聖誕樹 / 木柴 輪替 */
@@ -1654,9 +1692,12 @@ var aimRing=new THREE.Mesh(new THREE.TorusGeometry(1.15,0.09,10,36),
 aimRing.rotation.x=Math.PI/2; aimRing.position.y=0.14; aimRing.visible=false; scene.add(aimRing);
 var aimDot=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10),new THREE.MeshBasicMaterial({color:0xff3355}));
 aimDot.visible=false; scene.add(aimDot);
-var muzzleFlash=ball(0.42,0xffd76a,0,-10,0);
-muzzleFlash.material=new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0});
+var muzzleFlash=makeGlowSprite(0xffd76a,2.4,0);
+muzzleFlash.position.set(0,-10,0);
 scene.add(muzzleFlash);
+var muzzleCore=new THREE.Mesh(new THREE.OctahedronGeometry(0.34),
+  new THREE.MeshBasicMaterial({color:0xfff3b0,transparent:true,opacity:0}));
+muzzleCore.position.set(0,-10,0); scene.add(muzzleCore);
 
 /* ---------- 遊戲狀態 ---------- */
 var gameState='menu'; /* menu | garage | playing | paused | over */
@@ -1668,6 +1709,10 @@ var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
 var waveCount=1, waveTimer=45;
 var boss=null, bossLevel=0, nextBossScore=3000, bossIntro=0;
 var enemies=[], bullets=[], particles=[];
+var dyingEnemies=[], fxRings=[], ghostPool=[], activeGhosts=[];
+var particlePool=[], particleGeo=null, bulletGeoCache={};
+var skillPreview=null, skillPreviewKey='', dashTrailT=0, ghostTimer=0;
+var qualityLevel=0, fpsEma=60, qualityTimer=0;
 var healthPacks=[], healthPackSeq=0, floatingTexts=[];
 var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
 var enemySeq=0;
@@ -1696,11 +1741,16 @@ function setPlayerVehicle(){
   lightCone.position.set(0,0.95,9.1);
   player.add(lightCone);
   [-0.58,0.58].forEach(function(x){
-    var glowBall=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,10),
-      new THREE.MeshBasicMaterial({color:0xfff2a8,transparent:true,opacity:0.55,
-        blending:THREE.AdditiveBlending,depthWrite:false}));
-    glowBall.position.set(x,0.95,1.72); player.add(glowBall);
+    var glowBall=makeGlowSprite(0xfff2a8,1.7,0.75);
+    glowBall.position.set(x,0.95,1.78); player.add(glowBall);
   });
+  var underGlow=new THREE.Mesh(new THREE.CircleGeometry(2.35,32),
+    new THREE.MeshBasicMaterial({color:vehicleById(save.equipped).accent,transparent:true,opacity:0.2,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+  underGlow.rotation.x=-Math.PI/2; underGlow.position.y=0.09; player.add(underGlow);
+  var underRing=new THREE.Mesh(new THREE.TorusGeometry(2.25,0.055,8,40),
+    new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0.55}));
+  underRing.rotation.x=Math.PI/2; underRing.position.y=0.11; player.add(underRing);
   scene.add(player);
 }
 setPlayerVehicle();
@@ -1764,10 +1814,10 @@ function updateHUD(){
   if(skillCd>0){
     var skPct=Math.round((1-skillCd/skillCdMax)*100);
     skBtn.style.background='conic-gradient(rgba(199,125,255,.95) '+skPct+'%, rgba(70,60,110,.8) '+skPct+'%)';
-    skBtn.innerHTML=cbHud.icon+'<br>'+Math.ceil(skillCd)+'s';
+    skBtn.innerHTML=cbHud.icon+'<br>'+Math.ceil(skillCd)+'s'; skBtn.classList.remove('ready');
   }else{
     skBtn.style.background='radial-gradient(circle at 35% 30%, #e9d5ff, #6d28d9)';
-    skBtn.innerHTML=cbHud.icon+'<br>'+cbHud.skill;
+    skBtn.innerHTML=cbHud.icon+'<br>'+cbHud.skill; skBtn.classList.add('ready');
   }
   updateMissionBar();
   if(boss){
@@ -1836,12 +1886,16 @@ function spawnEnemy(){
   var ringGlow=new THREE.Mesh(new THREE.TorusGeometry(1.55,0.07,8,32),
     new THREE.MeshBasicMaterial({color:kind==='snowman'?0x7dd8ff:0xffd76a,transparent:true,opacity:0.75}));
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.14; mesh.add(ringGlow);
+  var eShadow=new THREE.Mesh(new THREE.CircleGeometry(1.65,24),
+    new THREE.MeshBasicMaterial({color:0x06101f,transparent:true,opacity:0.34,depthWrite:false}));
+  eShadow.rotation.x=-Math.PI/2; eShadow.position.y=0.06; mesh.add(eShadow);
   scene.add(mesh);
   enemies.push({
     id:++enemySeq,mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
     speed:(kind==='snowman'?8.5:7)*(0.9+Math.random()*0.3),
     shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
-    frozen:0,slowT:0,poisonT:0,poisonDps:0,targetTree:Math.random()<0.45
+    frozen:0,slowT:0,poisonT:0,poisonDps:0,targetTree:Math.random()<0.45,
+    kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0
   });
 }
 
@@ -1865,7 +1919,8 @@ function spawnBoss(){
   scene.add(mesh);
   boss={id:++enemySeq,mesh:mesh,kind:'santa',isBoss:true,hp:maxHp,maxHp:maxHp,
     speed:4.4+bossLevel*0.35,shootCd:2.2,bar:bar,barFg:barFg,flash:0,
-    phase:Math.random()*10,chargeCd:5,chargeTime:0,chargeYaw:0,attackFlip:false};
+    phase:Math.random()*10,chargeCd:5,chargeTime:0,chargeYaw:0,attackFlip:false,
+    frozen:0,slowT:0,poisonT:0,poisonDps:0,kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0};
   enemies.push(boss);
   bossIntro=2.5;
   showBanner('🎅 聖誕老人 BOSS 登場！',2400);
@@ -1880,8 +1935,11 @@ function spawnBoss(){
 }
 function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSlot,opts){
   /* 玩家子彈放大 2 倍（半徑 0.17 -> 0.34），敵彈不變 */
-  var mesh=new THREE.Mesh(new THREE.SphereGeometry(friendly?0.34:0.2,14,12),
+  var bgk=friendly?'f':'e';
+  if(!bulletGeoCache[bgk]) bulletGeoCache[bgk]=new THREE.SphereGeometry(friendly?0.34:0.2,14,12);
+  var mesh=new THREE.Mesh(bulletGeoCache[bgk],
     new THREE.MeshBasicMaterial({color:color||0xffd76a}));
+  var bGlow=makeGlowSprite(color||0xffd76a,friendly?2.1:1.35,0.62); mesh.add(bGlow);
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
@@ -1889,7 +1947,8 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   opts=opts||{};
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
-    homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{}});
+    homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
+    color:color||0xffd76a,trailT:0});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
@@ -1898,14 +1957,35 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   }
 }
 function explode(pos,color,count){
-  for(var i=0;i<(count||16);i++){
-    var p=new THREE.Mesh(new THREE.SphereGeometry(0.14+Math.random()*0.16,8,8),
-      new THREE.MeshBasicMaterial({color:color||0xff9a3c,transparent:true,opacity:1}));
+  if(!particleGeo) particleGeo=new THREE.SphereGeometry(0.2,8,8);
+  var n=Math.min(count||16,Math.max(0,240-particles.length));
+  for(var i=0;i<n;i++){
+    var p=particlePool.pop();
+    if(!p) p=new THREE.Mesh(particleGeo,
+      new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1}));
+    p.material.color.setHex(color||0xff9a3c);
+    p.material.opacity=1;
+    p.scale.setScalar(0.7+Math.random()*0.85);
     p.position.copy(pos);
+    p.visible=true;
     scene.add(p);
-    particles.push({mesh:p,life:0.55+Math.random()*0.4,
+    particles.push({mesh:p,life:0.55+Math.random()*0.4,maxLife:0.95,
       vel:new THREE.Vector3((Math.random()-0.5)*13,Math.random()*10+2,(Math.random()-0.5)*13)});
   }
+}
+function spawnTrailParticle(pos,color){
+  if(particles.length>=230) return;
+  if(!particleGeo) particleGeo=new THREE.SphereGeometry(0.2,8,8);
+  var p=particlePool.pop();
+  if(!p) p=new THREE.Mesh(particleGeo,
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:1}));
+  p.material.color.setHex(color||0xffd76a); p.material.opacity=0.55;
+  p.scale.setScalar(0.55); p.position.copy(pos); p.visible=true; scene.add(p);
+  particles.push({mesh:p,life:0.22,maxLife:0.22,vel:new THREE.Vector3(0,0.4,0),trail:true});
+}
+function recycleParticle(pt){
+  scene.remove(pt.mesh);
+  if(particlePool.length<260) particlePool.push(pt.mesh);
 }
 function nearestEnemy(maxDist,coneYaw,coneAngle){
   var best=null,bestD=maxDist||999;
@@ -1925,20 +2005,22 @@ function nearestEnemy(maxDist,coneYaw,coneAngle){
 }
 
 /* ---------- 恢復生命包：每擊敗 10 隻掉一個，拾取 +100 生命 ---------- */
-function spawnFloatingText(pos,text){
-  var c=document.createElement('canvas'); c.width=256; c.height=96;
+function spawnFloatingText(pos,text,color,scale){
+  if(floatingTexts.length>=20) return;
+  var c=document.createElement('canvas'); c.width=320; c.height=96;
   var g=c.getContext('2d');
-  g.font='900 52px "PingFang TC","Microsoft JhengHei",sans-serif';
+  g.font='900 50px "PingFang TC","Microsoft JhengHei",sans-serif';
   g.textAlign='center'; g.textBaseline='middle';
-  g.lineWidth=10; g.strokeStyle='rgba(4,40,18,0.9)';
-  g.strokeText(text,128,48);
-  g.fillStyle='#51ff7a'; g.fillText(text,128,48);
+  g.lineWidth=10; g.strokeStyle='rgba(10,10,26,0.92)';
+  g.strokeText(text,160,48);
+  g.fillStyle=color||'#51ff7a'; g.fillText(text,160,48);
   var spr=new THREE.Sprite(new THREE.SpriteMaterial({
     map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
-  spr.scale.set(4.2,1.58,1);
+  var sc=scale||4.2;
+  spr.scale.set(sc,sc*0.3,1);
   spr.position.copy(pos);
   scene.add(spr);
-  floatingTexts.push({mesh:spr,life:1.25});
+  floatingTexts.push({mesh:spr,life:1.15});
 }
 function buildHealthPackMesh(){
   var g=new THREE.Group();
@@ -2150,8 +2232,8 @@ function activateSkill(){
   sfx('bossDown'); vibrate([50,30,80]);
   if(mp.active&&!mp.isHost){
     /* 客人：本地視覺效果，實際傷害/治療由房主執行 */
-    skillVisual(cb.type,player.position.x,player.position.z,cb.color);
-    if(cb.type==='dashRam'){ dashTime=Math.max(dashTime,0.45); }
+    skillVisual(cb.type,player.position.x,player.position.z,cb.color,bodyYaw);
+    if(cb.type==='dashRam'){ dashTime=Math.max(dashTime,0.45); dashTrailT=0.55; }
     if(cb.type==='coins'){ speedTimer=Math.max(speedTimer,5); }
     mpSendHost({t:'skill',carId:save.equipped,x:mpR2(player.position.x),z:mpR2(player.position.z),yaw:mpR2(bodyYaw)});
   }else{
@@ -2161,21 +2243,249 @@ function activateSkill(){
   }
   updateHUD();
 }
-function skillVisual(type,x,z,color){
+function skillRangeFor(type){
+  if(type==='nova'||type==='repel') return {shape:'circle',r:19};
+  if(type==='magma'||type==='poison') return {shape:'circle',r:21};
+  if(type==='freezeNova') return {shape:'circle',r:26};
+  if(type==='vortex') return {shape:'circle',r:24};
+  if(type==='dashRam') return {shape:'corridor',len:19,wid:9,back:2};
+  if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
+  if(type==='chain') return {shape:'targets',r:34};
+  if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
+  if(type==='healAura'||type==='buff') return {shape:'circle',r:11};
+  return {shape:'circle',r:8};
+}
+function makeRangeMesh(type,color,opacity){
+  var range=skillRangeFor(type), grp=new THREE.Group();
+  var discMat=new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,
+    blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  var ringMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:Math.min(1,opacity*3.2),
+    blending:THREE.AdditiveBlending,depthWrite:false});
+  if(range.shape==='corridor'){
+    var plane=new THREE.Mesh(new THREE.PlaneGeometry(range.wid,range.len),discMat);
+    plane.rotation.x=-Math.PI/2;
+    plane.position.set(0,0.16,range.len/2-(range.back||0));
+    grp.add(plane);
+    [-1,1].forEach(function(side){
+      var edge=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.12,range.len),ringMat);
+      edge.position.set(side*range.wid/2,0.2,range.len/2-(range.back||0));
+      grp.add(edge);
+    });
+    var cap=new THREE.Mesh(new THREE.BoxGeometry(range.wid,0.12,0.22),ringMat);
+    cap.position.set(0,0.2,range.len-(range.back||0)); grp.add(cap);
+  }else{
+    var disc=new THREE.Mesh(new THREE.CircleGeometry(range.r,48),discMat);
+    disc.rotation.x=-Math.PI/2; disc.position.y=0.15; grp.add(disc);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(range.r,0.16,8,64),ringMat);
+    ring.rotation.x=Math.PI/2; ring.position.y=0.2; grp.add(ring);
+    for(var i=0;i<16;i++){ /* 虛線感刻度，範圍邊界更清楚 */
+      var a=i/16*Math.PI*2;
+      var tick=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.14,1.5),ringMat);
+      tick.position.set(Math.cos(a)*range.r,0.22,Math.sin(a)*range.r);
+      tick.rotation.y=-a; grp.add(tick);
+    }
+  }
+  grp.userData.range=range;
+  return grp;
+}
+function skillVisual(type,x,z,color,yaw){
   var c=new THREE.Vector3(x,1.6,z);
-  explode(c,color||0xffd76a,30); explode(c,0xffffff,16);
-  var ring=new THREE.Mesh(new THREE.TorusGeometry(3.2,0.22,10,44),
-    new THREE.MeshBasicMaterial({color:color||0xffd76a,transparent:true,opacity:0.95}));
-  ring.rotation.x=Math.PI/2; ring.position.set(x,0.5,z); scene.add(ring);
-  particles.push({mesh:ring,life:0.55,vel:new THREE.Vector3(0,1.2,0),grow:26});
+  explode(c,color||0xffd76a,26); explode(c,0xffffff,14);
+  var range=skillRangeFor(type);
+  var telegraph=makeRangeMesh(type,color||0xffd76a,0.2);
+  telegraph.position.set(x,0,z); telegraph.rotation.y=yaw||0;
+  scene.add(telegraph);
+  fxRings.push({mesh:telegraph,life:0.62,maxLife:0.62,kind:'telegraph'});
+  if(range.shape!=='corridor'){
+    var wave=new THREE.Mesh(new THREE.TorusGeometry(1,0.05,8,56),
+      new THREE.MeshBasicMaterial({color:color||0xffd76a,transparent:true,opacity:0.95,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    wave.rotation.x=Math.PI/2; wave.position.set(x,0.42,z); scene.add(wave);
+    fxRings.push({mesh:wave,life:0.5,maxLife:0.5,kind:'wave',targetR:range.r});
+    var wave2=wave.clone();
+    wave2.material=wave.material.clone(); wave2.material.color.setHex(0xffffff);
+    scene.add(wave2);
+    fxRings.push({mesh:wave2,life:0.62,maxLife:0.62,kind:'wave',targetR:range.r*0.82,delay:0.08});
+  }
   muzzleLight.position.copy(c); muzzleLight.intensity=5;
   shake=Math.min(0.7,shake+0.3);
 }
-function damageEnemyObj(e,amount){
+function knockEnemy(e,dirX,dirZ,power,stun){
+  if(!e||e.isBoss) return;
+  var d=Math.max(0.001,Math.sqrt(dirX*dirX+dirZ*dirZ));
+  e.kbX=(e.kbX||0)+dirX/d*power;
+  e.kbZ=(e.kbZ||0)+dirZ/d*power;
+  e.stunT=Math.max(e.stunT||0,stun||0.45);
+}
+function damageEnemyObj(e,amount,opts){
   if(!e||e.hp<=0) return;
-  e.hp-=amount; e.flash=0.15;
+  opts=opts||{};
+  e.hp-=amount; e.flash=0.18; e.hitScale=1;
+  if(!opts.quiet&&(e.numT||0)<=0){
+    e.numT=0.12;
+    spawnFloatingText(e.mesh.position.clone().add(new THREE.Vector3(
+      (Math.random()-0.5)*1.4,e.isBoss?7.6:4.35,0)),
+      '-'+Math.round(amount),opts.color||'#ffb703',e.isBoss?5.2:3.5);
+  }
+  if(!opts.noParticles)
+    explode(e.mesh.position.clone().add(new THREE.Vector3(0,e.isBoss?3.6:1.9,0)),
+      opts.particleColor||0xffd76a,opts.particles||6);
   var idx=enemies.indexOf(e);
   if(e.hp<=0&&idx>=0) killEnemy(idx);
+}
+function updateSkillPreview(dt,t){
+  var cb=combatOf(save.equipped);
+  var show=gameState==='playing'&&skillCd<=0&&!mpDead&&player;
+  var key=cb.type+'_'+cb.color;
+  if(show&&(!skillPreview||skillPreviewKey!==key)){
+    if(skillPreview){ scene.remove(skillPreview); disposeGroup(skillPreview); }
+    if(cb.type==='chain'){
+      skillPreview=new THREE.Group();
+      for(var ci=0;ci<5;ci++){
+        var marker=makeRangeMesh('healShield',cb.color,0.16);
+        marker.scale.setScalar(0.42);
+        skillPreview.add(marker);
+      }
+    }else skillPreview=makeRangeMesh(cb.type,cb.color,0.1);
+    skillPreviewKey=key;
+    scene.add(skillPreview);
+  }
+  if(!skillPreview) return;
+  skillPreview.visible=!!show;
+  if(!show) return;
+  if(cb.type==='chain'){
+    skillPreview.position.set(0,0,0); skillPreview.rotation.y=0;
+    var targets=enemies.slice().sort(function(a,b){
+      var da=(a.mesh.position.x-player.position.x)*(a.mesh.position.x-player.position.x)+
+             (a.mesh.position.z-player.position.z)*(a.mesh.position.z-player.position.z);
+      var db=(b.mesh.position.x-player.position.x)*(b.mesh.position.x-player.position.x)+
+             (b.mesh.position.z-player.position.z)*(b.mesh.position.z-player.position.z);
+      return da-db;
+    }).slice(0,5);
+    skillPreview.children.forEach(function(marker,mi){
+      marker.visible=mi<targets.length;
+      if(mi<targets.length) marker.position.set(targets[mi].mesh.position.x,0,targets[mi].mesh.position.z);
+    });
+  }else{
+    skillPreview.position.set(player.position.x,0,player.position.z);
+    skillPreview.rotation.y=bodyYaw;
+  }
+  var pulse=0.82+Math.sin(t*5.2)*0.18;
+  skillPreview.traverse(function(o){
+    if(o.material) o.material.opacity=(o.geometry&&o.geometry.type==='CircleGeometry'||o.geometry&&o.geometry.type==='PlaneGeometry')?0.1*pulse:0.42*pulse;
+  });
+}
+function spawnDashGhost(){
+  if(activeGhosts.length>=14) return;
+  var ghost=ghostPool.pop();
+  if(!ghost){
+    ghost=new THREE.Group();
+    var hull=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.85,3.1),
+      new THREE.MeshBasicMaterial({color:0x9fd8f0,transparent:true,opacity:0.4,
+        blending:THREE.AdditiveBlending,depthWrite:false}));
+    hull.position.y=0.75; ghost.add(hull);
+    var head=new THREE.Mesh(new THREE.SphereGeometry(0.95,16,12),hull.material.clone());
+    head.position.set(0,1.65,-0.15); ghost.add(head);
+  }
+  var col=combatOf(save.equipped).color;
+  ghost.traverse(function(o){ if(o.material){ o.material.color.setHex(col); o.material.opacity=0.42; } });
+  ghost.position.copy(player.position);
+  ghost.rotation.y=bodyYaw;
+  ghost.visible=true;
+  scene.add(ghost);
+  activeGhosts.push({mesh:ghost,life:0.34});
+  for(var i=0;i<3;i++){
+    var side=(i-1)*1.1;
+    var linePos=player.position.clone().add(new THREE.Vector3(
+      Math.cos(bodyYaw)*side,0.7+i*0.35,-Math.sin(bodyYaw)*side));
+    spawnTrailParticle(linePos,0xffffff);
+  }
+}
+function startDying(e){
+  if(!e||!e.mesh) return;
+  if(e.bar) e.bar.visible=false;
+  var baseScale=e.mesh.scale.x||1;
+  dyingEnemies.push({mesh:e.mesh,life:e.isBoss?0.85:0.48,maxLife:e.isBoss?0.85:0.48,
+    baseScale:baseScale,spin:(Math.random()<0.5?-1:1)*(5+Math.random()*4),
+    kbX:e.kbX||0,kbZ:e.kbZ||0});
+}
+function updateFx(dt,t){
+  for(var i=fxRings.length-1;i>=0;i--){
+    var fx=fxRings[i];
+    if(fx.delay>0){ fx.delay-=dt; fx.mesh.visible=false; continue; }
+    fx.mesh.visible=true;
+    fx.life-=dt;
+    var k=Math.max(0,fx.life/fx.maxLife);
+    if(fx.kind==='wave'){
+      var r=Math.max(0.2,fx.targetR*(1-k*k));
+      fx.mesh.scale.set(r,r,1);
+      fx.mesh.material.opacity=k*0.95;
+    }else{
+      fx.mesh.traverse(function(o){
+        if(o.material) o.material.opacity=(o.geometry&&(o.geometry.type==='CircleGeometry'||o.geometry.type==='PlaneGeometry'))?0.2*k:0.75*k;
+      });
+    }
+    if(fx.life<=0){
+      scene.remove(fx.mesh); disposeGroup(fx.mesh); fxRings.splice(i,1);
+    }
+  }
+  for(var g=activeGhosts.length-1;g>=0;g--){
+    var gh=activeGhosts[g]; gh.life-=dt;
+    var go=Math.max(0,gh.life/0.34)*0.42;
+    gh.mesh.traverse(function(o){ if(o.material) o.material.opacity=go; });
+    gh.mesh.position.y+=dt*0.35;
+    if(gh.life<=0){
+      scene.remove(gh.mesh);
+      if(ghostPool.length<16) ghostPool.push(gh.mesh);
+      activeGhosts.splice(g,1);
+    }
+  }
+  for(var d=dyingEnemies.length-1;d>=0;d--){
+    var dy=dyingEnemies[d]; dy.life-=dt;
+    var dk=Math.max(0,dy.life/dy.maxLife);
+    dy.mesh.position.x+=dy.kbX*dt; dy.mesh.position.z+=dy.kbZ*dt;
+    dy.kbX*=Math.pow(0.02,dt); dy.kbZ*=Math.pow(0.02,dt);
+    dy.mesh.position.y=Math.sin((1-dk)*Math.PI)*1.15-(1-dk)*0.55;
+    dy.mesh.rotation.y+=dy.spin*dt;
+    dy.mesh.rotation.z=Math.sin((1-dk)*Math.PI)*0.55;
+    var ds=dy.baseScale*(0.25+0.75*dk);
+    dy.mesh.scale.set(ds,ds,ds);
+    if(dy.life<=0){
+      scene.remove(dy.mesh); disposeGroup(dy.mesh); dyingEnemies.splice(d,1);
+    }
+  }
+  if(twinkleStars) twinkleStars.material.opacity=0.45+Math.sin(t*2.7)*0.35;
+  if(moonGlow) moonGlow.material.opacity=0.42+Math.sin(t*0.8)*0.08;
+  if(snowSparkle) snowSparkle.material.opacity=0.45+Math.sin(t*3.4)*0.3;
+  if(iceShine){
+    iceShine.position.x=ICE_LAKE.x+Math.sin(t*0.45)*9;
+    iceShine.material.opacity=0.1+Math.abs(Math.sin(t*0.9))*0.13;
+  }
+  PORTALS.forEach(function(pt,pi){
+    if(pt.ring) pt.ring.rotation.z+=dt*(pi?-1.4:1.4);
+    if(pt.disc) pt.disc.material.opacity=0.24+Math.sin(t*3+pi*2)*0.11;
+  });
+  var twI=0;
+  for(var mk in xmasMatCache){
+    if(mk.charAt(0)==='e') xmasMatCache[mk].opacity=0.68+Math.sin(t*4.2+twI++*1.37)*0.32;
+  }
+  updateSkillPreview(dt,t);
+  /* 自動畫質：慢就降 pixelRatio / 落雪，唔使玩家自己調 */
+  if(dt>0&&dt<0.2) fpsEma=fpsEma*0.96+(1/dt)*0.04;
+  qualityTimer+=dt;
+  if(qualityTimer>2.2&&gameState==='playing'){
+    qualityTimer=0;
+    var cap=window.innerWidth<700?1.6:2;
+    if(fpsEma<42&&qualityLevel<2){
+      qualityLevel++;
+      renderer.setPixelRatio(qualityLevel===1?Math.min(cap,1.25):1);
+      if(snowPoints) snowPoints.geometry.setDrawRange(0,qualityLevel===1?420:240);
+    }else if(fpsEma>57&&qualityLevel>0){
+      qualityLevel--;
+      renderer.setPixelRatio(qualityLevel===0?cap:Math.min(cap,1.25));
+      if(snowPoints) snowPoints.geometry.setDrawRange(0,qualityLevel===0?650:420);
+    }
+  }
 }
 function enemiesInRadius(x,z,r){
   return enemies.filter(function(e){
@@ -2189,34 +2499,32 @@ function applyHealToSlot(slot,amount){
 }
 function executeSkill(slot,carId,x,z,yaw){
   var cb=combatOf(carId);
-  skillVisual(cb.type,x,z,cb.color);
+  skillVisual(cb.type,x,z,cb.color,yaw);
   var list, i, e;
   if(cb.type==='nova'||cb.type==='repel'){
     list=enemiesInRadius(x,z,19);
     list.slice().forEach(function(en){
       var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
       var d=Math.max(1,Math.sqrt(dx*dx+dz*dz));
-      if(!en.isBoss){ en.mesh.position.x+=dx/d*7; en.mesh.position.z+=dz/d*7; }
-      damageEnemyObj(en,cb.type==='nova'?170:120);
+      knockEnemy(en,dx,dz,cb.type==='nova'?21:25,0.55);
+      damageEnemyObj(en,cb.type==='nova'?170:120,{color:'#ff9a3c',particleColor:cb.color,particles:10});
     });
   }else if(cb.type==='magma'||cb.type==='poison'){
     list=enemiesInRadius(x,z,21);
     list.slice().forEach(function(en){
       en.slowT=4;
       if(cb.type==='poison'){ en.poisonT=5; en.poisonDps=32; }
-      damageEnemyObj(en,80);
+      knockEnemy(en,en.mesh.position.x-x,en.mesh.position.z-z,5,0.3);
+      damageEnemyObj(en,80,{color:cb.type==='poison'?'#51ff7a':'#ff9a3c',particleColor:cb.color,particles:8});
     });
   }else if(cb.type==='freezeNova'){
     list=enemiesInRadius(x,z,26);
-    list.slice().forEach(function(en){ en.frozen=Math.max(en.frozen||0,en.isBoss?1.2:3); damageEnemyObj(en,60); });
+    list.slice().forEach(function(en){ en.frozen=Math.max(en.frozen||0,en.isBoss?1.2:3); damageEnemyObj(en,60,{color:'#bfe6ff',particleColor:0x7dd8ff,particles:9}); });
   }else if(cb.type==='vortex'){
     list=enemiesInRadius(x,z,24);
     list.slice().forEach(function(en){
-      if(!en.isBoss){
-        en.mesh.position.x+=(x-en.mesh.position.x)*0.62;
-        en.mesh.position.z+=(z-en.mesh.position.z)*0.62;
-      }
-      damageEnemyObj(en,140);
+      knockEnemy(en,x-en.mesh.position.x,z-en.mesh.position.z,27,0.7);
+      damageEnemyObj(en,140,{color:'#e9d5ff',particleColor:cb.color,particles:10});
     });
   }else if(cb.type==='chain'){
     list=enemies.slice().sort(function(a,b){
@@ -2225,8 +2533,13 @@ function executeSkill(slot,carId,x,z,yaw){
       return da-db;
     }).slice(0,5);
     list.forEach(function(en,i2){
-      explode(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)),0xffc300,14);
-      damageEnemyObj(en,190-i2*28);
+      var chainRing=makeRangeMesh('healShield',0xffc300,0.16);
+      chainRing.scale.setScalar(0.55);
+      chainRing.position.set(en.mesh.position.x,0,en.mesh.position.z);
+      scene.add(chainRing);
+      fxRings.push({mesh:chainRing,life:0.5,maxLife:0.5,kind:'telegraph'});
+      knockEnemy(en,en.mesh.position.x-x,en.mesh.position.z-z,9,0.45);
+      damageEnemyObj(en,190-i2*28,{color:'#ffe27a',particleColor:0xffc300,particles:13});
     });
   }else if(cb.type==='beam'){
     var dir=dirFromYaw(yaw);
@@ -2237,8 +2550,8 @@ function executeSkill(slot,carId,x,z,yaw){
       return along>0&&along<58&&side<(en.isBoss?6:3.6);
     });
     list.slice().forEach(function(en){
-      explode(en.mesh.position.clone().add(new THREE.Vector3(0,2,0)),0xfff3b0,16);
-      damageEnemyObj(en,230);
+      knockEnemy(en,dir.x,dir.z,17,0.55);
+      damageEnemyObj(en,230,{color:'#fff3b0',particleColor:0xfff3b0,particles:14});
     });
     for(i=1;i<=8;i++) explode(new THREE.Vector3(x+dir.x*i*6,2,z+dir.z*i*6),0xfff3b0,5);
   }else if(cb.type==='barrage'){
@@ -2247,7 +2560,7 @@ function executeSkill(slot,carId,x,z,yaw){
         undefined,{homing:2.2,freeze:0,pierce:0});
     }
   }else if(cb.type==='dashRam'){
-    if(slot===1||slot===0) dashTime=Math.max(dashTime,0.45);
+    if(slot===1||slot===0){ dashTime=Math.max(dashTime,0.45); dashTrailT=0.55; }
     var fdir=dirFromYaw(yaw);
     list=enemies.filter(function(en){
       var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
@@ -2255,8 +2568,8 @@ function executeSkill(slot,carId,x,z,yaw){
       return along>-2&&along<17&&side<4.5;
     });
     list.slice().forEach(function(en){
-      if(!en.isBoss){ en.mesh.position.x+=fdir.x*8; en.mesh.position.z+=fdir.z*8; }
-      damageEnemyObj(en,180);
+      knockEnemy(en,fdir.x,fdir.z,30,0.7);
+      damageEnemyObj(en,180,{color:'#ffffff',particleColor:0x9fd8f0,particles:15});
     });
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
@@ -2625,7 +2938,9 @@ function playerShoot(){
   recoil=1; shake=Math.min(0.35,shake+0.12);
   muzzleFlash.position.copy(tipPos);
   muzzleFlash.material.opacity=0.95;
-  muzzleFlash.scale.setScalar(1.7);
+  muzzleFlash.scale.set(2.7,2.7,1);
+  muzzleCore.position.copy(tipPos); muzzleCore.material.opacity=0.95;
+  muzzleCore.rotation.set(Math.random()*3,Math.random()*3,0); muzzleCore.scale.set(1,1,2.1);
   muzzleLight.position.copy(tipPos); muzzleLight.intensity=2.4;
   sfx('shoot');
 }
@@ -2655,8 +2970,10 @@ function killEnemy(index){
       explode(center,c,30);
     });
     var bossPos={x:e.mesh.position.x,z:e.mesh.position.z};
-    scene.remove(e.mesh); disposeGroup(e.mesh);
     enemies.splice(index,1);
+    startDying(e);
+    spawnFloatingText(center.clone().add(new THREE.Vector3(0,2.2,0)),'+1000 分','#ffd76a',6);
+    spawnFloatingText(center.clone().add(new THREE.Vector3(0,0.6,0)),'+5000 🪙','#ffe27a',5.4);
     boss=null; kills++; score+=1000*scoreMult(); runCoins+=5000;
     maybeDropHealthPack(bossPos.x,bossPos.z);
     gainXP(100);
@@ -2677,15 +2994,25 @@ function killEnemy(index){
   }
   explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)),
     e.kind==='reindeer'?0xffd76a:0xbfe6ff,26);
+  explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.5,0)),0xffffff,12);
+  var killRing=makeRangeMesh('healShield',e.kind==='reindeer'?0xffd76a:0x7dd8ff,0.22);
+  killRing.scale.setScalar(0.42);
+  killRing.position.set(e.mesh.position.x,0,e.mesh.position.z);
+  scene.add(killRing);
+  fxRings.push({mesh:killRing,life:0.48,maxLife:0.48,kind:'telegraph'});
   var killPos={x:e.mesh.position.x,z:e.mesh.position.z};
-  scene.remove(e.mesh); disposeGroup(e.mesh);
+  var killScore=(e.kind==='reindeer'?200:120)*scoreMult();
+  var killGain=e.kind==='reindeer'?130:70;
   enemies.splice(index,1);
-  kills++; score+=(e.kind==='reindeer'?200:120)*scoreMult();
+  startDying(e);
+  spawnFloatingText(new THREE.Vector3(killPos.x,4.6,killPos.z),'+'+killScore+' 分','#ffffff',4);
+  spawnFloatingText(new THREE.Vector3(killPos.x,3.55,killPos.z),'+'+killGain+' 🪙','#ffe27a',3.7);
+  kills++; score+=killScore;
   maybeDropHealthPack(killPos.x,killPos.z);
   maybeDropItem(killPos.x,killPos.z);
   gainXP(e.kind==='reindeer'?16:11);
   if(mission&&mission.type==='kills') missionProgressAdd(1);
-  var gain=e.kind==='reindeer'?130:70;
+  var gain=killGain;
   runCoins+=gain;
   toast('擊退'+(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+gain+' 🪙',850);
   if(mp.active&&mp.isHost) mpBroadcast({t:'kill',kind:e.kind,gain:gain});
@@ -2693,10 +3020,15 @@ function killEnemy(index){
 }
 function clearField(){
   enemies.forEach(function(e){ scene.remove(e.mesh); disposeGroup(e.mesh); });
-  bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose(); });
-  particles.forEach(function(p){ scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.material.dispose(); });
-  enemies=[]; bullets=[]; particles=[]; boss=null; bossIntro=0; mp.enemyMap={};
-  stopBossMusic();
+  dyingEnemies.forEach(function(d){ scene.remove(d.mesh); disposeGroup(d.mesh); });
+  fxRings.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
+  activeGhosts.forEach(function(gh){ scene.remove(gh.mesh); if(ghostPool.length<16) ghostPool.push(gh.mesh); });
+  bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.material.dispose();
+    b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); }); });
+  particles.forEach(function(pt){ recycleParticle(pt); });
+  enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
+  boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0;
+  if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
   floatingTexts.forEach(function(ft){ scene.remove(ft.mesh);
@@ -2732,7 +3064,6 @@ function beginRun(isMP){
             :'戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',2000);
   ensureAudio();
   playMusic(trackForVehicle(save.equipped));
-  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -2754,7 +3085,6 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
-  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -2797,12 +3127,14 @@ function initPreview(){
   var pc=el('previewCanvas');
   previewRenderer=new THREE.WebGLRenderer({canvas:pc,antialias:true,alpha:true});
   previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  if(THREE.ACESFilmicToneMapping!==undefined){ previewRenderer.toneMapping=THREE.ACESFilmicToneMapping; previewRenderer.toneMappingExposure=1.12; }
   previewScene=new THREE.Scene();
   previewCamera=new THREE.PerspectiveCamera(42,2,0.1,100);
   previewCamera.position.set(5.6,4.2,7.4);
   previewCamera.lookAt(0,1.15,0);
   previewScene.add(new THREE.HemisphereLight(0xffffff,0x445577,1.15));
   var dl=new THREE.DirectionalLight(0xffffff,1.7); dl.position.set(5,9,6); previewScene.add(dl);
+  var rim=new THREE.DirectionalLight(0xff9ec7,0.8); rim.position.set(-6,4,-6); previewScene.add(rim);
   var disc=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.3,0.28,40),mat(0x2b4a7a,0.7,0.1));
   disc.position.y=-0.16; previewScene.add(disc);
   var ring=new THREE.Mesh(new THREE.TorusGeometry(3.1,0.07,10,48),new THREE.MeshBasicMaterial({color:0xffd76a}));
@@ -3066,7 +3398,7 @@ function updatePlayer(dt){
   if(dashQueued){
     dashQueued=false;
     if(dashCooldown<=0&&energy>=22){
-      dashTime=0.3; dashCooldown=2.5; energy-=22;
+      dashTime=0.3; dashCooldown=2.5; energy-=22; dashTrailT=Math.max(dashTrailT,0.34);
       sfx('dash'); vibrate(25);
       explode(player.position.clone().add(new THREE.Vector3(0,0.5,0)),0x7df9ff,8);
     }else if(dashCooldown>0){
@@ -3074,6 +3406,10 @@ function updatePlayer(dt){
     }
   }
   if(dashTime>0)dashTime-=dt;
+  if(dashTrailT>0){
+    dashTrailT-=dt; ghostTimer-=dt;
+    if(ghostTimer<=0){ ghostTimer=0.045; spawnDashGhost(); }
+  }
   if(dashCooldown>0)dashCooldown-=dt;
   energy=Math.min(100,energy+dt*13);
   shield=Math.min(50,shield+dt*2.2);
@@ -3081,6 +3417,7 @@ function updatePlayer(dt){
   if(fireHeld) playerShoot();
   recoil=Math.max(0,recoil-dt*7);
   muzzleFlash.material.opacity=Math.max(0,muzzleFlash.material.opacity-dt*9);
+  muzzleCore.material.opacity=Math.max(0,muzzleCore.material.opacity-dt*11);
   muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*22);
 
   var aimTarget=target?target.mesh.position:
@@ -3096,6 +3433,20 @@ function updateEnemies(dt){
   if(spawnTimer<=0){ spawnTimer=interval; spawnEnemy(); if(survival>70&&Math.random()<0.5) spawnEnemy(); }
   for(var i=enemies.length-1;i>=0;i--){
     var e=enemies[i];
+    if(e.numT>0) e.numT-=dt;
+    if(e.stunT>0) e.stunT-=dt;
+    if(e.kbX||e.kbZ){
+      e.mesh.position.x+=e.kbX*dt; e.mesh.position.z+=e.kbZ*dt;
+      var kbDecay=Math.pow(0.015,dt); e.kbX*=kbDecay; e.kbZ*=kbDecay;
+      if(Math.abs(e.kbX)<0.05) e.kbX=0;
+      if(Math.abs(e.kbZ)<0.05) e.kbZ=0;
+      collideObstacles(e.mesh.position,e.isBoss?2.6:1.8);
+    }
+    if(e.hitScale>0){
+      e.hitScale=Math.max(0,e.hitScale-dt*6);
+      var hs=(e.isBoss?2.15:1)*(1+Math.sin(e.hitScale*Math.PI)*0.09);
+      e.mesh.scale.set(hs,hs*(1-Math.sin(e.hitScale*Math.PI)*0.05),hs);
+    }
     /* 狀態效果：冰凍 / 減速 / 中毒 */
     if(e.poisonT>0){
       e.poisonT-=dt;
@@ -3106,7 +3457,7 @@ function updateEnemies(dt){
     var frozenNow=e.frozen>0;
     if(frozenNow) e.frozen-=dt;
     if(e.slowT>0) e.slowT-=dt;
-    var speedFactor=frozenNow?0:(e.slowT>0?0.45:1);
+    var speedFactor=(frozenNow||e.stunT>0)?0:(e.slowT>0?0.45:1);
     if(e.barFg) e.barFg.material.color.setHex(frozenNow?0x7dd8ff:(e.isBoss?0xffd76a:0x51ff7a));
     /* 目標：最近嘅存活玩家（單人=自己；多人房主計全隊） */
     var tp={x:player.position.x,z:player.position.z,slot:1};
@@ -3167,13 +3518,13 @@ function updateEnemies(dt){
       e.mesh.rotation.z=Math.sin(survival*2.8+e.phase)*0.06;
     }
     collideObstacles(e.mesh.position,1.8);
-    if(!frozenNow) e.shootCd-=dt;
+    if(!frozenNow&&!(e.stunT>0)) e.shootCd-=dt;
     if(attackingTree&&dist<11&&!frozenNow){
       treeHp-=(e.kind==='reindeer'?16:11)*dt*2.2;
       if(Math.random()<0.25) explode(new THREE.Vector3(BIG_TREE_POS.x,3,BIG_TREE_POS.z),0xff9a3c,2);
       updateMissionBar();
     }
-    if(e.shootCd<=0&&dist<62&&!frozenNow&&!attackingTree){
+    if(e.shootCd<=0&&dist<62&&!frozenNow&&!(e.stunT>0)&&!attackingTree){
       var tipPos=new THREE.Vector3();
       e.mesh.userData.barrelTip.getWorldPosition(tipPos);
       if(e.isBoss){
@@ -3200,10 +3551,11 @@ function updateEnemies(dt){
     var frac=Math.max(0,e.hp/e.maxHp);
     e.barFg.scale.x=frac;
     e.barFg.position.x=-(1-frac)*1.05;
-    if(e.flash>0){
+    if(e.flash>0||e._flashWas){
       e.flash-=dt;
+      e._flashWas=e.flash>0;
       e.mesh.traverse(function(o){
-        if(o.material&&o.material.emissive) o.material.emissive.setHex(e.flash>0?0x661111:0x000000);
+        if(o.material&&o.material.emissive) o.material.emissive.setHex(e.flash>0?0xaa2222:0x000000);
       });
     }
     if(dist<(e.isBoss?5.2:3.4)&&!attackingTree&&!frozenNow){
@@ -3234,6 +3586,8 @@ function updateBullets(dt){
       }
     }
     b.mesh.position.addScaledVector(b.vel,dt);
+    b.trailT-=dt;
+    if(b.trailT<=0){ b.trailT=b.friendly?0.035:0.06; spawnTrailParticle(b.mesh.position,b.color); }
     var dead=b.life<=0||b.mesh.position.y<0.05;
     if(!dead&&b.friendly&&!b.visualOnly){
       /* 打薑餅屋：扣屋血，爆屋跌禮物 */
@@ -3274,13 +3628,13 @@ function updateBullets(dt){
         if(dx*dx+dz*dz<(e.isBoss?13.5:5.0)&&Math.abs(dy)<(e.isBoss?4.0:1.9)){
           if(b.hitIds&&b.hitIds[e.id]) continue;
           if(b.hitIds) b.hitIds[e.id]=true;
-          e.hp-=b.damage; e.flash=0.13;
           if(b.freeze>0&&Math.random()<0.22+0.16*b.freeze)
             e.frozen=Math.max(e.frozen||0,e.isBoss?0.5:1.1+0.5*b.freeze);
-          explode(b.mesh.position.clone(),b.freeze>0?0x7dd8ff:0xffd76a,7);
+          knockEnemy(e,b.vel.x,b.vel.z,3.2,0.12);
           score+=10*scoreMult();
           sfx('enemyHit');
-          if(e.hp<=0) killEnemy(j);
+          damageEnemyObj(e,b.damage,{color:'#ffd76a',
+            particleColor:b.freeze>0?0x7dd8ff:0xffd76a,particles:7});
           if(b.pierce>0){ b.pierce--; }
           else dead=true;
           break;
@@ -3323,7 +3677,8 @@ function updateBullets(dt){
         }
         sfx('explosion');
       }
-      scene.remove(b.mesh); b.mesh.geometry.dispose(); b.mesh.material.dispose();
+      scene.remove(b.mesh); b.mesh.material.dispose();
+      b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); });
       bullets.splice(i,1);
     }
   }
@@ -3331,12 +3686,12 @@ function updateBullets(dt){
     var pt=particles[p];
     pt.life-=dt;
     if(pt.grow){ var gs=1+dt*pt.grow; pt.mesh.scale.x*=gs; pt.mesh.scale.y*=gs; pt.mesh.material.opacity=Math.max(0,pt.life*1.6); }
-    else pt.vel.y-=17*dt;
+    else if(!pt.trail) pt.vel.y-=17*dt;
     pt.mesh.position.addScaledVector(pt.vel,dt);
     if(pt.mesh.position.y<0.15){ pt.mesh.position.y=0.15; pt.vel.y*=-0.35; }
-    pt.mesh.material.opacity=Math.max(0,pt.life*1.8);
+    pt.mesh.material.opacity=Math.max(0,Math.min(pt.trail?0.55:1,pt.life*1.8));
     if(pt.life<=0){
-      scene.remove(pt.mesh); pt.mesh.geometry.dispose(); pt.mesh.material.dispose();
+      recycleParticle(pt);
       particles.splice(p,1);
     }
   }
@@ -3446,8 +3801,8 @@ function animate(){
   }
   updateSnowfall(dt,clock.elapsedTime);
   updateMeteors(dt);
+  updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
-  syncBossMusic();
   renderer.render(scene,camera);
 }
 
@@ -3965,7 +4320,7 @@ function mpGuestOnData(msg){
     toast('🎄 聖誕樹燈串連鎖爆炸！',1700); sfx('bossDown');
   }else if(msg.t==='skillFx'){
     var cbF=combatOf(msg.carId);
-    skillVisual(cbF.type,msg.x,msg.z,cbF.color);
+    skillVisual(cbF.type,msg.x,msg.z,cbF.color,msg.yaw||0);
     if(msg.slot!==mp.mySlot) toast('P'+msg.slot+' '+cbF.icon+' '+cbF.skill+'！',1500);
     sfx('bossDown');
   }else if(msg.t==='buff'){
@@ -4109,6 +4464,12 @@ function mpGuestTick(dt){
   mpInterpRemotes(dt);
   /* 敵人插值（位置由房主快照） */
   enemies.forEach(function(e){
+    if(e.flash>0){
+      e.flash-=dt;
+      e.mesh.traverse(function(o){
+        if(o.material&&o.material.emissive) o.material.emissive.setHex(e.flash>0?0xaa2222:0x000000);
+      });
+    }
     if(e.tx===undefined) return;
     var k=Math.min(1,dt*10);
     e.mesh.position.x+=(e.tx-e.mesh.position.x)*k;
@@ -4144,7 +4505,8 @@ function mpGuestMakeEnemy(se){
   scene.add(mesh);
   var e={id:se.id,mesh:mesh,kind:se.kind,isBoss:!!se.isBoss,hp:se.hp,maxHp:se.maxHp,
     bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
-    tx:se.x,ty:se.y||0,tz:se.z,tRot:se.rot||0,speed:0,shootCd:999};
+    tx:se.x,ty:se.y||0,tz:se.z,tRot:se.rot||0,speed:0,shootCd:999,
+    kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0};
   mp.enemyMap[se.id]=e;
   enemies.push(e);
   return e;
@@ -4181,7 +4543,9 @@ function mpApplySnapshot(msg){
     if(!seen[e2.id]){
       explode(e2.mesh.position.clone().add(new THREE.Vector3(0,1.6,0)),
         e2.isBoss?0xffd76a:0xbfe6ff,e2.isBoss?36:18);
-      scene.remove(e2.mesh); disposeGroup(e2.mesh);
+      spawnFloatingText(e2.mesh.position.clone().add(new THREE.Vector3(0,4.4,0)),
+        e2.isBoss?'+1000 分':'+分','#ffffff',4);
+      startDying(e2);
       delete mp.enemyMap[e2.id];
       if(boss===e2) boss=null;
       enemies.splice(i,1);
