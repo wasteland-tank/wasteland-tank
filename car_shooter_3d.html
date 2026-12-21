@@ -327,7 +327,7 @@ var VEHICLES=[
   {id:'chiikawa',name:'吉伊卡哇',price:2000,  kind:'chiikawa',color:0xffffff,accent:0xff8fab, css:'#ffffff'},
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'}
 ];
-var APP_VERSION='3d-v15-beauty-skill';
+var APP_VERSION='3d-v17-fluffy-bounce-xmas-music';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -352,7 +352,7 @@ var CAR_COMBAT={
   cinnamon:{weapon:'☁️ 雲朵泡泡炮',wdesc:'軟綿綿泡泡彈',skill:'玉桂旋風',icon:'🌪️',type:'vortex',cd:17,color:0x9fd8f0,sdesc:'捲起旋風吸住敵人並造成傷害'},
   kuromi:{weapon:'💜 愛心惡作劇炮',wdesc:'紫色愛心彈，惡作劇滿分',skill:'愛心衝擊波',icon:'💜',type:'nova',cd:15,color:0xff5d8f,sdesc:'爆發愛心衝擊波，範圍傷害並震退敵人'},
   purin:{weapon:'🍮 布甸彈炮',wdesc:'Q 彈布甸彈',skill:'回血光環',icon:'🍮',type:'healAura',cd:24,color:0xffd76a,sdesc:'全隊回復 250 生命（多人合作全隊受惠）'},
-  maltese:{weapon:'🫧 線條泡泡炮',wdesc:'白色泡泡彈，輕快連射',skill:'衝刺撞擊',icon:'💨',type:'dashRam',cd:12,color:0xffffff,sdesc:'向前高速衝刺，撞飛沿途敵人'},
+  maltese:{weapon:'🫧 線條泡泡炮',wdesc:'白色泡泡彈，輕快連射',skill:'毛絨彈跳',icon:'🐾',type:'fluffyBounce',cd:12,color:0x38b6ff,sdesc:'原地彈起再重重落地，毛絨衝擊波震飛周圍敵人'},
   golden:{weapon:'🪙 金幣炮',wdesc:'金光閃閃金幣彈',skill:'金幣雨',icon:'🪙',type:'coins',cd:20,color:0xffd76a,sdesc:'即時獲得 300 金幣並加速 5 秒'},
   usagi:{weapon:'🥕 跳跳胡蘿蔔炮',wdesc:'彈跳胡蘿蔔彈，活潑好動',skill:'連環跳彈',icon:'🐰',type:'barrage',cd:16,color:0xff9a3c,sdesc:'一次射出 10 發追蹤跳彈，自動追敵'},
   miffy:{weapon:'🌙 月亮光炮',wdesc:'柔和月光彈',skill:'月亮光束',icon:'🌙',type:'beam',cd:17,color:0xfff3b0,sdesc:'向前射出貫穿光束，沿途敵人全部受傷'},
@@ -361,11 +361,16 @@ var CAR_COMBAT={
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
-/* ---------- 音樂與音效（全部原創合成，失敗絕不阻遊戲） ----------
-   所有旋律均為原創：卡通車用可愛音樂盒/晶片風、主頁用日式史詩風，
-   不使用任何既有角色主題曲或動畫主題曲旋律。 */
+/* ---------- 音樂與音效（合成，失敗絕不阻遊戲） ----------
+   卡通車旋律為原創；正常遊戲用公有領域《Jingle Bells》旋律重新編曲
+   （鈴鐺主音＋雪橇鈴＋和弦＋低音）；不使用任何既有角色/動畫主題曲。 */
 var audioCtx=null, musicGain=null, sfxGain=null;
 var desiredTrack=null, playingTrack=null, musicTimer=null, musicStep=0, nextStepTime=0;
+var musicDucked=false; /* Boss 期間壓低背景音樂，突出出場/戰鬥音效 */
+function setMusicDuck(on){
+  musicDucked=!!on;
+  try{ if(musicGain&&gameState!=='paused') musicGain.gain.value=musicDucked?0.26:0.5; }catch(e){}
+}
 /* 主頁音樂：Lam 本人作品 merry_christmax.ogg（與 HTML 同目錄，檔案較細載入快）；
    唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 merry_christmax.mp3；
    OGG 載入/播放失敗亦退回 MP3，MP3 再失敗先退回下方原創合成主頁主題，絕不阻遊戲。 */
@@ -495,6 +500,8 @@ function sfx(name){
     }
     else if(name==='explosion'){ noiseAt(t,0.5,0.22,420,'lowpass'); toneAt(120,t,0.45,'sine',0.16,sfxGain,38); }
     else if(name==='playerHit'){ toneAt(150,t,0.16,'sawtooth',0.09,sfxGain,70); noiseAt(t,0.14,0.1,700,'lowpass'); }
+    else if(name==='boing'){ toneAt(240,t,0.34,'sine',0.11,sfxGain,880); toneAt(480,t+0.05,0.28,'triangle',0.05,sfxGain,1320); }
+    else if(name==='thud'){ noiseAt(t,0.32,0.2,360,'lowpass'); toneAt(150,t,0.34,'sine',0.18,sfxGain,45); toneAt(520,t,0.16,'triangle',0.05,sfxGain,180); }
     else if(name==='dash'){ noiseAt(t,0.28,0.09,1400,'bandpass'); toneAt(500,t,0.26,'sine',0.05,sfxGain,1250); }
     else if(name==='coin'){ toneAt(1180,t,0.09,'sine',0.06); toneAt(1560,t+0.07,0.14,'sine',0.06); }
     else if(name==='heal'){ [659,784,988,1319].forEach(function(f,i){ toneAt(f,t+i*0.07,0.22,'sine',0.075); }); }
@@ -548,7 +555,17 @@ var TRACKS={
     bass:[48,0,55,0,45,0,55,0, 41,0,48,0,43,0,50,0]},
   hachiware:{bpm:118,wave:'triangle',vol:0.11,drum:'cute',
     mel:[74,79,83,79,86,83,79,74, 76,81,84,81,79,0,76,0, 74,79,83,88,86,83,81,79, 81,79,76,74,79,0,0,0],
-    bass:[43,0,50,0,48,0,50,0, 43,0,50,0,45,0,50,0]}
+    bass:[43,0,50,0,48,0,50,0, 43,0,50,0,45,0,50,0]},
+  /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
+  xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
+    mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
+         76,0,79,0,72,0,74,0, 76,0,0,0,0,0,0,0,
+         77,0,77,0,77,0,77,0, 77,0,76,0,76,0,76,0,
+         76,0,74,0,74,0,76,0, 74,0,0,0,79,0,0,0],
+    bass:[48,43,48,43, 48,43,48,43, 48,43,43,47, 48,43,48,43,
+          41,48,41,48, 48,43,48,43, 43,47,43,47, 43,47,43,0],
+    chords:[[60,64,67],[60,64,67],[60,64,67],[60,64,67],
+            [65,69,72],[60,64,67],[67,71,74],[67,71,74]]}
 };
 function trackForVehicle(id){
   return TRACKS[id]?id:'battle';
@@ -556,8 +573,13 @@ function trackForVehicle(id){
 function scheduleStep(track,step,when){
   var mel=track.mel[step%track.mel.length];
   if(mel){
-    toneAt(midiHz(mel),when,0.34,track.wave,track.vol,musicGain);
+    toneAt(midiHz(mel),when,track.bell?0.55:0.34,track.wave,track.vol,musicGain);
     if(track.box) toneAt(midiHz(mel+12),when,0.2,'sine',track.vol*0.35,musicGain);
+    if(track.bell) toneAt(midiHz(mel+19),when,0.16,'sine',track.vol*0.16,musicGain);
+  }
+  if(track.chords&&(step%8===0||step%8===4)){
+    var chord=track.chords[Math.floor(step/8)%track.chords.length];
+    chord.forEach(function(n){ toneAt(midiHz(n),when,0.95,'triangle',0.032,musicGain); });
   }
   if(step%2===0){
     var b=track.bass[(step/2)%track.bass.length];
@@ -593,6 +615,11 @@ function scheduleStep(track,step,when){
   }else if(track.drum==='soft'){
     if(beat===0||beat===4) toneAt(130,when,0.22,'sine',0.07,musicGain,75);
     if(beat===6) noiseAt(when,0.04,0.025,4000,'highpass',musicGain);
+  }else if(track.drum==='sleigh'){
+    /* 雪橇鈴：每半拍一下，強拍較響；加輕鼓保持歡快節奏 */
+    noiseAt(when,0.05,beat%2===0?0.034:0.02,7200,'highpass',musicGain);
+    if(beat===0||beat===4) toneAt(140,when,0.2,'sine',0.09,musicGain,75);
+    if(beat===2||beat===6) noiseAt(when,0.05,0.03,3200,'bandpass',musicGain);
   }
 }
 function musicSchedulerTick(){
@@ -612,7 +639,7 @@ function playSynthMusic(id){
     if(!save.musicOn){ stopMusic(true); return; }
     if(playingTrack===id&&musicTimer) return;
     if(!ensureAudio()) return;
-    try{ if(musicGain&&gameState!=='paused') musicGain.gain.value=0.5; }catch(e){}
+    try{ if(musicGain&&gameState!=='paused') musicGain.gain.value=musicDucked?0.26:0.5; }catch(e){}
     stopMusic(true);
     playingTrack=id; musicStep=0;
     nextStepTime=audioCtx.currentTime+0.06;
@@ -1712,6 +1739,7 @@ var enemies=[], bullets=[], particles=[];
 var dyingEnemies=[], fxRings=[], ghostPool=[], activeGhosts=[];
 var particlePool=[], particleGeo=null, bulletGeoCache={};
 var skillPreview=null, skillPreviewKey='', dashTrailT=0, ghostTimer=0;
+var bounceAnims=[], pendingBounceImpacts=[]; /* 毛絨彈跳動畫＋房主權威落地結算 */
 var qualityLevel=0, fpsEma=60, qualityTimer=0;
 var healthPacks=[], healthPackSeq=0, floatingTexts=[];
 var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
@@ -1923,6 +1951,7 @@ function spawnBoss(){
     frozen:0,slowT:0,poisonT:0,poisonDps:0,kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0};
   enemies.push(boss);
   bossIntro=2.5;
+  setMusicDuck(true); /* Boss 期間壓低聖誕音樂 */
   showBanner('🎅 聖誕老人 BOSS 登場！',2400);
   sfx('boss'); vibrate([80,40,120]);
   var center=mesh.position.clone().add(new THREE.Vector3(0,4,0));
@@ -2229,11 +2258,10 @@ function activateSkill(){
   if(skillCd>0){ toast(cb.icon+' '+cb.skill+' 冷卻中 '+Math.ceil(skillCd)+'s',900); return; }
   skillCd=cb.cd; skillCdMax=cb.cd;
   showBanner(cb.icon+' '+cb.skill+'！',1300);
-  sfx('bossDown'); vibrate([50,30,80]);
+  if(cb.type!=='fluffyBounce'){ sfx('bossDown'); vibrate([50,30,80]); }
   if(mp.active&&!mp.isHost){
     /* 客人：本地視覺效果，實際傷害/治療由房主執行 */
-    skillVisual(cb.type,player.position.x,player.position.z,cb.color,bodyYaw);
-    if(cb.type==='dashRam'){ dashTime=Math.max(dashTime,0.45); dashTrailT=0.55; }
+    skillVisual(cb.type,player.position.x,player.position.z,cb.color,bodyYaw,mp.mySlot);
     if(cb.type==='coins'){ speedTimer=Math.max(speedTimer,5); }
     mpSendHost({t:'skill',carId:save.equipped,x:mpR2(player.position.x),z:mpR2(player.position.z),yaw:mpR2(bodyYaw)});
   }else{
@@ -2248,7 +2276,7 @@ function skillRangeFor(type){
   if(type==='magma'||type==='poison') return {shape:'circle',r:21};
   if(type==='freezeNova') return {shape:'circle',r:26};
   if(type==='vortex') return {shape:'circle',r:24};
-  if(type==='dashRam') return {shape:'corridor',len:19,wid:9,back:2};
+  if(type==='fluffyBounce') return {shape:'circle',r:17};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -2259,28 +2287,31 @@ function makeRangeMesh(type,color,opacity){
   var range=skillRangeFor(type), grp=new THREE.Group();
   var discMat=new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:opacity,
     blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  var ringMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:Math.min(1,opacity*3.2),
-    blending:THREE.AdditiveBlending,depthWrite:false});
+  /* 邊界用技能色＋正常混合：白色 additive 喺雪地會被洗走，睇唔清；
+     毛絨彈跳用天藍、月亮光束係淡黃，邊界改用飽和色先喺雪面跳出嚟 */
+  var ringColor=(color===0xffffff)?0x38b6ff:((color===0xfff3b0)?0xffd60a:color);
+  var ringMat=new THREE.MeshBasicMaterial({color:ringColor,transparent:true,opacity:Math.min(0.95,opacity*4.5),
+    depthWrite:false});
   if(range.shape==='corridor'){
     var plane=new THREE.Mesh(new THREE.PlaneGeometry(range.wid,range.len),discMat);
     plane.rotation.x=-Math.PI/2;
     plane.position.set(0,0.16,range.len/2-(range.back||0));
     grp.add(plane);
     [-1,1].forEach(function(side){
-      var edge=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.12,range.len),ringMat);
+      var edge=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.16,range.len),ringMat);
       edge.position.set(side*range.wid/2,0.2,range.len/2-(range.back||0));
       grp.add(edge);
     });
-    var cap=new THREE.Mesh(new THREE.BoxGeometry(range.wid,0.12,0.22),ringMat);
+    var cap=new THREE.Mesh(new THREE.BoxGeometry(range.wid,0.16,0.38),ringMat);
     cap.position.set(0,0.2,range.len-(range.back||0)); grp.add(cap);
   }else{
     var disc=new THREE.Mesh(new THREE.CircleGeometry(range.r,48),discMat);
     disc.rotation.x=-Math.PI/2; disc.position.y=0.15; grp.add(disc);
-    var ring=new THREE.Mesh(new THREE.TorusGeometry(range.r,0.16,8,64),ringMat);
+    var ring=new THREE.Mesh(new THREE.TorusGeometry(range.r,0.3,8,64),ringMat);
     ring.rotation.x=Math.PI/2; ring.position.y=0.2; grp.add(ring);
     for(var i=0;i<16;i++){ /* 虛線感刻度，範圍邊界更清楚 */
       var a=i/16*Math.PI*2;
-      var tick=new THREE.Mesh(new THREE.BoxGeometry(0.32,0.14,1.5),ringMat);
+      var tick=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.18,2.2),ringMat);
       tick.position.set(Math.cos(a)*range.r,0.22,Math.sin(a)*range.r);
       tick.rotation.y=-a; grp.add(tick);
     }
@@ -2288,7 +2319,124 @@ function makeRangeMesh(type,color,opacity){
   grp.userData.range=range;
   return grp;
 }
-function skillVisual(type,x,z,color,yaw){
+
+/* ----- 毛絨彈跳：蹲低蓄力 → 彈起拉長 → 落地壓扁＋衝擊波 -----
+   傷害喺落地嗰刻先結算（房主權威 pendingBounceImpacts），
+   客人端同其他玩家經 skillFx 只播同一套動畫/特效。 */
+var BOUNCE_LAND_T=0.58, BOUNCE_TOTAL_T=0.8, BOUNCE_RADIUS=17, BOUNCE_DAMAGE=110;
+function bounceMeshForSlot(slot){
+  if(!mp.active||slot===mp.mySlot||(mp.isHost&&slot===1)||slot===0) return player;
+  var en=mp.players[slot];
+  return en?en.mesh:null;
+}
+function startFluffyBounce(slot,x,z){
+  var mesh=bounceMeshForSlot(slot);
+  if(!mesh) return;
+  for(var i=0;i<bounceAnims.length;i++)
+    if(bounceAnims[i].mesh===mesh) return; /* 本地已播緊，唔好同 skillFx 重複 */
+  var shadow=new THREE.Mesh(new THREE.CircleGeometry(2.3,28),
+    new THREE.MeshBasicMaterial({color:0x0b1e3a,transparent:true,opacity:0.42,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;
+  shadow.position.set(mesh.position.x,0.13,mesh.position.z);
+  scene.add(shadow);
+  bounceAnims.push({mesh:mesh,slot:slot,t:0,landed:false,shadow:shadow,
+    baseY:mesh.position.y||0,trailT:0,
+    isLocal:(!mp.active||slot===mp.mySlot||(mp.isHost&&slot===1)||slot===0)});
+  sfx('boing');
+  if(!mp.active||slot===mp.mySlot) vibrate(30);
+}
+function fluffyBounceImpactFx(x,z,isLocal){
+  var c=new THREE.Vector3(x,0.8,z);
+  explode(c,0xffffff,30); explode(c,0x9fd8f0,22); explode(c,0x38b6ff,14);
+  [BOUNCE_RADIUS,BOUNCE_RADIUS*0.78].forEach(function(targetR,wi){
+    var wave=new THREE.Mesh(new THREE.TorusGeometry(1,0.07,8,64),
+      new THREE.MeshBasicMaterial({color:wi?0xffffff:0x38b6ff,transparent:true,opacity:0.95,
+        depthWrite:false}));
+    wave.rotation.x=Math.PI/2; wave.position.set(x,0.42,z); scene.add(wave);
+    fxRings.push({mesh:wave,life:0.55+wi*0.12,maxLife:0.55+wi*0.12,kind:'wave',
+      targetR:targetR,delay:wi*0.07});
+  });
+  var disc=new THREE.Mesh(new THREE.CircleGeometry(BOUNCE_RADIUS,48),
+    new THREE.MeshBasicMaterial({color:0x38b6ff,transparent:true,opacity:0.22,
+      depthWrite:false,side:THREE.DoubleSide}));
+  disc.rotation.x=-Math.PI/2; disc.position.set(x,0.16,z); scene.add(disc);
+  fxRings.push({mesh:disc,life:0.45,maxLife:0.45,kind:'telegraph'});
+  muzzleLight.position.set(x,2.2,z); muzzleLight.intensity=4;
+  shake=Math.min(0.75,shake+(isLocal?0.42:0.2));
+  sfx('thud');
+  if(isLocal) vibrate([60,30,70]);
+}
+function fluffyBounceDamage(slot,x,z){
+  enemiesInRadius(x,z,BOUNCE_RADIUS).slice().forEach(function(en){
+    var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+    var d=Math.max(0.001,Math.sqrt(dx*dx+dz*dz));
+    if(en.isBoss){ /* Boss 只受減弱擊退＋短硬直，唔會俾人彈走 */
+      en.kbX=(en.kbX||0)+dx/d*6; en.kbZ=(en.kbZ||0)+dz/d*6;
+      en.stunT=Math.max(en.stunT||0,0.25);
+    }else knockEnemy(en,dx,dz,24,0.65);
+    damageEnemyObj(en,BOUNCE_DAMAGE,{color:'#7dd8ff',particleColor:0x9fd8f0,particles:14});
+  });
+}
+function updateBounceAnims(dt){
+  if(gameState==='paused') return;
+  for(var i=bounceAnims.length-1;i>=0;i--){
+    var a=bounceAnims[i]; a.t+=dt;
+    var mesh=a.mesh, sy=1, sxz=1, lift=0;
+    if(a.t<0.14){ /* 蹲低蓄力壓扁 */
+      var k1=a.t/0.14; sy=1-0.3*k1; sxz=1+0.18*k1;
+    }else if(a.t<BOUNCE_LAND_T){ /* 彈起拉長，拋物線 */
+      var k2=(a.t-0.14)/(BOUNCE_LAND_T-0.14);
+      lift=Math.sin(k2*Math.PI)*6.5;
+      sy=1.16; sxz=0.9;
+      a.trailT-=dt;
+      if(a.trailT<=0){ a.trailT=0.04;
+        spawnTrailParticle(mesh.position.clone().add(new THREE.Vector3(
+          (Math.random()-0.5)*1.6,0.7+Math.random()*1.4,(Math.random()-0.5)*1.6)),0xffffff);
+        spawnTrailParticle(mesh.position.clone().add(new THREE.Vector3(0,0.4,0)),0x9fd8f0);
+      }
+    }else{ /* 落地壓扁再回彈 */
+      if(!a.landed){
+        a.landed=true;
+        fluffyBounceImpactFx(mesh.position.x,mesh.position.z,a.isLocal);
+      }
+      var k3=Math.min(1,(a.t-BOUNCE_LAND_T)/(BOUNCE_TOTAL_T-BOUNCE_LAND_T));
+      var squash=Math.sin(k3*Math.PI);
+      sy=1-0.34*squash; sxz=1+0.24*squash;
+    }
+    mesh.position.y=a.baseY+lift;
+    mesh.scale.set(sxz,sy,sxz);
+    if(a.shadow){ /* 地面影跟車縮細，睇得出跳起高度 */
+      a.shadow.position.x=mesh.position.x; a.shadow.position.z=mesh.position.z;
+      var ss=Math.max(0.42,1-lift/11);
+      a.shadow.scale.set(ss,ss,1);
+      a.shadow.material.opacity=0.42*ss;
+    }
+    if(a.t>=BOUNCE_TOTAL_T){
+      mesh.position.y=a.baseY; mesh.scale.set(1,1,1);
+      if(a.shadow){ scene.remove(a.shadow); disposeGroup(a.shadow); }
+      bounceAnims.splice(i,1);
+    }
+  }
+  for(var j=pendingBounceImpacts.length-1;j>=0;j--){
+    var pd=pendingBounceImpacts[j]; pd.t-=dt;
+    if(pd.t<=0){
+      var m=bounceMeshForSlot(pd.slot);
+      fluffyBounceDamage(pd.slot,m?m.position.x:pd.x,m?m.position.z:pd.z);
+      pendingBounceImpacts.splice(j,1);
+      updateHUD();
+    }
+  }
+}
+function skillVisual(type,x,z,color,yaw,slot){
+  if(type==='fluffyBounce'){
+    /* 先顯示落地衝擊範圍預警，再播彈跳動畫；衝擊波/傷害等落地 */
+    var tg=makeRangeMesh(type,0x38b6ff,0.2);
+    tg.position.set(x,0,z); scene.add(tg);
+    fxRings.push({mesh:tg,life:BOUNCE_LAND_T+0.18,maxLife:BOUNCE_LAND_T+0.18,kind:'telegraph',
+      followMesh:bounceMeshForSlot(slot===undefined?(mp.active?mp.mySlot:0):slot)});
+    startFluffyBounce(slot===undefined?(mp.active?mp.mySlot:0):slot,x,z);
+    return;
+  }
   var c=new THREE.Vector3(x,1.6,z);
   explode(c,color||0xffd76a,26); explode(c,0xffffff,14);
   var range=skillRangeFor(type);
@@ -2372,7 +2520,7 @@ function updateSkillPreview(dt,t){
   }
   var pulse=0.82+Math.sin(t*5.2)*0.18;
   skillPreview.traverse(function(o){
-    if(o.material) o.material.opacity=(o.geometry&&o.geometry.type==='CircleGeometry'||o.geometry&&o.geometry.type==='PlaneGeometry')?0.1*pulse:0.42*pulse;
+    if(o.material) o.material.opacity=(o.geometry&&o.geometry.type==='CircleGeometry'||o.geometry&&o.geometry.type==='PlaneGeometry')?0.18*pulse:0.88*pulse;
   });
 }
 function spawnDashGhost(){
@@ -2414,6 +2562,7 @@ function updateFx(dt,t){
     var fx=fxRings[i];
     if(fx.delay>0){ fx.delay-=dt; fx.mesh.visible=false; continue; }
     fx.mesh.visible=true;
+    if(fx.followMesh){ fx.mesh.position.x=fx.followMesh.position.x; fx.mesh.position.z=fx.followMesh.position.z; }
     fx.life-=dt;
     var k=Math.max(0,fx.life/fx.maxLife);
     if(fx.kind==='wave'){
@@ -2469,6 +2618,7 @@ function updateFx(dt,t){
   for(var mk in xmasMatCache){
     if(mk.charAt(0)==='e') xmasMatCache[mk].opacity=0.68+Math.sin(t*4.2+twI++*1.37)*0.32;
   }
+  updateBounceAnims(dt);
   updateSkillPreview(dt,t);
   /* 自動畫質：慢就降 pixelRatio / 落雪，唔使玩家自己調 */
   if(dt>0&&dt<0.2) fpsEma=fpsEma*0.96+(1/dt)*0.04;
@@ -2499,7 +2649,7 @@ function applyHealToSlot(slot,amount){
 }
 function executeSkill(slot,carId,x,z,yaw){
   var cb=combatOf(carId);
-  skillVisual(cb.type,x,z,cb.color,yaw);
+  skillVisual(cb.type,x,z,cb.color,yaw,slot);
   var list, i, e;
   if(cb.type==='nova'||cb.type==='repel'){
     list=enemiesInRadius(x,z,19);
@@ -2559,18 +2709,9 @@ function executeSkill(slot,carId,x,z,yaw){
       fireBullet(new THREE.Vector3(x,2.2,z),yaw+(i-4.5)*0.14,true,54,55,0xff9a3c,0,false,
         undefined,{homing:2.2,freeze:0,pierce:0});
     }
-  }else if(cb.type==='dashRam'){
-    if(slot===1||slot===0){ dashTime=Math.max(dashTime,0.45); dashTrailT=0.55; }
-    var fdir=dirFromYaw(yaw);
-    list=enemies.filter(function(en){
-      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
-      var along=dx*fdir.x+dz*fdir.z, side=Math.abs(dx*fdir.z-dz*fdir.x);
-      return along>-2&&along<17&&side<4.5;
-    });
-    list.slice().forEach(function(en){
-      knockEnemy(en,fdir.x,fdir.z,30,0.7);
-      damageEnemyObj(en,180,{color:'#ffffff',particleColor:0x9fd8f0,particles:15});
-    });
+  }else if(cb.type==='fluffyBounce'){
+    /* 動畫已由 skillVisual 播；傷害等落地嗰刻由房主/單人結算 */
+    pendingBounceImpacts.push({t:BOUNCE_LAND_T,slot:slot,x:x,z:z});
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
     if(slot===1||slot===0) shield=50;
@@ -2974,7 +3115,7 @@ function killEnemy(index){
     startDying(e);
     spawnFloatingText(center.clone().add(new THREE.Vector3(0,2.2,0)),'+1000 分','#ffd76a',6);
     spawnFloatingText(center.clone().add(new THREE.Vector3(0,0.6,0)),'+5000 🪙','#ffe27a',5.4);
-    boss=null; kills++; score+=1000*scoreMult(); runCoins+=5000;
+    boss=null; setMusicDuck(false); kills++; score+=1000*scoreMult(); runCoins+=5000;
     maybeDropHealthPack(bossPos.x,bossPos.z);
     gainXP(100);
     if(mission&&mission.type==='boss') missionProgressAdd(1);
@@ -3026,8 +3167,11 @@ function clearField(){
   bullets.forEach(function(b){ scene.remove(b.mesh); b.mesh.material.dispose();
     b.mesh.children.forEach(function(ch){ if(ch.material) ch.material.dispose(); }); });
   particles.forEach(function(pt){ recycleParticle(pt); });
+  bounceAnims.forEach(function(a){ if(a.mesh){ a.mesh.position.y=a.baseY||0; a.mesh.scale.set(1,1,1); }
+    if(a.shadow){ scene.remove(a.shadow); disposeGroup(a.shadow); } });
+  bounceAnims=[]; pendingBounceImpacts=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
-  boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0;
+  boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -3063,7 +3207,8 @@ function beginRun(isMP){
   toast(isMP?('👥 '+mpPlayerList().length+' 人合作開始！儲夠 3000 分打聖誕老人 Boss 🎅')
             :'戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',2000);
   ensureAudio();
-  playMusic(trackForVehicle(save.equipped));
+  setMusicDuck(false);
+  playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
   sfx('wave');
 }
 function endToMenu(){
@@ -3114,7 +3259,7 @@ function pauseGame(on){
   }else if(!on&&gameState==='paused'){
     gameState='playing';
     el('pauseScreen').classList.add('hidden');
-    try{ if(musicGain) musicGain.gain.value=0.5; }catch(e){}
+    try{ if(musicGain) musicGain.gain.value=musicDucked?0.26:0.5; }catch(e){}
     clock.getDelta();
   }
 }
@@ -4262,6 +4407,7 @@ function mpGuestOnData(msg){
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='bossDown'){
+    setMusicDuck(false);
     hp=PLAYER_MAX_HP; shield=50; energy=100;
     gainXP(100);
     showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
@@ -4320,9 +4466,9 @@ function mpGuestOnData(msg){
     toast('🎄 聖誕樹燈串連鎖爆炸！',1700); sfx('bossDown');
   }else if(msg.t==='skillFx'){
     var cbF=combatOf(msg.carId);
-    skillVisual(cbF.type,msg.x,msg.z,cbF.color,msg.yaw||0);
+    skillVisual(cbF.type,msg.x,msg.z,cbF.color,msg.yaw||0,msg.slot);
     if(msg.slot!==mp.mySlot) toast('P'+msg.slot+' '+cbF.icon+' '+cbF.skill+'！',1500);
-    sfx('bossDown');
+    if(cbF.type!=='fluffyBounce') sfx('bossDown');
   }else if(msg.t==='buff'){
     buffTimer=Math.max(buffTimer,msg.sec||8);
     toast('🎤 歌聲應援！全隊攻擊+速度提升',1800);
@@ -4597,6 +4743,7 @@ function mpGuestBossIntro(msg){
     x:msg.x,y:0,z:msg.z,rot:msg.rot||0,hp:msg.maxHp,maxHp:msg.maxHp});
   boss=e;
   bossIntro=2.5;
+  setMusicDuck(true);
   showBanner('🎅 聖誕老人 BOSS 登場！',2400);
   sfx('boss'); vibrate([80,40,120]);
   var center=e.mesh.position.clone().add(new THREE.Vector3(0,4,0));
