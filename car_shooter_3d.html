@@ -233,7 +233,7 @@
       <div>分數 <span id="scoreText">0</span></div>
       <div>擊殺 <span id="killText">0</span>　金幣 <span id="coinText">0</span></div>
       <div>存活 <span id="timeText">0:00</span>　聖誕敵軍 <span id="enemyText">0</span></div>
-      <div id="bossProgress">🎅 Boss 進度 0/3000</div>
+      <div id="bossProgress">🎅 下一位 Boss 聖誕老人 進度 0/3000</div>
     </div>
   </div>
 </div>
@@ -366,7 +366,7 @@ var VEHICLES=[
   {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'},
   {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'}
 ];
-var APP_VERSION='3d-v22-tank-controls';
+var APP_VERSION='3d-v23-frozen-enemies';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -1488,9 +1488,150 @@ function buildSanta(){
   enemyTip(g,0,2.2,0.55);
   return g;
 }
+
+function buildSven(){
+  var g=new THREE.Group();
+  g.add(ball(1.02,0x8a6a4d,0,1.42,-0.12,0.94,0.86,1.38));      /* 灰啡身 */
+  g.add(ball(0.72,0xe9dcc3,0,1.34,0.48,0.82,0.92,1.0));        /* 奶白胸頸 */
+  g.add(ball(0.58,0x9a7754,0,2.34,1.2,0.92,0.98,1.02));        /* 頭 */
+  g.add(ball(0.38,0xc9a87c,0,2.16,1.72,1.05,0.82,0.95));       /* 口鼻 */
+  g.add(ball(0.19,0x4a2f28,0,2.28,2.08,1.15,0.85,0.8));        /* 大鼻 */
+  g.add(eye(-0.27,2.52,1.68,0.085,0x1c1c22)); g.add(eye(0.27,2.52,1.68,0.085,0x1c1c22));
+  g.add(ball(0.035,0xffffff,-0.24,2.58,1.76)); g.add(ball(0.035,0xffffff,0.3,2.58,1.76));
+  [-1,1].forEach(function(side){
+    var ear=ball(0.34,0x8a6a4d,side*0.64,2.62,1.08,1.2,0.5,0.72); ear.rotation.z=side*-0.55; g.add(ear);
+    g.add(ball(0.2,0xe9dcc3,side*0.66,2.62,1.16,1.1,0.42,0.6));
+    var antler=new THREE.Group(); antler.position.set(side*0.32,2.82,1.08); /* 大鹿角 */
+    var main=cyl(0.05,0.075,1.55,0xd9c39a,side*0.34,0.68,-0.05,8); main.rotation.z=side*-0.46; antler.add(main);
+    [[0.05,0.32,-0.95,0.62],[0.24,0.68,-1.05,0.72],[0.46,1.05,-0.9,0.68],[0.68,1.38,-0.62,0.58]].forEach(function(b){
+      var br=cyl(0.032,0.045,b[3],0xd9c39a,side*b[0],b[1],0.02,7);
+      br.rotation.z=side*b[2]; antler.add(br);
+    });
+    g.add(antler);
+    [[0.82],[-0.9]].forEach(function(zp){
+      g.add(cyl(0.15,0.12,1.18,0x75563a,side*0.52,0.62,zp[0],10));
+      g.add(box(0.34,0.18,0.46,0x3d2a1c,side*0.52,0.1,zp[0]+0.06));
+    });
+    var strap=box(0.12,1.35,0.16,0x6e3b22,side*0.94,1.48,0.42); strap.rotation.x=0.12; g.add(strap); /* harness 側帶 */
+  });
+  var harness=torus(0.98,0.1,0x6e3b22,0,1.46,0.42); harness.scale.set(0.96,0.9,1); g.add(harness);
+  var harness2=torus(0.94,0.08,0x7d4527,0,1.44,-0.48); harness2.scale.set(0.96,0.88,1); g.add(harness2);
+  g.add(box(0.18,0.14,1.15,0x6e3b22,0,2.3,-0.02));              /* 背帶 */
+  g.add(ball(0.16,0xc9a227,0,1.02,1.28));                      /* harness 金扣 */
+  g.add(ball(0.28,0xe9dcc3,0,1.78,-1.48,0.8,1,0.8));           /* 短尾 */
+  enemyTip(g,0,2.25,1.72);
+  return g;
+}
+function buildOlaf(){
+  var g=new THREE.Group();
+  g.add(ball(0.78,0xffffff,0,0.72,0,1,0.95,0.96));             /* 底雪球 */
+  g.add(ball(0.58,0xf7fbff,0,1.72,0,0.95,1.05,0.92));          /* 中雪球 */
+  g.add(ball(0.5,0xffffff,0,2.72,0.05,0.92,1.18,0.98));        /* 長頭 */
+  var nose=cone(0.15,0.92,0xff7b1c,0,2.68,0.82); nose.rotation.x=Math.PI/2; g.add(nose); /* 長紅蘿蔔鼻 */
+  g.add(eye(-0.2,2.96,0.46,0.085,0x1c1c22)); g.add(eye(0.2,2.96,0.46,0.085,0x1c1c22));
+  g.add(ball(0.03,0xffffff,-0.17,3.02,0.53)); g.add(ball(0.03,0xffffff,0.23,3.02,0.53));
+  [-0.2,-0.1,0,0.1,0.2].forEach(function(x,i){ g.add(ball(0.04,0x1c1c22,x,2.42-Math.abs(i-2)*0.035,0.5)); }); /* 大笑 */
+  g.add(box(0.2,0.24,0.07,0xffffff,0,2.28,0.5));               /* 兔仔牙 */
+  [1.95,1.62].forEach(function(y){ g.add(ball(0.09,0x1c1c22,0,y,0.55)); }); /* 煤炭鈕 */
+  [-0.16,0,0.16].forEach(function(x,i){                          /* 樹枝頭髮 */
+    var hair=cyl(0.025,0.035,0.55,0x5a3d24,x,3.42,0,6); hair.rotation.z=(i-1)*0.38; g.add(hair);
+  });
+  [-1,1].forEach(function(side){                                 /* 細樹枝手 */
+    var arm=cyl(0.035,0.05,1.05,0x5a3d24,side*0.78,1.92,0.08,7);
+    arm.rotation.z=side*1.18; g.add(arm);
+    [-0.35,0.3].forEach(function(rz){
+      var finger=cyl(0.02,0.028,0.34,0x5a3d24,side*1.22,2.18,0.08,6);
+      finger.rotation.z=side*(0.7+rz); g.add(finger);
+    });
+  });
+  enemyTip(g,0,2.55,0.45);
+  return g;
+}
+function buildBruni(){
+  var g=new THREE.Group();
+  g.add(ball(0.82,0x5db9e8,0,0.58,-0.15,0.92,0.62,1.42));      /* 藍身 */
+  g.add(ball(0.62,0xbfe9ff,0,0.42,0.18,0.78,0.48,1.15));       /* 淺藍肚 */
+  g.add(ball(0.56,0x6fc7f2,0,0.82,0.98,1.12,0.82,0.95));       /* 闊頭 */
+  g.add(ball(0.34,0x9fdcff,0,0.68,1.42,1.15,0.62,0.72));       /* 口鼻 */
+  [-1,1].forEach(function(side){
+    g.add(ball(0.21,0x14202e,side*0.34,1.08,1.34,1,1.18,0.72)); /* 大眼 */
+    g.add(ball(0.07,0xffffff,side*0.28,1.2,1.5));
+    g.add(ball(0.035,0xffffff,side*0.42,0.98,1.5));
+    [[0.62,0.62],[-0.78,0.62]].forEach(function(zp){            /* 四肢攤開 */
+      var leg=cyl(0.13,0.16,0.78,0x4da9dc,side*0.78,0.34,zp[0],10);
+      leg.rotation.z=side*0.85; g.add(leg);
+      g.add(ball(0.2,0x5db9e8,side*1.08,0.16,zp[0]+0.08,1.15,0.55,1.25));
+      [-0.14,0,0.14].forEach(function(tx){ g.add(ball(0.07,0x8fd8ff,side*1.08+tx,0.12,zp[0]+0.34,1,0.6,1.3)); });
+    });
+  });
+  [-0.16,0,0.16].forEach(function(x){ g.add(ball(0.035,0x24506e,x,0.58,1.66)); }); /* 笑口 */
+  var tail=cone(0.42,1.75,0x4da9dc,0,0.48,-1.85); tail.rotation.x=-Math.PI/2+0.08; tail.scale.set(0.82,1,0.62); g.add(tail); /* 長尾 */
+  [[0,1.02,0.28,0.34],[0,0.98,-0.42,0.42],[0,0.82,-1.05,0.32],[0,0.62,-1.62,0.22]].forEach(function(d){
+    var dia=box(d[3],0.07,d[3],0xb565e8,d[0],d[1],d[2]); dia.rotation.y=Math.PI/4; g.add(dia); /* 紫菱紋 */
+  });
+  [-1,1].forEach(function(side){ g.add(ball(0.13,0xc77dff,side*0.48,0.86,-0.15,1,0.45,1.35)); });
+  var flame=makeGlowSprite(0xff8c42,1.15,0.32); flame.position.set(0,0.95,-0.2); g.add(flame); /* 火精靈微光 */
+  enemyTip(g,0,0.9,1.35);
+  return g;
+}
+function waterBall(r,x,y,z,sx,sy,sz,opacity){
+  var m=new THREE.Mesh(new THREE.SphereGeometry(r,24,18),
+    new THREE.MeshStandardMaterial({color:0x63c7f2,roughness:0.16,metalness:0.05,
+      transparent:true,opacity:opacity===undefined?0.62:opacity,
+      emissive:0x0d5f8a,emissiveIntensity:0.55,depthWrite:false}));
+  m.position.set(x,y,z); m.scale.set(sx||1,sy||1,sz||1); m.castShadow=true; return m;
+}
+function buildNokk(){
+  var g=new THREE.Group();
+  g.add(waterBall(1.05,0,1.72,-0.15,0.88,0.92,1.55));          /* 半透明水身 */
+  g.add(waterBall(0.82,0,1.86,0.92,0.9,0.95,1.0));             /* 胸 */
+  g.add(waterBall(0.78,0,1.82,-1.18,0.92,0.95,1.0));           /* 臀 */
+  var neck=cyl(0.42,0.58,1.65,0x63c7f2,0,2.62,1.42,18);        /* 頸 */
+  neck.material=new THREE.MeshStandardMaterial({color:0x63c7f2,roughness:0.16,metalness:0.05,
+    transparent:true,opacity:0.62,emissive:0x0d5f8a,emissiveIntensity:0.55,depthWrite:false});
+  neck.rotation.x=0.62; g.add(neck);
+  g.add(waterBall(0.52,0,3.38,2.02,0.82,0.95,1.28));           /* 頭 */
+  g.add(waterBall(0.34,0,3.18,2.62,0.78,0.72,1.05));           /* 口鼻 */
+  g.add(ball(0.07,0x0d3b57,-0.16,3.22,2.92)); g.add(ball(0.07,0x0d3b57,0.16,3.22,2.92));
+  [-1,1].forEach(function(side){
+    var ear=cone(0.15,0.52,0x8fd8ff,side*0.3,3.92,1.78); ear.rotation.z=side*-0.25; g.add(ear);
+    var eyeGlow=ball(0.09,0xbffcff,side*0.34,3.5,2.42); eyeGlow.material=new THREE.MeshBasicMaterial({color:0xbffcff}); g.add(eyeGlow);
+    [[0.92],[-1.22]].forEach(function(zp){                      /* 腿＋水蹄 */
+      var leg=cyl(0.17,0.13,1.55,0x63c7f2,side*0.5,0.82,zp[0],14);
+      leg.material=new THREE.MeshStandardMaterial({color:0x63c7f2,roughness:0.16,metalness:0.05,
+        transparent:true,opacity:0.66,emissive:0x0d5f8a,emissiveIntensity:0.5,depthWrite:false});
+      g.add(leg);
+      g.add(waterBall(0.24,side*0.5,0.16,zp[0]+0.08,1,0.55,1.25,0.78));
+    });
+  });
+  for(var i=0;i<7;i++){                                          /* 流水鬃毛 */
+    var t=i/6, mane=cone(0.3-t*0.08,1.05-t*0.25,0x9fe6ff,0,3.72-t*1.45,1.62-t*0.95);
+    mane.material=new THREE.MeshStandardMaterial({color:0x9fe6ff,roughness:0.2,metalness:0,
+      transparent:true,opacity:0.72,emissive:0x1b7fb8,emissiveIntensity:0.65,depthWrite:false});
+    mane.rotation.x=Math.PI+0.55; mane.scale.set(0.55,1,1); g.add(mane);
+  }
+  for(var j=0;j<6;j++){                                          /* 流水尾 */
+    var tt=j/5, tailPart=cone(0.34-tt*0.13,1.15,0x8fd8ff,(j%2?0.14:-0.14),2.15-tt*1.25,-1.95-tt*0.42);
+    tailPart.material=new THREE.MeshStandardMaterial({color:0x8fd8ff,roughness:0.2,metalness:0,
+      transparent:true,opacity:0.7,emissive:0x1b7fb8,emissiveIntensity:0.6,depthWrite:false});
+    tailPart.rotation.x=Math.PI-0.42; tailPart.scale.set(0.62,1,1); g.add(tailPart);
+  }
+  for(var k=0;k<10;k++){                                         /* 水珠 */
+    g.add(waterBall(0.09+Math.random()*0.08,(Math.random()-0.5)*1.5,0.7+Math.random()*2.7,
+      (Math.random()-0.5)*3.4,1,1.25,1,0.8));
+  }
+  var glow=makeGlowSprite(0x38b6ff,5.2,0.34); glow.position.set(0,2.1,0); g.add(glow);
+  enemyTip(g,0,3.25,2.45);
+  return g;
+}
+
 function buildEnemy(kind){
   if(kind==='reindeer') return buildReindeer();
   if(kind==='snowman') return buildSnowman();
+  if(kind==='sven') return buildSven();
+  if(kind==='olaf') return buildOlaf();
+  if(kind==='bruni') return buildBruni();
+  if(kind==='nokk') return buildNokk();
   return buildSanta();
 }
 
@@ -2147,6 +2288,18 @@ var hp=PLAYER_MAX_HP, shield=50, energy=100, score=0, kills=0, runCoins=0, survi
 var fireCooldown=0, dashCooldown=0, dashTime=0, recoil=0, spawnTimer=0, shake=0;
 var waveCount=1, waveTimer=45;
 var boss=null, bossLevel=0, nextBossScore=3000, bossIntro=0;
+var ENEMY_DEFS={
+  snowman:{name:'雪人',icon:'⛄',hp:45,speed:8.5,stop:24,score:120,gain:70,xp:11,color:0x7dd8ff,bullet:0xffffff,shootCd:2.15,damage:9,scale:1,barY:4.05},
+  reindeer:{name:'鹿仔',icon:'🦌',hp:70,speed:7,stop:13,score:200,gain:130,xp:16,color:0xffd76a,bullet:0xffd76a,shootCd:1.5,damage:9,scale:1,barY:4.05},
+  sven:{name:'Sven',icon:'🦌',hp:125,speed:6.4,stop:15,score:280,gain:170,xp:23,color:0xffb703,bullet:0xd9c39a,shootCd:1.9,damage:11,scale:1.08,barY:4.55},
+  olaf:{name:'Olaf',icon:'☃️',hp:68,speed:8,stop:23,score:190,gain:115,xp:17,color:0xbfe6ff,bullet:0xffffff,shootCd:2.0,damage:8,scale:0.98,barY:3.95},
+  bruni:{name:'Bruni',icon:'🦎',hp:60,speed:10.6,stop:12,score:200,gain:125,xp:18,color:0xc77dff,bullet:0xff8c42,shootCd:1.65,damage:10,scale:1.12,barY:2.55},
+  santa:{name:'聖誕老人',icon:'🎅',color:0xffd76a,scale:2.15,barY:4.15},
+  nokk:{name:'Nokk 水馬',icon:'🐴',color:0x38b6ff,scale:1.68,barY:4.55}
+};
+function enemyDef(kind){ return ENEMY_DEFS[kind]||ENEMY_DEFS.snowman; }
+function nextBossKind(){ return bossLevel%2===0?'santa':'nokk'; }
+var enemyHazards=[], enemyWaves=[]; /* Bruni 火痕 / Nokk 水波（房主結算傷害） */
 var enemies=[], bullets=[], particles=[];
 var dyingEnemies=[], fxRings=[], ghostPool=[], activeGhosts=[];
 var particlePool=[], particleGeo=null, bulletGeoCache={};
@@ -2251,7 +2404,8 @@ function updateHUD(){
   el('coinText').textContent=save.coins+runCoins;
   el('timeText').textContent=fmtTime(survival);
   el('enemyText').textContent=enemies.length;
-  el('bossProgress').textContent=(boss?'🎅 BOSS 戰鬥中！':'🎅 Boss 進度 '+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore)+
+  var nextDef=enemyDef(nextBossKind());
+  el('bossProgress').textContent=(boss?enemyDef(boss.kind).icon+' BOSS 戰鬥中！':nextDef.icon+' 下一位 Boss '+nextDef.name+' 進度 '+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore)+
     '　⬆️Lv.'+playerLevel+' ('+Math.floor(xp)+'/'+xpNext+')'+(doubleTimer>0?'　⭐雙倍!':'');
   var cbHud=combatOf(save.equipped), skBtn=el('skillBtn');
   if(skillCd>0){
@@ -2266,7 +2420,7 @@ function updateHUD(){
   if(boss){
     el('bossBarWrap').classList.remove('hidden');
     el('bossBarFill').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%';
-    el('bossName').textContent='🎅 聖誕老人 BOSS Lv.'+bossLevel+(boss.hp<boss.maxHp*0.35?' 🔥 狂暴！':'');
+    el('bossName').textContent=enemyDef(boss.kind).icon+' '+enemyDef(boss.kind).name+' BOSS Lv.'+bossLevel+(boss.hp<boss.maxHp*0.35?' 🔥 狂暴！':'');
   }else el('bossBarWrap').classList.add('hidden');
   var dashBtn=el('dashBtn');
   if(dashCooldown>0){
@@ -2303,78 +2457,92 @@ function collideObstacles(pos,radius){
   var dc=Math.sqrt(pos.x*pos.x+pos.z*pos.z);
   if(dc>ARENA_R-2){ pos.x*= (ARENA_R-2)/dc; pos.z*=(ARENA_R-2)/dc; }
 }
-function spawnEnemy(){
+function spawnEnemy(forceKind,forceX,forceZ){
   var cap=mp.active?12+(mpPlayerList().length-1)*3:12;
-  if(enemies.length>=cap) return;
-  var kinds=['snowman','reindeer','snowman','reindeer'];
-  var kind=kinds[Math.floor(Math.random()*kinds.length)];
+  if(enemies.length>=(forceKind?cap+4:cap)) return null;
+  var kinds=['snowman','snowman','snowman','reindeer','reindeer','sven','sven','olaf','olaf','bruni','bruni'];
+  var kind=forceKind||kinds[Math.floor(Math.random()*kinds.length)];
+  var def=enemyDef(kind);
   var mesh=buildEnemy(kind);
-  var a=Math.random()*Math.PI*2, d=55+Math.random()*35;
-  var cx=player.position.x, cz=player.position.z;
-  if(mp.active&&mp.isHost){
-    var alive=mpPlayerList().filter(function(pp){return pp.slot===1?!mpDead:pp.alive;});
-    if(alive.length){ var pick=alive[Math.floor(Math.random()*alive.length)];
-      cx=pick.slot===1?player.position.x:pick.tx; cz=pick.slot===1?player.position.z:pick.tz; }
+  mesh.scale.setScalar(def.scale);
+  if(forceKind&&forceX!==undefined){
+    mesh.position.set(THREE.MathUtils.clamp(forceX,-ARENA_R+6,ARENA_R-6),0,
+      THREE.MathUtils.clamp(forceZ,-ARENA_R+6,ARENA_R-6));
+  }else{
+    var a=Math.random()*Math.PI*2, d=55+Math.random()*35;
+    var cx=player.position.x, cz=player.position.z;
+    if(mp.active&&mp.isHost){
+      var alive=mpPlayerList().filter(function(pp){return pp.slot===1?!mpDead:pp.alive;});
+      if(alive.length){ var pick=alive[Math.floor(Math.random()*alive.length)];
+        cx=pick.slot===1?player.position.x:pick.tx; cz=pick.slot===1?player.position.z:pick.tz; }
+    }
+    mesh.position.set(
+      THREE.MathUtils.clamp(cx+Math.cos(a)*d,-ARENA_R+6,ARENA_R-6),0,
+      THREE.MathUtils.clamp(cz+Math.sin(a)*d,-ARENA_R+6,ARENA_R-6));
   }
-  mesh.position.set(
-    THREE.MathUtils.clamp(cx+Math.cos(a)*d,-ARENA_R+6,ARENA_R-6),0,
-    THREE.MathUtils.clamp(cz+Math.sin(a)*d,-ARENA_R+6,ARENA_R-6));
+  collideObstacles(mesh.position,2.2);
   var level=1+survival/75;
-  var baseHp=kind==='reindeer'?70:45;
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
   var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),new THREE.MeshBasicMaterial({color:0x51ff7a}));
   var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg);
-  bar.position.y=4.05;
+  bar.position.y=def.barY;
   mesh.add(bar);
   var ringGlow=new THREE.Mesh(new THREE.TorusGeometry(1.55,0.07,8,32),
-    new THREE.MeshBasicMaterial({color:kind==='snowman'?0x7dd8ff:0xffd76a,transparent:true,opacity:0.75}));
+    new THREE.MeshBasicMaterial({color:def.color,transparent:true,opacity:0.75}));
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.14; mesh.add(ringGlow);
   var eShadow=new THREE.Mesh(new THREE.CircleGeometry(1.65,24),
     new THREE.MeshBasicMaterial({color:0x06101f,transparent:true,opacity:0.34,depthWrite:false}));
   eShadow.rotation.x=-Math.PI/2; eShadow.position.y=0.06; mesh.add(eShadow);
   scene.add(mesh);
-  enemies.push({
-    id:++enemySeq,mesh:mesh,kind:kind,hp:baseHp*level,maxHp:baseHp*level,
-    speed:(kind==='snowman'?8.5:7)*(0.9+Math.random()*0.3),
+  var e={
+    id:++enemySeq,mesh:mesh,kind:kind,hp:def.hp*level,maxHp:def.hp*level,baseScale:def.scale,
+    speed:def.speed*(0.9+Math.random()*0.3),
     shootCd:1.2+Math.random()*1.8,bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
     frozen:0,slowT:0,poisonT:0,poisonDps:0,targetTree:Math.random()<0.45,
-    kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0
-  });
+    kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0,
+    skillCd:2.6+Math.random()*2.2,teleT:0,chargeT:0,chargeYaw:0,hitCd:0,
+    burstN:0,burstT:0,healCd:5,burstMoveT:0,trailT:0
+  };
+  enemies.push(e);
+  return e;
 }
 
 function spawnBoss(){
+  var kind=nextBossKind(); /* 第 1 位聖誕老人，之後 Nokk / 聖誕老人輪流 */
   bossLevel++;
-  var mesh=buildSanta();
-  mesh.scale.setScalar(2.15);
+  var def=enemyDef(kind);
+  var mesh=buildEnemy(kind);
+  mesh.scale.setScalar(def.scale);
   var ahead=dirFromYaw(bodyYaw);
   mesh.position.set(
     THREE.MathUtils.clamp(player.position.x+ahead.x*36,-ARENA_R+8,ARENA_R-8),0,
     THREE.MathUtils.clamp(player.position.z+ahead.z*36,-ARENA_R+8,ARENA_R-8));
   mesh.rotation.y=Math.atan2(player.position.x-mesh.position.x,player.position.z-mesh.position.z);
-  var maxHp=1400+(bossLevel-1)*900;
+  var maxHp=kind==='nokk'?1450+(bossLevel-1)*700:1400+(bossLevel-1)*900;
   if(mp.active) maxHp=Math.round(maxHp*(1+(mpPlayerList().length-1)*0.6));
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
-  var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),new THREE.MeshBasicMaterial({color:0xffd76a}));
-  var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg); bar.position.y=4.15; mesh.add(bar);
+  var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),new THREE.MeshBasicMaterial({color:def.color}));
+  var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg); bar.position.y=def.barY; mesh.add(bar);
   var ringGlow=new THREE.Mesh(new THREE.TorusGeometry(1.7,0.09,8,36),
-    new THREE.MeshBasicMaterial({color:0xffd76a,transparent:true,opacity:0.95}));
+    new THREE.MeshBasicMaterial({color:def.color,transparent:true,opacity:0.95}));
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.1; mesh.add(ringGlow);
   scene.add(mesh);
-  boss={id:++enemySeq,mesh:mesh,kind:'santa',isBoss:true,hp:maxHp,maxHp:maxHp,
-    speed:4.4+bossLevel*0.35,shootCd:2.2,bar:bar,barFg:barFg,flash:0,
-    phase:Math.random()*10,chargeCd:5,chargeTime:0,chargeYaw:0,attackFlip:false,
+  boss={id:++enemySeq,mesh:mesh,kind:kind,isBoss:true,hp:maxHp,maxHp:maxHp,baseScale:def.scale,
+    speed:(kind==='nokk'?5.3:4.4)+bossLevel*0.32,shootCd:2.2,bar:bar,barFg:barFg,flash:0,
+    phase:Math.random()*10,chargeCd:5,chargeTime:0,chargeYaw:0,attackFlip:false,attackStep:0,
+    skillCd:3.2,summonCd:11,waveCd:6,hitCd:0,
     frozen:0,slowT:0,poisonT:0,poisonDps:0,kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0};
   enemies.push(boss);
   bossIntro=2.5;
-  setMusicDuck(true); /* Boss 期間壓低聖誕音樂 */
-  showBanner('🎅 聖誕老人 BOSS 登場！',2400);
+  setMusicDuck(true);
+  showBanner(def.icon+' '+def.name+' BOSS 登場！',2400);
   sfx('boss'); vibrate([80,40,120]);
   var center=mesh.position.clone().add(new THREE.Vector3(0,4,0));
-  explode(center,0xffd76a,34); explode(center,0xff3355,22);
-  explode(center,0x51ff7a,22); explode(center,0xffffff,26);
+  var cols=kind==='nokk'?[0x38b6ff,0xbffcff,0x63c7f2,0xffffff]:[0xffd76a,0xff3355,0x51ff7a,0xffffff];
+  cols.forEach(function(c){ explode(center,c,28); });
   muzzleLight.position.copy(center); muzzleLight.intensity=6;
   updateHUD();
-  if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,level:bossLevel,
+  if(mp.active&&mp.isHost) mpBroadcast({t:'bossIntro',id:boss.id,kind:kind,level:bossLevel,
     x:mesh.position.x,z:mesh.position.z,rot:mesh.rotation.y,maxHp:maxHp});
 }
 var snackShotFlip=false, appleShotFlip=false;
@@ -3591,7 +3759,7 @@ function startMission(idx){
     reward:500+idx*200};
   if(type==='defend'){ treeHp=treeMaxHp=1000+round*400; }
   var names={kills:'⚔️ 擊敗 '+mission.target+' 隻敵人',gifts:'🎁 收集 '+mission.target+' 份禮物',
-    defend:'🎄 守護中央聖誕樹 90 秒',survive:'⏱️ 生存 2 分鐘',boss:'🎅 擊敗聖誕老人 Boss'};
+    defend:'🎄 守護中央聖誕樹 90 秒',survive:'⏱️ 生存 2 分鐘',boss:'👑 擊敗 Boss（聖誕老人 / Nokk 輪流）'};
   showBanner('🎯 新任務：'+names[type],2200);
   toast('完成獎勵 '+mission.reward+' 🪙 + ⭐',2200);
   sfx('wave');
@@ -3604,7 +3772,7 @@ function missionText(){
   if(mission.type==='gifts') return star+'🎯 收集禮物 '+mission.progress+'/'+mission.target+'（打怪跌🎁）';
   if(mission.type==='defend') return star+'🎯 守護聖誕樹 '+Math.ceil(mission.timeLeft)+'s　🌲血 '+Math.max(0,Math.ceil(treeHp));
   if(mission.type==='survive') return star+'🎯 生存 '+fmtTime(Math.max(0,mission.timeLeft));
-  if(mission.type==='boss') return star+'🎯 擊敗聖誕老人 Boss（'+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore+' 分出場）';
+  if(mission.type==='boss') return star+'🎯 擊敗 '+enemyDef(boss?boss.kind:nextBossKind()).name+' Boss（'+Math.min(Math.floor(score),nextBossScore)+'/'+nextBossScore+' 分出場）';
   return '';
 }
 function updateMissionBar(){
@@ -3813,30 +3981,29 @@ function killEnemy(index){
     gainXP(100);
     if(mission&&mission.type==='boss') missionProgressAdd(1);
     else if(mission&&mission.type==='kills') missionProgressAdd(1);
-    nextBossScore+=5000;
+    nextBossScore=Math.floor(score)+10000; /* 之後每再儲 10000 分先出下一位 Boss */
     hp=PLAYER_MAX_HP; shield=50; energy=100;
-    showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
-    toast('生命/護盾全滿！下一位 Boss 喺 '+nextBossScore+' 分出場',2800);
+    showBanner('🎉 擊敗'+enemyDef(e.kind).name+'！特別獎勵 +5000 金幣',3000);
+    toast('生命/護盾全滿！下一位 '+enemyDef(nextBossKind()).name+' 喺 '+nextBossScore+' 分出場',2800);
     sfx('bossDown'); setTimeout(function(){ sfx('coin'); },350);
     vibrate([60,40,60,40,140]);
     if(mp.active&&mp.isHost){
       mpPlayerList().forEach(function(p){ if(p.slot!==1){ p.hp=PLAYER_MAX_HP; p.shield=50; } });
-      mpBroadcast({t:'bossDown'});
+      mpBroadcast({t:'bossDown',kind:e.kind});
     }
     updateHUD();
     return;
   }
-  explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)),
-    e.kind==='reindeer'?0xffd76a:0xbfe6ff,26);
+  explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.4,0)),enemyDef(e.kind).color,26);
   explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.5,0)),0xffffff,12);
-  var killRing=makeRangeMesh('healShield',e.kind==='reindeer'?0xffd76a:0x7dd8ff,0.22);
+  var killRing=makeRangeMesh('healShield',enemyDef(e.kind).color,0.22);
   killRing.scale.setScalar(0.42);
   killRing.position.set(e.mesh.position.x,0,e.mesh.position.z);
   scene.add(killRing);
   fxRings.push({mesh:killRing,life:0.48,maxLife:0.48,kind:'telegraph'});
   var killPos={x:e.mesh.position.x,z:e.mesh.position.z};
-  var killScore=(e.kind==='reindeer'?200:120)*scoreMult();
-  var killGain=e.kind==='reindeer'?130:70;
+  var killScore=enemyDef(e.kind).score*scoreMult();
+  var killGain=enemyDef(e.kind).gain;
   enemies.splice(index,1);
   startDying(e);
   spawnFloatingText(new THREE.Vector3(killPos.x,4.6,killPos.z),'+'+killScore+' 分','#ffffff',4);
@@ -3844,11 +4011,11 @@ function killEnemy(index){
   kills++; score+=killScore;
   maybeDropHealthPack(killPos.x,killPos.z);
   maybeDropItem(killPos.x,killPos.z);
-  gainXP(e.kind==='reindeer'?16:11);
+  gainXP(enemyDef(e.kind).xp);
   if(mission&&mission.type==='kills') missionProgressAdd(1);
   var gain=killGain;
   runCoins+=gain;
-  toast('擊退'+(e.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+gain+' 🪙',850);
+  toast('擊退'+enemyDef(e.kind).name+' '+enemyDef(e.kind).icon+' +'+gain+' 🪙',850);
   if(mp.active&&mp.isHost) mpBroadcast({t:'kill',kind:e.kind,gain:gain});
   sfx('explosion'); setTimeout(function(){ sfx('coin'); },160);
 }
@@ -3867,6 +4034,9 @@ function clearField(){
   snackRainFx=[];
   tornadoFx.forEach(function(fx){ scene.remove(fx.mesh); disposeGroup(fx.mesh); });
   tornadoFx=[]; tornadoDmg=[];
+  enemyHazards.forEach(function(h){ scene.remove(h.mesh); scene.remove(h.core); disposeGroup(h.mesh); disposeGroup(h.core); });
+  enemyWaves.forEach(function(w){ scene.remove(w.mesh); scene.remove(w.foam); disposeGroup(w.mesh); disposeGroup(w.foam); });
+  enemyHazards=[]; enemyWaves=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
   if(skillPreview) skillPreview.visible=false;
@@ -3901,8 +4071,8 @@ function beginRun(isMP){
   showGameUI(true); updateCameraBtn(); updateHUD();
   if(isMP) mpSetupRemotePlayers();
   if(!isMP||mp.isHost){ var n0=isMP?4+(mpPlayerList().length-1)*2:4; for(var i=0;i<n0;i++) spawnEnemy(); }
-  toast(isMP?('👥 '+mpPlayerList().length+' 人合作開始！儲夠 3000 分打聖誕老人 Boss 🎅')
-            :'戰鬥開始！儲夠 3000 分挑戰聖誕老人 Boss 🎅',2000);
+  toast(isMP?('👥 '+mpPlayerList().length+' 人合作開始！3000 分打聖誕老人，之後每 +10000 分輪流 Nokk 🎅🐴')
+            :'戰鬥開始！3000 分挑戰聖誕老人，之後每 +10000 分輪流 Nokk 🎅🐴',2200);
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
@@ -4267,7 +4437,70 @@ function updatePlayer(dt){
   var pulse=1+Math.sin(survival*7)*0.1;
   aimRing.scale.setScalar(pulse);
 }
+function spawnFireTrail(x,z,visualOnly){
+  if(enemyHazards.length>=42) return;
+  var mesh=new THREE.Mesh(new THREE.CircleGeometry(2.15,28),
+    new THREE.MeshBasicMaterial({color:0xff6b1a,transparent:true,opacity:0.5,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  mesh.rotation.x=-Math.PI/2; mesh.position.set(x,0.18,z); scene.add(mesh);
+  var core=new THREE.Mesh(new THREE.CircleGeometry(1.15,24),
+    new THREE.MeshBasicMaterial({color:0xffd60a,transparent:true,opacity:0.55,
+      blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
+  core.rotation.x=-Math.PI/2; core.position.set(x,0.22,z); scene.add(core);
+  enemyHazards.push({mesh:mesh,core:core,x:x,z:z,life:3.2,dmgT:0,visualOnly:!!visualOnly});
+}
+function spawnWaterWave(x,z,visualOnly){
+  var mesh=new THREE.Mesh(new THREE.TorusGeometry(1,0.34,10,72),
+    new THREE.MeshBasicMaterial({color:0x38b6ff,transparent:true,opacity:0.9,depthWrite:false}));
+  mesh.rotation.x=Math.PI/2; mesh.position.set(x,0.42,z); scene.add(mesh);
+  var foam=new THREE.Mesh(new THREE.TorusGeometry(1,0.16,8,72),
+    new THREE.MeshBasicMaterial({color:0xd8f7ff,transparent:true,opacity:0.95,depthWrite:false}));
+  foam.rotation.x=Math.PI/2; foam.position.set(x,0.62,z); scene.add(foam);
+  enemyWaves.push({mesh:mesh,foam:foam,x:x,z:z,r:1,maxR:25,life:1.55,visualOnly:!!visualOnly,hit:{}});
+  explode(new THREE.Vector3(x,1.2,z),0x38b6ff,26);
+  explode(new THREE.Vector3(x,0.7,z),0xd8f7ff,18);
+  sfx('wave');
+}
+function damagePlayersInRadius(x,z,r,amount,knock){
+  var dx=player.position.x-x, dz=player.position.z-z, d=Math.sqrt(dx*dx+dz*dz);
+  if(!mpDead&&d<r){
+    damagePlayer(amount);
+    if(knock&&d>0.01){ playerVel.x+=dx/d*knock; playerVel.z+=dz/d*knock; shake=Math.min(0.85,shake+0.35); }
+  }
+  if(mp.active&&mp.isHost) mpPlayerList().forEach(function(rp){
+    if(rp.slot===1||!rp.alive) return;
+    var rdx=rp.tx-x, rdz=rp.tz-z;
+    if(rdx*rdx+rdz*rdz<r*r) mpDamageRemote(rp,amount);
+  });
+}
+function updateEnemyHazards(dt){
+  for(var i=enemyHazards.length-1;i>=0;i--){
+    var h=enemyHazards[i]; h.life-=dt; h.dmgT-=dt;
+    var fade=Math.max(0,Math.min(1,h.life/1.1));
+    h.mesh.material.opacity=0.5*fade; h.core.material.opacity=0.55*fade;
+    if(Math.random()<0.35) explode(new THREE.Vector3(h.x+(Math.random()-0.5)*2.4,0.45,h.z+(Math.random()-0.5)*2.4),0xff8c42,1);
+    if(!h.visualOnly&&h.dmgT<=0){ h.dmgT=0.55; damagePlayersInRadius(h.x,h.z,2.35,7,0); }
+    if(h.life<=0){ scene.remove(h.mesh); scene.remove(h.core); disposeGroup(h.mesh); disposeGroup(h.core); enemyHazards.splice(i,1); }
+  }
+  for(var j=enemyWaves.length-1;j>=0;j--){
+    var w=enemyWaves[j]; w.life-=dt; w.r+=dt*17;
+    w.mesh.scale.set(w.r,w.r,1); w.foam.scale.set(w.r*0.97,w.r*0.97,1);
+    var wf=Math.max(0,Math.min(1,w.life/0.55));
+    w.mesh.material.opacity=0.9*wf; w.foam.material.opacity=0.95*wf;
+    if(!w.visualOnly){
+      var dx=player.position.x-w.x, dz=player.position.z-w.z, d=Math.sqrt(dx*dx+dz*dz);
+      if(!w.hit[1]&&Math.abs(d-w.r)<2.5){ w.hit[1]=true; damagePlayersInRadius(w.x,w.z,d+0.1,24,15); }
+      if(mp.active&&mp.isHost) mpPlayerList().forEach(function(rp){
+        if(rp.slot===1||!rp.alive||w.hit[rp.slot]) return;
+        var rdx=rp.tx-w.x, rdz=rp.tz-w.z, rd=Math.sqrt(rdx*rdx+rdz*rdz);
+        if(Math.abs(rd-w.r)<2.5){ w.hit[rp.slot]=true; mpDamageRemote(rp,24); }
+      });
+    }
+    if(w.life<=0||w.r>=w.maxR){ scene.remove(w.mesh); scene.remove(w.foam); disposeGroup(w.mesh); disposeGroup(w.foam); enemyWaves.splice(j,1); }
+  }
+}
 function updateEnemies(dt){
+  updateEnemyHazards(dt);
   spawnTimer-=dt;
   var interval=Math.max(1.15,3.4-survival/55);
   if(spawnTimer<=0){ spawnTimer=interval; spawnEnemy(); if(survival>70&&Math.random()<0.5) spawnEnemy(); }
@@ -4284,7 +4517,7 @@ function updateEnemies(dt){
     }
     if(e.hitScale>0){
       e.hitScale=Math.max(0,e.hitScale-dt*6);
-      var hs=(e.isBoss?2.15:1)*(1+Math.sin(e.hitScale*Math.PI)*0.09);
+      var hs=(e.baseScale||(e.isBoss?2.15:1))*(1+Math.sin(e.hitScale*Math.PI)*0.09);
       e.mesh.scale.set(hs,hs*(1-Math.sin(e.hitScale*Math.PI)*0.05),hs);
     }
     /* 狀態效果：冰凍 / 減速 / 中毒 */
@@ -4298,7 +4531,7 @@ function updateEnemies(dt){
     if(frozenNow) e.frozen-=dt;
     if(e.slowT>0) e.slowT-=dt;
     var speedFactor=(frozenNow||e.stunT>0)?0:(e.slowT>0?0.45:1);
-    if(e.barFg) e.barFg.material.color.setHex(frozenNow?0x7dd8ff:(e.isBoss?0xffd76a:0x51ff7a));
+    if(e.barFg) e.barFg.material.color.setHex(frozenNow?0x7dd8ff:(e.isBoss?enemyDef(e.kind).color:0x51ff7a));
     /* 目標：最近嘅存活玩家（單人=自己；多人房主計全隊） */
     var tp={x:player.position.x,z:player.position.z,slot:1};
     if(mp.active&&mp.isHost){
@@ -4323,67 +4556,161 @@ function updateEnemies(dt){
     var dist=Math.sqrt(dx*dx+dz*dz);
     var yaw=Math.atan2(dx,dz);
     e.mesh.rotation.y=angleLerp(e.mesh.rotation.y,yaw,dt*4);
-    var stopDist=attackingTree?8.5:(e.isBoss?18:(e.kind==='snowman'?24:13));
+    var stopDist=attackingTree?8.5:(e.isBoss?(e.kind==='nokk'?16:18):enemyDef(e.kind).stop);
     var enraged=e.isBoss&&e.hp<e.maxHp*0.35;
     if(e.isBoss){
       e.chargeCd-=dt;
       if(e.chargeTime>0){
         e.chargeTime-=dt;
-        e.mesh.position.x+=Math.sin(e.chargeYaw)*e.speed*3.3*dt;
-        e.mesh.position.z+=Math.cos(e.chargeYaw)*e.speed*3.3*dt;
-        if(Math.random()<0.55) explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.4,0)),0xffffff,2);
+        e.mesh.position.x+=Math.sin(e.chargeYaw)*e.speed*(e.kind==='nokk'?4.1:3.3)*dt;
+        e.mesh.position.z+=Math.cos(e.chargeYaw)*e.speed*(e.kind==='nokk'?4.1:3.3)*dt;
+        if(Math.random()<0.65) explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.4,0)),e.kind==='nokk'?0x8fd8ff:0xffffff,2);
       }else if(e.chargeCd<=0&&dist>15&&dist<36){
-        e.chargeCd=enraged?4:6; e.chargeTime=0.85; e.chargeYaw=yaw;
-        toast('🎅 聖誕老人衝鋒！快閃！',900); sfx('wave'); vibrate(45);
+        e.chargeCd=enraged?3.6:5.6; e.chargeTime=e.kind==='nokk'?1.0:0.85; e.chargeYaw=yaw;
+        toast(enemyDef(e.kind).icon+' '+enemyDef(e.kind).name+(e.kind==='nokk'?' 疾馳衝鋒！快閃！':'衝鋒！快閃！'),900); sfx('wave'); vibrate(45);
       }else if(dist>stopDist){
         var bs=e.speed*(enraged?1.45:1)*speedFactor;
         e.mesh.position.x+=Math.sin(yaw)*bs*dt;
         e.mesh.position.z+=Math.cos(yaw)*bs*dt;
       }
+    }else if(e.teleT>0){
+      /* Sven 蓄力預警：原地刨地，唔移動 */
+      e.mesh.position.x+=(Math.random()-0.5)*dt*1.6;
+      if(Math.random()<0.6) explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.3,0)),0xffffff,2);
+    }else if(e.chargeT>0){
+      e.mesh.position.x+=Math.sin(e.chargeYaw)*25*dt;
+      e.mesh.position.z+=Math.cos(e.chargeYaw)*25*dt;
+      if(Math.random()<0.7) explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.35,0)),0xffffff,2);
     }else if(dist>stopDist){
-      e.mesh.position.x+=Math.sin(yaw)*e.speed*speedFactor*dt;
-      e.mesh.position.z+=Math.cos(yaw)*e.speed*speedFactor*dt;
-    }else if(e.kind!=='snowman'&&!frozenNow){
+      var moveBoost=e.burstMoveT>0?1.85:1;
+      e.mesh.position.x+=Math.sin(yaw)*e.speed*speedFactor*moveBoost*dt;
+      e.mesh.position.z+=Math.cos(yaw)*e.speed*speedFactor*moveBoost*dt;
+    }else if(e.kind!=='snowman'&&e.kind!=='olaf'&&!frozenNow){
       e.mesh.position.x+=Math.cos(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
       e.mesh.position.z-=Math.sin(yaw)*Math.sin(survival*1.4+e.phase)*dt*2.2;
     }
     if(e.kind==='snowman'){                                  /* 雪人滑行輕彈 */
       e.mesh.position.y=Math.abs(Math.sin(survival*3.2+e.phase))*0.14;
       e.mesh.rotation.z=Math.sin(survival*3.2+e.phase)*0.05;
-    }else if(e.kind==='reindeer'){                           /* 鹿仔奔跑跳躍 */
-      e.mesh.position.y=Math.abs(Math.sin(survival*5.2+e.phase))*0.3;
+    }else if(e.kind==='reindeer'||e.kind==='sven'){          /* 鹿仔/Sven 奔跑跳躍 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*(e.chargeT>0?8:5.2)+e.phase))*0.3;
       e.mesh.rotation.x=Math.sin(survival*5.2+e.phase)*0.07;
+      e.mesh.rotation.z=e.teleT>0?Math.sin(survival*26+e.phase)*0.045:0;
+    }else if(e.kind==='olaf'){                               /* Olaf 彈跳滑行 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*4.4+e.phase))*0.22;
+      e.mesh.rotation.z=Math.sin(survival*4.4+e.phase)*0.07;
+    }else if(e.kind==='bruni'){                              /* Bruni 低身疾走 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*8.5+e.phase))*0.1;
+      e.mesh.rotation.z=Math.sin(survival*8.5+e.phase)*0.06;
+    }else if(e.kind==='nokk'){                               /* Nokk 踏水疾馳 */
+      e.mesh.position.y=Math.abs(Math.sin(survival*4.8+e.phase))*0.34;
+      e.mesh.rotation.x=Math.sin(survival*4.8+e.phase)*0.055;
+      if(Math.random()<0.4) explode(e.mesh.position.clone().add(new THREE.Vector3((Math.random()-0.5)*3,0.35,(Math.random()-0.5)*3)),0x8fd8ff,1);
     }else{                                                   /* 聖誕老人搖擺前行 */
       e.mesh.position.y=Math.abs(Math.sin(survival*2.8+e.phase))*0.1;
       e.mesh.rotation.z=Math.sin(survival*2.8+e.phase)*0.06;
     }
-    collideObstacles(e.mesh.position,1.8);
+    collideObstacles(e.mesh.position,e.isBoss?2.6:1.8);
     if(!frozenNow&&!(e.stunT>0)) e.shootCd-=dt;
     if(attackingTree&&dist<11&&!frozenNow){
-      treeHp-=(e.kind==='reindeer'?16:11)*dt*2.2;
+      treeHp-=((e.kind==='reindeer'||e.kind==='sven')?16:11)*dt*2.2;
       if(Math.random()<0.25) explode(new THREE.Vector3(BIG_TREE_POS.x,3,BIG_TREE_POS.z),0xff9a3c,2);
       updateMissionBar();
     }
-    if(e.shootCd<=0&&dist<62&&!frozenNow&&!(e.stunT>0)&&!attackingTree){
+    /* ----- 新敵人技能（房主/單人結算；客人只跟快照同子彈廣播） ----- */
+    if(e.hitCd>0) e.hitCd-=dt;
+    if(!e.isBoss&&!frozenNow&&!(e.stunT>0)&&!attackingTree){
+      if(e.skillCd>0) e.skillCd-=dt;
+      if(e.healCd>0) e.healCd-=dt;
+      if(e.burstMoveT>0){
+        e.burstMoveT-=dt; e.trailT-=dt;
+        if(e.trailT<=0){ e.trailT=0.16; spawnFireTrail(e.mesh.position.x,e.mesh.position.z,false); }
+        if(Math.random()<0.7) explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.8,0)),0xff8c42,2);
+      }
+      if(e.teleT>0){
+        e.teleT-=dt;
+        if(e.teleT<=0){ e.chargeT=0.68; e.chargeYaw=yaw; sfx('wave'); }
+      }else if(e.chargeT>0){
+        e.chargeT-=dt;
+      }else if(e.skillCd<=0){
+        if(e.kind==='sven'&&dist>13&&dist<38){
+          e.teleT=0.68; e.skillCd=5.8;
+          spawnFloatingText(e.mesh.position.clone().add(new THREE.Vector3(0,5.2,0)),'🦌 Sven 衝鋒預警！','#ffd76a',3.8);
+          toast('🦌 Sven 蓄力衝鋒！快閃！',900); sfx('wave');
+        }else if(e.kind==='olaf'&&dist<56){
+          e.burstN=5; e.burstT=0; e.skillCd=6.8;
+          spawnFloatingText(e.mesh.position.clone().add(new THREE.Vector3(0,4.8,0)),'☃️ 雪球連射！','#bfe6ff',3.6);
+        }else if(e.kind==='bruni'&&dist<40){
+          e.burstMoveT=1.7; e.trailT=0; e.skillCd=5.6;
+          spawnFloatingText(e.mesh.position.clone().add(new THREE.Vector3(0,3.2,0)),'🔥 Bruni 火痕疾走！','#ffb703',3.6);
+          explode(e.mesh.position.clone().add(new THREE.Vector3(0,0.9,0)),0xff8c42,18);
+          if(dist<9.5) damagePlayersInRadius(e.mesh.position.x,e.mesh.position.z,9.5,18,7);
+          sfx('explosion');
+        }
+      }
+      if(e.kind==='olaf'&&e.hp<e.maxHp*0.45&&e.healCd<=0){
+        e.healCd=13; e.hp=Math.min(e.maxHp,e.hp+e.maxHp*0.3); /* Olaf 重組回復 */
+        explode(e.mesh.position.clone().add(new THREE.Vector3(0,1.8,0)),0xffffff,20);
+        spawnFloatingText(e.mesh.position.clone().add(new THREE.Vector3(0,4.8,0)),'☃️ 重組 +HP','#bfe6ff',3.6);
+        sfx('heal');
+      }
+      if(e.burstN>0){
+        e.burstT-=dt;
+        if(e.burstT<=0){
+          e.burstT=0.17; e.burstN--;
+          var btip=new THREE.Vector3(); e.mesh.userData.barrelTip.getWorldPosition(btip);
+          fireBullet(btip,yaw+(Math.random()-0.5)*0.22,false,38,8,0xffffff);
+          sfx('enemyShoot');
+        }
+      }
+    }
+    if(e.isBoss&&e.kind==='nokk'&&!frozenNow&&!(e.stunT>0)){
+      if(e.waveCd>0) e.waveCd-=dt;
+      if(e.summonCd>0) e.summonCd-=dt;
+      if(e.waveCd<=0&&dist<44){
+        e.waveCd=enraged?6.5:8.5;
+        spawnWaterWave(e.mesh.position.x,e.mesh.position.z,false);
+        toast('🌊 Nokk 水波擴散！離開波紋！',1000); vibrate(45);
+        if(mp.active&&mp.isHost) mpBroadcast({t:'enemyFx',kind:'waterWave',x:e.mesh.position.x,z:e.mesh.position.z});
+      }
+      if(e.summonCd<=0){
+        e.summonCd=enraged?11:14;
+        var summoned=0;
+        [[7,0,'olaf'],[-7,0,'bruni'],[0,7,'olaf'],[0,-7,'bruni']].forEach(function(off){
+          if(summoned<2&&spawnEnemy(off[2],e.mesh.position.x+off[0],e.mesh.position.z+off[1])) summoned++;
+        });
+        if(summoned){
+          toast('🐴 Nokk 召喚 Olaf / Bruni 助戰！',1200);
+          explode(e.mesh.position.clone().add(new THREE.Vector3(0,3,0)),0x38b6ff,24);
+          sfx('boss');
+        }
+      }
+    }
+    if(e.shootCd<=0&&dist<62&&!frozenNow&&!(e.stunT>0)&&!attackingTree&&e.teleT<=0&&e.chargeT<=0&&e.burstN<=0){
       var tipPos=new THREE.Vector3();
       e.mesh.userData.barrelTip.getWorldPosition(tipPos);
       if(e.isBoss){
-        e.shootCd=enraged?1.35:1.9;
-        e.attackFlip=!e.attackFlip;
-        if(e.attackFlip){ /* 三發禮物彈 */
-          [-0.2,0,0.2].forEach(function(off){
-            fireBullet(tipPos,yaw+off,false,36,16,0xff5252);
-          });
+        e.shootCd=enraged?1.3:1.85;
+        e.attackStep=(e.attackStep||0)+1;
+        if(e.kind==='nokk'){
+          if(e.attackStep%2===1){ /* 冰晶三連 */
+            [-0.17,0,0.17].forEach(function(off){ fireBullet(tipPos,yaw+off,false,43,15,0x8fd8ff); });
+          }else{ /* 水彈 AoE */
+            fireBullet(tipPos,yaw,false,31,22,0x38b6ff,6.2);
+            toast('💧 Nokk 水彈！離開爆炸範圍！',800);
+          }
+        }else if(e.attackStep%2===1){ /* 三發禮物彈 */
+          [-0.2,0,0.2].forEach(function(off){ fireBullet(tipPos,yaw+off,false,36,16,0xff5252); });
         }else{ /* 禮物炸彈 AoE */
           fireBullet(tipPos,yaw,false,27,22,0xff7b1c,6.5);
           toast('🎁 禮物炸彈！離開爆炸範圍！',800);
         }
         sfx('enemyShoot');
       }else{
-        e.shootCd=(e.kind==='reindeer'?1.5:2.15)+Math.random()*0.9;
+        var def2=enemyDef(e.kind);
+        e.shootCd=def2.shootCd+Math.random()*0.9;
         var spread=(Math.random()-0.5)*0.07;
-        fireBullet(tipPos,yaw+spread,false,34,9,
-          e.kind==='snowman'?0xffffff:0xffd76a); /* 雪球/金鈴彈 */
+        fireBullet(tipPos,yaw+spread,false,e.kind==='bruni'?40:34,def2.damage,def2.bullet);
         sfx('enemyShoot');
       }
     }
@@ -4398,8 +4725,19 @@ function updateEnemies(dt){
         if(o.material&&o.material.emissive) o.material.emissive.setHex(e.flash>0?0xaa2222:0x000000);
       });
     }
-    if(dist<(e.isBoss?5.2:3.4)&&!attackingTree&&!frozenNow){
-      if(mp.active&&mp.isHost&&tp.slot!==1) mpDamageRemote(mp.players[tp.slot],(e.isBoss?26:16)*dt*3);
+    if(dist<(e.isBoss?5.6:3.6)&&!attackingTree&&!frozenNow){
+      var charging=e.chargeT>0||(e.isBoss&&e.chargeTime>0);
+      if(charging&&e.hitCd<=0){
+        e.hitCd=1.1;
+        var cDmg=e.isBoss?38:26;
+        if(mp.active&&mp.isHost&&tp.slot!==1) mpDamageRemote(mp.players[tp.slot],cDmg);
+        else{
+          damagePlayer(cDmg);
+          playerVel.x+=Math.sin(e.chargeYaw)*19; playerVel.z+=Math.cos(e.chargeYaw)*19;
+          shake=Math.min(0.9,shake+0.45); vibrate([60,30,80]);
+        }
+        toast(enemyDef(e.kind).icon+' '+enemyDef(e.kind).name+' 衝鋒撞擊！',900);
+      }else if(mp.active&&mp.isHost&&tp.slot!==1) mpDamageRemote(mp.players[tp.slot],(e.isBoss?26:16)*dt*3);
       else damagePlayer((e.isBoss?26:16)*dt*3);
       e.mesh.position.x-=Math.sin(yaw)*dt*7;
       e.mesh.position.z-=Math.cos(yaw)*dt*7;
@@ -4612,6 +4950,7 @@ function animate(){
     survival+=dt;
     updatePlayer(dt);
     mpGuestTick(dt);
+    updateEnemyHazards(dt);
     updateBullets(dt);
     updateHealthPacks(dt);
     updateInteract(dt);
@@ -4746,7 +5085,7 @@ function mpOpenLobby(){
   el('lobbyJoinRow').classList.remove('hidden');
   el('lobbyRoom').classList.add('hidden');
   mpShowRetry(false);
-  mpSetLobbyStatus('開房俾朋友入碼，或者輸入朋友嘅房間碼加入。2-4 人合作打聖誕老人 Boss！用車庫已裝備嘅車出戰。');
+  mpSetLobbyStatus('開房俾朋友入碼，或者輸入朋友嘅房間碼加入。2-4 人合作打聖誕老人 / Nokk Boss！用車庫已裝備嘅車出戰。');
 }
 function mpCloseLobbyToMenu(){
   el('lobbyScreen').classList.add('hidden');
@@ -5109,11 +5448,13 @@ function mpGuestOnData(msg){
       msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
+  }else if(msg.t==='enemyFx'){
+    if(msg.kind==='waterWave') spawnWaterWave(msg.x,msg.z,true);
   }else if(msg.t==='bossDown'){
     setMusicDuck(false);
     hp=PLAYER_MAX_HP; shield=50; energy=100;
     gainXP(100);
-    showBanner('🎉 擊敗聖誕老人！特別獎勵 +5000 金幣',3000);
+    showBanner('🎉 擊敗'+enemyDef(msg.kind||'santa').name+'！特別獎勵 +5000 金幣',3000);
     toast('全隊獎勵！生命/護盾全滿',2600);
     sfx('bossDown'); setTimeout(function(){sfx('coin');},350);
     vibrate([60,40,60,40,140]);
@@ -5129,9 +5470,9 @@ function mpGuestOnData(msg){
   }else if(msg.t==='healthPackGone'){
     removeHealthPackById(msg.id);
   }else if(msg.t==='kill'){
-    toast('全隊擊退'+(msg.kind==='reindeer'?'鹿仔🦌':'雪人⛄')+' +'+msg.gain+' 🪙',850);
+    toast('全隊擊退'+enemyDef(msg.kind).name+' '+enemyDef(msg.kind).icon+' +'+msg.gain+' 🪙',850);
     sfx('explosion');
-    gainXP(msg.kind==='reindeer'?16:11);
+    gainXP(enemyDef(msg.kind).xp);
   }else if(msg.t==='drop'){
     spawnDrop(msg.type,msg.x,msg.z,msg.id,msg.life);
   }else if(msg.t==='dropPicked'){
@@ -5340,20 +5681,20 @@ function mpGuestTick(dt){
 }
 function mpGuestMakeEnemy(se){
   var mesh=buildEnemy(se.kind);
-  if(se.isBoss) mesh.scale.setScalar(2.15);
+  mesh.scale.setScalar(enemyDef(se.kind).scale);
   mesh.position.set(se.x,se.y||0,se.z);
   mesh.rotation.y=se.rot||0;
   var barBg=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.22,0.06),new THREE.MeshBasicMaterial({color:0x330000}));
   var barFg=new THREE.Mesh(new THREE.BoxGeometry(2.1,0.15,0.07),
     new THREE.MeshBasicMaterial({color:se.isBoss?0xffd76a:0x51ff7a}));
   var bar=new THREE.Group(); bar.add(barBg); bar.add(barFg);
-  bar.position.y=se.isBoss?4.15:4.05; mesh.add(bar);
+  bar.position.y=enemyDef(se.kind).barY; mesh.add(bar);
   var ringGlow=new THREE.Mesh(new THREE.TorusGeometry(se.isBoss?1.7:1.55,se.isBoss?0.09:0.07,8,36),
-    new THREE.MeshBasicMaterial({color:se.isBoss?0xffd76a:(se.kind==='snowman'?0x7dd8ff:0xffd76a),
+    new THREE.MeshBasicMaterial({color:enemyDef(se.kind).color,
       transparent:true,opacity:0.85}));
   ringGlow.rotation.x=Math.PI/2; ringGlow.position.y=0.12; mesh.add(ringGlow);
   scene.add(mesh);
-  var e={id:se.id,mesh:mesh,kind:se.kind,isBoss:!!se.isBoss,hp:se.hp,maxHp:se.maxHp,
+  var e={id:se.id,mesh:mesh,kind:se.kind,isBoss:!!se.isBoss,hp:se.hp,maxHp:se.maxHp,baseScale:enemyDef(se.kind).scale,
     bar:bar,barFg:barFg,flash:0,phase:Math.random()*10,
     tx:se.x,ty:se.y||0,tz:se.z,tRot:se.rot||0,speed:0,shootCd:999,
     kbX:0,kbZ:0,stunT:0,hitScale:0,numT:0};
@@ -5443,16 +5784,16 @@ function mpApplySnapshot(msg){
 function mpGuestBossIntro(msg){
   bossLevel=msg.level||bossLevel+1;
   var e=mp.enemyMap[msg.id];
-  if(!e) e=mpGuestMakeEnemy({id:msg.id,kind:'santa',isBoss:true,
+  if(!e) e=mpGuestMakeEnemy({id:msg.id,kind:msg.kind||'santa',isBoss:true,
     x:msg.x,y:0,z:msg.z,rot:msg.rot||0,hp:msg.maxHp,maxHp:msg.maxHp});
   boss=e;
   bossIntro=2.5;
   setMusicDuck(true);
-  showBanner('🎅 聖誕老人 BOSS 登場！',2400);
+  showBanner(enemyDef(e.kind).icon+' '+enemyDef(e.kind).name+' BOSS 登場！',2400);
   sfx('boss'); vibrate([80,40,120]);
   var center=e.mesh.position.clone().add(new THREE.Vector3(0,4,0));
-  explode(center,0xffd76a,34); explode(center,0xff3355,22);
-  explode(center,0x51ff7a,22); explode(center,0xffffff,26);
+  var gcols=e.kind==='nokk'?[0x38b6ff,0xbffcff,0x63c7f2,0xffffff]:[0xffd76a,0xff3355,0x51ff7a,0xffffff];
+  gcols.forEach(function(c){ explode(center,c,28); });
   muzzleLight.position.copy(center); muzzleLight.intensity=6;
   updateHUD();
 }
