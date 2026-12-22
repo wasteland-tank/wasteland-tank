@@ -48,6 +48,9 @@
   #crosshair { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:14; font-size:34px; color:rgba(255,255,255,.92); text-shadow:0 0 6px #000; pointer-events:none; }
   #joystickBase { position:fixed; left:22px; bottom:26px; width:128px; height:128px; border-radius:50%; background:rgba(255,255,255,.10); border:2px solid rgba(255,255,255,.45); z-index:16; }
   #joystickKnob { position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:rgba(255,215,106,.9); border:2px solid #fff3c4; box-shadow:0 4px 14px rgba(0,0,0,.5); }
+  .joyArrow { position:absolute; color:rgba(255,255,255,.82); font-size:15px; font-weight:900; text-shadow:0 1px 5px #000; pointer-events:none; }
+  .joyUp { left:50%; top:5px; transform:translateX(-50%); } .joyDown { left:50%; bottom:5px; transform:translateX(-50%); }
+  .joyLeft { left:7px; top:50%; transform:translateY(-50%); } .joyRight { right:7px; top:50%; transform:translateY(-50%); }
   .actionBtn { position:fixed; z-index:16; border-radius:50%; color:#fff; font-weight:900; border:3px solid rgba(255,255,255,.8); cursor:pointer; }
   #fireBtn { right:24px; bottom:30px; width:96px; height:96px; font-size:21px; background:radial-gradient(circle at 35% 30%, #ff9a3c, #d90429); box-shadow:0 6px 20px rgba(0,0,0,.55); }
   #dashBtn { right:134px; bottom:24px; width:70px; height:70px; font-size:16px; background:radial-gradient(circle at 35% 30%, #7df9ff, #1668c4); }
@@ -240,7 +243,7 @@
 <button id="fsBtn" class="hidden" aria-label="打橫全螢幕">⛶</button>
 <div id="rotateHint">📱 撳 ⛶ 打橫全螢幕玩得更順，豎向都可以玩</div>
 <div id="crosshair" class="hidden">＋</div>
-<div id="joystickBase" class="hidden"><div id="joystickKnob"></div></div>
+<div id="joystickBase" class="hidden" aria-label="坦克搖桿：上下前後，左右轉車身"><span class="joyArrow joyUp">▲</span><span class="joyArrow joyDown">▼</span><span class="joyArrow joyLeft">◀</span><span class="joyArrow joyRight">▶</span><div id="joystickKnob"></div></div>
 <button id="skillBtn" class="actionBtn hidden">⭐技能</button>
 <button id="dashBtn" class="actionBtn hidden">衝刺</button>
 <div id="missionBar" class="hidden">🎯 任務載入中…</div>
@@ -262,7 +265,7 @@
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
   <button id="musicBtn" class="bigBtn blue">🎵 音樂：開</button>
   <button id="fsStartBtn" class="bigBtn blue">⛶ 打橫全螢幕：關</button>
-  <div class="hint">左搖桿移動・開火打怪升級揀武器・⭐技能掣放大招・完成任務拎星星⭐<br>電腦：WASD 移動・空白鍵開火・Q / E 技能・C / V 視角・Shift 衝刺</div>
+  <div class="hint">坦克控制：左搖桿上下＝前進／後退，左右＝轉車身，炮塔跟車身向前開火・⭐技能掣放大招<br>電腦：W / S 或 ↑ / ↓ 前後・A / D 或 ← / → 轉車身・空白鍵開火・Q 技能・C 視角・Shift 衝刺</div>
 </div>
 
 <div id="lobbyScreen" class="overlay hidden">
@@ -308,7 +311,7 @@
 </div>
 <div id="pauseScreen" class="overlay hidden">
   <h2 style="font-size:40px;color:#ffd76a;text-shadow:0 4px 18px #000;">⏸ 暫停</h2>
-  <div style="margin:18px 0;font-size:17px;">瞄準靈敏度 <span id="sensVal">1.0</span><br>
+  <div style="margin:18px 0;font-size:17px;">轉向靈敏度 <span id="sensVal">1.0</span><br>
     <input id="sensSlider" type="range" min="0.4" max="2" step="0.1" value="1" style="width:min(280px,75vw);height:36px;">
   </div>
   <div class="rowBtns" style="padding-bottom:6px;">
@@ -316,8 +319,8 @@
     <button id="pauseSfxBtn" class="bigBtn blue">🔊 音效：開</button>
     <button id="pauseVibrateBtn" class="bigBtn blue">📳 震動：開</button>
     <button id="pauseFsBtn" class="bigBtn blue">⛶ 打橫全螢幕：關</button>
-    <button id="pauseAutoAlignBtn" class="bigBtn blue">🎥 鏡頭自動對正車頭：開</button>
   </div>
+  <div class="hint">坦克控制：搖桿上下前後、左右轉車身；右邊拖動亦可轉車身，炮塔跟車身。<br>電腦：W / S 前後・A / D 轉向・空白鍵開火・Q 技能・C 視角・Shift 衝刺</div>
   <button id="resumeBtn" class="bigBtn">繼續戰鬥</button>
   <button id="pauseRestartBtn" class="bigBtn blue">重新開始</button>
   <button id="pauseHomeBtn" class="bigBtn blue">回主畫面</button>
@@ -363,7 +366,7 @@ var VEHICLES=[
   {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'},
   {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'}
 ];
-var APP_VERSION='3d-v22-beauty-boss';
+var APP_VERSION='3d-v22-tank-controls';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -465,73 +468,6 @@ function playMenuMp3(){
     }
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
-}
-/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
-var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
-function ensureBossMusic(){
-  if(bossMusicFailed) return null;
-  try{
-    if(!bossMusic){
-      bossMusic=new Audio('mission.mp3');
-      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.82;
-      bossMusic.addEventListener('error',function(){
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-    return bossMusic;
-  }catch(e){ bossMusicFailed=true; return null; }
-}
-function startBossMusic(){
-  if(!save.musicOn||bossMusicFailed) return;
-  var a=ensureBossMusic(); if(!a) return;
-  stopMusic(true); /* 停原本聖誕戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
-  bossMusicActive=true;
-  try{
-    a.currentTime=0; a.volume=0.82;
-    var pr=a.play();
-    if(pr&&typeof pr.catch==='function'){
-      pr.catch(function(err){
-        if(err&&err.name==='NotAllowedError') return;
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-  }catch(e){
-    bossMusicFailed=true; bossMusicActive=false;
-    if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-  }
-}
-function stopBossMusic(){
-  bossMusicActive=false;
-  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
-}
-function syncBossMusic(){
-  var inBattle=(gameState==='playing'||gameState==='paused');
-  if(inBattle&&boss&&save.musicOn){
-    if(!bossMusicActive) startBossMusic();
-    if(bossMusicActive&&bossMusic){
-      try{
-        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
-        else if(bossMusic.paused){
-          var pr=bossMusic.play();
-          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
-        }
-      }catch(e){}
-    }
-    return;
-  }
-  if(bossMusicActive){
-    stopBossMusic();
-    /* Boss 被擊敗而戰鬥未完：恢復原本聖誕戰鬥音樂 */
-    if(save.musicOn&&gameState==='playing'&&!boss){ setMusicDuck(false); playMusic('xmas'); }
-  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -789,18 +725,11 @@ function updateMusicLabels(){
   var pm=document.getElementById('pauseMusicBtn'); if(pm) pm.textContent=m;
   var ps=document.getElementById('pauseSfxBtn'); if(ps) ps.textContent='🔊 音效：'+(save.sfxOn?'開':'關');
   var pv=document.getElementById('pauseVibrateBtn'); if(pv) pv.textContent='📳 震動：'+(save.vibrateOn?'開':'關');
-  var pa=document.getElementById('pauseAutoAlignBtn'); if(pa) pa.textContent='🎥 鏡頭自動對正車頭：'+(save.autoAlignOn?'開':'關');
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){
-    ensureAudio();
-    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
-    if(desiredTrack) playMusic(desiredTrack);
-  }else{
-    stopBossMusic();
-    stopMusic(true);
-  }
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -2227,7 +2156,8 @@ var snackRainFx=[]; /* 零食雨落下特效（薯片/可樂罐） */ /* 毛絨�
 var tornadoFx=[], tornadoDmg=[]; /* 風車旋風視覺＋房主權威持續傷害 */
 var qualityLevel=0, fpsEma=60, qualityTimer=0;
 var healthPacks=[], healthPackSeq=0, floatingTexts=[];
-var aimIdleTime=99; /* 距離上次瞄準滑動嘅秒數，鏡頭回正唔同玩家爭控制 */
+var aimIdleTime=99; /* 兼容舊狀態；坦克模式鏡頭固定平滑跟車尾 */
+var tankThrottle=0, tankTurn=0; /* 平滑後油門（前正後負）同轉向（右正左負） */
 var enemySeq=0;
 var keys={};
 var fireHeld=false, dashQueued=false;
@@ -2300,7 +2230,7 @@ function updateCameraBtn(){
 }
 function toggleCamera(){
   cameraMode=cameraMode==='third'?'first':'third';
-  if(save.autoAlignOn){ camYaw=bodyYaw; aimYaw=bodyYaw; }
+  camYaw=bodyYaw; aimYaw=bodyYaw; turretYaw=bodyYaw;
   updateCameraBtn();
   toast(cameraMode==='first'?'第一身視角':'第三身視角',900);
   sfx('click');
@@ -3806,15 +3736,9 @@ function resetGameplayState(){
 function playerShoot(){
   if(fireCooldown>0||gameState!=='playing'||mpDead) return;
   fireCooldown=fireInterval();
-  /* 子彈向前射：沿車頭方向；瞄準輔助只作 ±0.12 rad 微調，唔會打側邊 */
-  var target=nearestEnemy(85,bodyYaw,0.3);
+  /* 坦克模式：炮塔鎖定車身，子彈嚴格沿車頭方向向前射。 */
   var yaw=bodyYaw;
-  if(target){
-    var yawTo=Math.atan2(target.mesh.position.x-player.position.x,
-                         target.mesh.position.z-player.position.z);
-    yaw=bodyYaw+THREE.MathUtils.clamp(angleDiff(bodyYaw,yawTo),-0.12,0.12);
-  }
-  turretYaw=angleLerp(turretYaw,yaw,0.8);
+  turretYaw=bodyYaw; aimYaw=bodyYaw;
   var tipPos=new THREE.Vector3();
   player.userData.barrelTip.getWorldPosition(tipPos);
   var cb=combatOf(save.equipped);
@@ -3945,7 +3869,6 @@ function clearField(){
   tornadoFx=[]; tornadoDmg=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
-  stopBossMusic();
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -3962,7 +3885,7 @@ function beginRun(isMP){
   var spawnX=isMP?(mp.mySlot-2.5)*6:0;
   player.position.set(spawnX,0,10); player.rotation.y=Math.PI;
   bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
-  playerVel.set(0,0,0);
+  tankThrottle=0; tankTurn=0; playerVel.set(0,0,0);
   hp=PLAYER_MAX_HP; shield=50; energy=100; score=0; kills=0; runCoins=0; survival=0;
   fireCooldown=0; dashCooldown=0; dashTime=0; recoil=0; spawnTimer=0.4; shake=0;
   waveCount=1; waveTimer=45;
@@ -3983,7 +3906,6 @@ function beginRun(isMP){
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
-  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 戰音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -4005,7 +3927,6 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
-  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -4021,7 +3942,6 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
-  stopBossMusic();
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
@@ -4189,11 +4109,16 @@ canvas.addEventListener('pointermove',function(e){
   if(e.pointerId===joyPointerId){
     setJoystick(e.clientX,e.clientY);
   }else if(e.pointerId===aimPointerId){
+    /* 右邊拖動唔再獨立瞄準：直接轉車身，炮塔跟車身。向右拖＝車頭向右。 */
     var dx=e.clientX-aimLast.x;
     aimLast.x=e.clientX; aimLast.y=e.clientY;
     aimIdleTime=0;
-    aimYaw-=dx*0.0052*sensitivity;
-    if(cameraMode==='third') camYaw=angleLerp(camYaw,aimYaw,0.55);
+    bodyYaw-=dx*0.0052*sensitivity;
+    bodyYaw=Math.atan2(Math.sin(bodyYaw),Math.cos(bodyYaw));
+    turretYaw=bodyYaw; aimYaw=bodyYaw;
+    camYaw=angleLerp(camYaw,bodyYaw,0.55);
+    player.rotation.y=bodyYaw;
+    if(player.userData.turret) player.userData.turret.rotation.y=0;
   }
 });
 function endPointer(e){
@@ -4238,6 +4163,7 @@ document.addEventListener('gesturestart',function(e){ e.preventDefault(); });
 document.addEventListener('dblclick',function(e){ e.preventDefault(); });
 
 window.addEventListener('keydown',function(e){
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(e.key)>=0) e.preventDefault();
   keys[e.key.toLowerCase()]=true;
   if(e.key===' '){ e.preventDefault(); fireHeld=true; }
   if(e.key==='Shift') dashQueued=true;
@@ -4265,62 +4191,55 @@ if(window.innerWidth<700){ sun.shadow.mapSize.set(1024,1024); renderer.setPixelR
 /* ---------- 主迴圈 ---------- */
 function updatePlayer(dt){
   aimIdleTime+=dt;
-  if(mpDead){ playerVel.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*6)); fireHeld=false; return; }
-  var inputX=joyVec.x, inputY=joyVec.y;
-  if(keys['a']||keys['arrowleft']) inputX-=1;
-  if(keys['d']||keys['arrowright']) inputX+=1;
-  if(keys['w']||keys['arrowup']) inputY-=1;
-  if(keys['s']||keys['arrowdown']) inputY+=1;
-  var mag=Math.sqrt(inputX*inputX+inputY*inputY);
-  if(mag>1){ inputX/=mag; inputY/=mag; mag=1; }
-  var refYaw=cameraMode==='first'?aimYaw:camYaw;
-  var fwd=dirFromYaw(refYaw);
-  /* 螢幕右向量 = (-fwd.z, 0, fwd.x)，令搖桿方向同畫面一致 */
-  var desired=new THREE.Vector3()
-    .addScaledVector(fwd,-inputY)
-    .addScaledVector(new THREE.Vector3(-fwd.z,0,fwd.x),inputX);
+  if(mpDead){
+    tankThrottle=0; tankTurn=0;
+    playerVel.lerp(new THREE.Vector3(0,0,0),Math.min(1,dt*6));
+    fireHeld=false; return;
+  }
+  /* 坦克控制：上下只俾油門前後，左右只轉車身；唔再用鏡頭方向做自由移動。 */
+  var turnInput=joyVec.x;
+  var throttleInput=-joyVec.y;
+  if(keys['a']||keys['arrowleft']) turnInput-=1;
+  if(keys['d']||keys['arrowright']) turnInput+=1;
+  if(keys['w']||keys['arrowup']) throttleInput+=1;
+  if(keys['s']||keys['arrowdown']) throttleInput-=1;
+  turnInput=THREE.MathUtils.clamp(turnInput,-1,1);
+  throttleInput=THREE.MathUtils.clamp(throttleInput,-1,1);
+
   var onIce=onIceLake(player.position.x,player.position.z);
+  /* 轉向平滑但反應快；冰面轉向較鈍。原地都可以轉。 */
+  tankTurn+=(turnInput-tankTurn)*Math.min(1,dt*(onIce?4.2:11));
+  if(Math.abs(turnInput)<0.02&&Math.abs(tankTurn)<0.015) tankTurn=0;
+  var turnRate=2.35*sensitivity*(dashTime>0?0.72:1)*(onIce?0.74:1);
+  bodyYaw-=tankTurn*turnRate*dt; /* yaw 慣例：右轉減 yaw，左轉加 yaw */
+  bodyYaw=Math.atan2(Math.sin(bodyYaw),Math.cos(bodyYaw));
+
+  /* 油門平滑；放手自然減速，冰面滑行更耐。 */
+  tankThrottle+=(throttleInput-tankThrottle)*Math.min(1,dt*(onIce?2.2:6.5));
+  if(Math.abs(throttleInput)<0.02&&Math.abs(tankThrottle)<0.015) tankThrottle=0;
   var speed=15.5*(dashTime>0?2.05:1)*(1+upg.speed*0.12)*
     (speedTimer>0?1.45:1)*(buffTimer>0?1.3:1)*(onIce?1.35:1);
-  desired.multiplyScalar(speed);
-  var accel=onIce?2.1:(mag>0.03?7.5:9.5); /* 冰湖滑行：轉向/煞車變鈍但更快 */
-  if(onIce&&mag>0.1&&Math.random()<0.35)
+  var reverseFactor=tankThrottle<0?0.58:1; /* 後退較慢 */
+  var desired=dirFromYaw(bodyYaw).multiplyScalar(speed*tankThrottle*reverseFactor);
+  var accel=onIce?2.1:(Math.abs(throttleInput)>0.03?7.5:9.5);
+  if(onIce&&(Math.abs(tankThrottle)>0.1||Math.abs(tankTurn)>0.25)&&Math.random()<0.35)
     explode(player.position.clone().add(new THREE.Vector3(0,0.25,0)),0xbfe6ff,1);
   playerVel.lerp(desired,Math.min(1,dt*accel));
   player.position.addScaledVector(playerVel,dt);
   collideObstacles(player.position,1.7);
-  if(mag>0.08){
-    var moveYaw=Math.atan2(desired.x,desired.z);
-    bodyYaw=angleLerp(bodyYaw,moveYaw,dt*7);
-  }
   player.rotation.y=bodyYaw;
-  /* 鏡頭自動對正車頭：移動中快速平滑回正；停低時等瞄準閒置先慢慢回正。
-     玩家拖動瞄準期間（及放手後 0.4 秒）唔搶控制。第一身同樣回正望車頭。 */
-  if(save.autoAlignOn&&aimPointerId===null&&aimIdleTime>0.4){
-    if(mag>0.08){
-      camYaw=angleLerp(camYaw,bodyYaw,dt*2.4);
-      aimYaw=angleLerp(aimYaw,bodyYaw,dt*3.2);
-    }else if(aimIdleTime>1.4){
-      camYaw=angleLerp(camYaw,bodyYaw,dt*1.1);
-      aimYaw=angleLerp(aimYaw,bodyYaw,dt*1.6);
-    }
-  }
-  /* 炮塔跟車頭向前，瞄準輔助只微調 ±0.12 rad */
-  var target=nearestEnemy(85,bodyYaw,0.35);
-  var desiredTurret=bodyYaw;
-  if(target){
-    var yawToT=Math.atan2(target.mesh.position.x-player.position.x,
-                          target.mesh.position.z-player.position.z);
-    desiredTurret=bodyYaw+THREE.MathUtils.clamp(angleDiff(bodyYaw,yawToT),-0.12,0.12);
-  }
-  turretYaw=angleLerp(turretYaw,desiredTurret,dt*11);
-  player.userData.turret.rotation.y=angleDiff(bodyYaw,turretYaw);
+
+  /* 炮塔鎖定車身；鏡頭永遠平滑跟喺車尾，第一身望車頭。 */
+  turretYaw=bodyYaw; aimYaw=bodyYaw;
+  camYaw=angleLerp(camYaw,bodyYaw,Math.min(1,dt*(Math.abs(tankTurn)>0.05?5.5:3.4)));
+  player.userData.turret.rotation.y=0;
   player.userData.turret.position.z=0.1-recoil*0.12;
 
   if(dashQueued){
     dashQueued=false;
     if(dashCooldown<=0&&energy>=22){
       dashTime=0.3; dashCooldown=2.5; energy-=22; dashTrailT=Math.max(dashTrailT,0.34);
+      if(tankThrottle<0.75) tankThrottle=0.75; /* 坦克衝刺沿車頭向前 */
       sfx('dash'); vibrate(25);
       explode(player.position.clone().add(new THREE.Vector3(0,0.5,0)),0x7df9ff,8);
     }else if(dashCooldown>0){
@@ -4342,8 +4261,7 @@ function updatePlayer(dt){
   muzzleCore.material.opacity=Math.max(0,muzzleCore.material.opacity-dt*11);
   muzzleLight.intensity=Math.max(0,muzzleLight.intensity-dt*22);
 
-  var aimTarget=target?target.mesh.position:
-    player.position.clone().addScaledVector(dirFromYaw(bodyYaw),19);
+  var aimTarget=player.position.clone().addScaledVector(dirFromYaw(bodyYaw),19);
   aimRing.position.set(aimTarget.x,0.16,aimTarget.z);
   aimDot.position.set(aimTarget.x,1.15,aimTarget.z);
   var pulse=1+Math.sin(survival*7)*0.1;
@@ -4667,7 +4585,7 @@ function updateCamera(dt){
     desiredPos.y=Math.max(3.4,desiredPos.y);
     camera.position.lerp(desiredPos,Math.min(1,dt*5.2));
     var lookAt=player.position.clone()
-      .addScaledVector(dirFromYaw(save.autoAlignOn?camYaw:aimYaw),4.6)
+      .addScaledVector(dirFromYaw(camYaw),4.6)
       .add(new THREE.Vector3(shakeX,1.7+shakeY,0));
     camera.lookAt(lookAt);
   }
@@ -4730,7 +4648,6 @@ function animate(){
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
-  syncBossMusic();
   renderer.render(scene,camera);
 }
 
@@ -5043,8 +4960,10 @@ function mpHostOnGuestMsg(msg){
     entry2.tx=THREE.MathUtils.clamp(+msg.x||0,-ARENA_R+2,ARENA_R-2);
     entry2.tz=THREE.MathUtils.clamp(+msg.z||0,-ARENA_R+2,ARENA_R-2);
     entry2.x=entry2.tx; entry2.z=entry2.tz;
-    entry2.tBody=+msg.body||0; entry2.tTurret=+msg.turret||0;
-    entry2.bodyYaw=entry2.tBody; entry2.turretYaw=entry2.tTurret;
+    entry2.tBody=+msg.body||0; entry2.tTurret=entry2.tBody; /* 坦克模式炮塔跟車身 */
+    entry2.bodyYaw=entry2.tBody; entry2.turretYaw=entry2.tBody;
+    entry2.throttle=THREE.MathUtils.clamp(+msg.throttle||0,-1,1);
+    entry2.turn=THREE.MathUtils.clamp(+msg.turn||0,-1,1);
   }else if(msg.t==='shot'&&mp.started&&entry2.alive){
     var now=performance.now();
     if(now-entry2.lastShot<130) return;
@@ -5351,7 +5270,7 @@ function mpSnapshotMsg(){
       var isMe=p.slot===1;
       return {slot:p.slot,
         x:mpR2(isMe?player.position.x:p.tx), z:mpR2(isMe?player.position.z:p.tz),
-        body:mpR2(isMe?bodyYaw:p.tBody), turret:mpR2(isMe?turretYaw:p.tTurret),
+        body:mpR2(isMe?bodyYaw:p.tBody), turret:mpR2(isMe?bodyYaw:p.tBody),
         hp:mpR2(isMe?hp:p.hp), shield:mpR2(isMe?shield:p.shield),
         alive:isMe?!mpDead:p.alive};
     }),
@@ -5414,7 +5333,8 @@ function mpGuestTick(dt){
   if(mp.inputTimer<=0){
     mp.inputTimer=1/15;
     mpSendHost({t:'input',x:mpR2(player.position.x),z:mpR2(player.position.z),
-      body:mpR2(bodyYaw),turret:mpR2(turretYaw),aim:mpR2(aimYaw),
+      body:mpR2(bodyYaw),turret:mpR2(bodyYaw),aim:mpR2(bodyYaw),
+      throttle:mpR2(tankThrottle),turn:mpR2(tankTurn),
       fire:fireHeld&&!mpDead,dash:dashTime>0});
   }
 }
@@ -5549,7 +5469,7 @@ function mpRespawnLocal(x,z){
   mpDead=false; hp=PLAYER_MAX_HP; shield=50; energy=100;
   player.position.set(x,0,z); player.visible=true;
   bodyYaw=Math.PI; turretYaw=Math.PI; aimYaw=Math.PI; camYaw=Math.PI; aimIdleTime=99;
-  playerVel.set(0,0,0);
+  tankThrottle=0; tankTurn=0; playerVel.set(0,0,0);
   toast('已復活！繼續戰鬥 💪',1400);
   updateHUD();
 }
@@ -5717,7 +5637,6 @@ el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!s
 el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
 el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
 el('pauseVibrateBtn').addEventListener('click',function(){ save.vibrateOn=!save.vibrateOn; persist(); updateMusicLabels(); if(save.vibrateOn) vibrate(40); });
-el('pauseAutoAlignBtn').addEventListener('click',function(){ save.autoAlignOn=!save.autoAlignOn; persist(); updateMusicLabels(); sfx('click'); if(save.autoAlignOn){ camYaw=bodyYaw; aimYaw=bodyYaw; } });
 var firstGestureDone=false;
 function firstGesture(){
   if(firstGestureDone) return; firstGestureDone=true;
