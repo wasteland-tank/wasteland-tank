@@ -208,7 +208,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v5 觸控修正</p>
+      <p class="version">版本 v6 命中特效加強</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -342,9 +342,9 @@ var TRACKS=[
 ];
 var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困難"]];
 var JUDGES={
-  PERFECT:{win:0.080,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
-  GOOD:   {win:0.160,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
-  BAD:    {win:0.260,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
+  PERFECT:{win:0.100,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
+  GOOD:   {win:0.200,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
+  BAD:    {win:0.400,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
   MISS:   {win:Infinity,score:0,acc:0,  hp:-6,  color:"#ff5470"}
 };
 
@@ -588,19 +588,27 @@ function newRun(track,diff){
     counts:{PERFECT:0,GOOD:0,BAD:0,MISS:0},
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
-    particles:[],judgePop:null,failed:false,
+    particles:[],rings:[],missMarks:[],edgeFlash:null,judgePop:null,failed:false,
     runGain:null,buffer:null,source:null,missFreezeUntil:0,
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
 }
-function songNow(){
-  if(!G)return 0;
-  var base=G.virtual?(performance.now()-G.virtualStart)/1000:(AC?AC.currentTime-G.startCtx:0);
-  return base+settings.offset/1000;
+/* Android audio output latency: music is heard 200-400ms after the audio
+   clock says it played, so taps synced to the heard music land late.
+   Subtract output+base latency (capped 0.35s) so notes/judgement align
+   with what Lam actually hears. Virtual/demo mode has no audio path. */
+function audioLatency(){
+  if(!G||G.virtual||!AC)return 0;
+  return Math.min(0.35,(AC.outputLatency||0)+(AC.baseLatency||0));
 }
 function rawNow(){
   if(!G)return 0;
-  return G.virtual?(performance.now()-G.virtualStart)/1000:(AC?AC.currentTime-G.startCtx:0);
+  if(G.virtual)return (performance.now()-G.virtualStart)/1000;
+  return (AC?AC.currentTime-G.startCtx:0)-audioLatency();
+}
+function songNow(){
+  if(!G)return 0;
+  return rawNow()+settings.offset/1000;
 }
 
 var vocalCache={id:null,buffer:null,promise:null};
@@ -731,8 +739,10 @@ function judgeFor(dt){
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
 }
-function showJudge(word){
-  G.judgePop={word:word,at:performance.now()};
+function showJudge(word,dt){
+  G.judgePop={word:word,at:performance.now(),dt:(typeof dt==="number"?dt:null)};
+  G.edgeFlash={at:performance.now(),color:JUDGES[word].color,
+    strong:(word==="PERFECT"||word==="GOOD")};
   var el=$("judgeWord");
   el.textContent=word;
   el.className=word.toLowerCase();
@@ -740,13 +750,26 @@ function showJudge(word){
   el.style.opacity=1;
   el.style.transform="scale(1.35)";
 }
-function burst(lane,judge){
+function burst(lane,judge,small){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
-  var n=judge==="PERFECT"?16:judge==="MISS"?4:10;
+  var nowMs=performance.now(),jcol=JUDGES[judge].color;
+  var n=small?8:judge==="PERFECT"?45:judge==="GOOD"?38:judge==="BAD"?20:12;
   for(var i=0;i<n;i++){
-    var ang=Math.random()*Math.PI*2,sp=60+Math.random()*190;
-    G.particles.push({x:x,y:y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-90,
-      life:0.55+Math.random()*0.3,age:0,color:LANE_COLORS[lane],r:2+Math.random()*3.4});
+    var ang=Math.random()*Math.PI*2,sp=(small?70:110)+Math.random()*(small?150:320);
+    var col=i%3===0?"#ffffff":i%3===1?jcol:LANE_COLORS[lane];
+    G.particles.push({x:x,y:y,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp-(small?80:150),
+      life:(small?0.45:0.7)+Math.random()*0.45,age:0,color:col,
+      r:(small?2.2:3.2)+Math.random()*(small?2.6:4.6)});
+  }
+  if(small)return;
+  if(judge==="PERFECT"||judge==="GOOD"){
+    /* double shockwave rings expanding from the receptor */
+    G.rings.push({lane:lane,at:nowMs,color:jcol,delay:0,maxR:95});
+    G.rings.push({lane:lane,at:nowMs,color:"#ffffff",delay:120,maxR:70});
+  }else if(judge==="BAD"){
+    G.rings.push({lane:lane,at:nowMs,color:jcol,delay:0,maxR:55});
+  }else if(judge==="MISS"){
+    G.missMarks.push({lane:lane,at:nowMs});
   }
 }
 function applyJudge(note,judge,opts){
@@ -757,8 +780,8 @@ function applyJudge(note,judge,opts){
   if(judge==="MISS"||judge==="BAD"){G.combo=0;G.missFreezeUntil=performance.now()+450;}
   else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
   if(!opts.deferCount){G.counts[judge]++;G.accSum+=J.acc;G.judged++;}
-  if(judge==="PERFECT"||judge==="GOOD")G.hitFlash[note.lane]={at:performance.now(),judge:judge};
-  showJudge(judge); burst(note.lane,judge); updateHUD();
+  G.hitFlash[note.lane]={at:performance.now(),judge:judge};
+  showJudge(judge,opts.dt); burst(note.lane,judge); updateHUD();
   if(settings.vibrate&&navigator.vibrate){
     if(judge==="MISS")navigator.vibrate(70);
     else if(judge==="PERFECT")navigator.vibrate(12);
@@ -767,7 +790,7 @@ function applyJudge(note,judge,opts){
 }
 function hitTap(note,dt){
   var j=judgeFor(dt); if(!j)return false;
-  note.state="hit"; sfxHit(note.lane,j); applyJudge(note,j); return true;
+  note.state="hit"; sfxHit(note.lane,j); applyJudge(note,j,{dt:dt}); return true;
 }
 function startHold(note,dt){
   var j=judgeFor(dt); if(!j)return false;
@@ -777,8 +800,8 @@ function startHold(note,dt){
   G.score+=Math.round(JUDGES[j].score*0.6);
   G.hp=Math.max(0,Math.min(100,G.hp+JUDGES[j].hp));
   if(j==="BAD"){G.combo=0;G.missFreezeUntil=performance.now()+450;} else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
-  if(j==="PERFECT"||j==="GOOD")G.hitFlash[note.lane]={at:performance.now(),judge:j};
-  showJudge(j); burst(note.lane,j); updateHUD();
+  G.hitFlash[note.lane]={at:performance.now(),judge:j};
+  showJudge(j,dt); burst(note.lane,j); updateHUD();
   return true;
 }
 function completeHold(note){
@@ -792,7 +815,8 @@ function breakHold(note){
   note.state="missed";
   G.counts.MISS++; G.judged++; G.combo=0; G.missFreezeUntil=performance.now()+450;
   G.hp=Math.max(0,G.hp-6);
-  showJudge("MISS"); sfxHit(note.lane,"MISS"); updateHUD();
+  G.hitFlash[note.lane]={at:performance.now(),judge:"MISS"};
+  showJudge("MISS"); burst(note.lane,"MISS"); sfxHit(note.lane,"MISS"); updateHUD();
   if(settings.vibrate&&navigator.vibrate)navigator.vibrate(70);
   if(G.hp<=0&&!G.failed)endRun(false);
 }
@@ -808,7 +832,7 @@ function nearestNote(lane,types,maxWin){
     if(types.indexOf(n.type)<0)continue;
     var dt=now-n.time;
     if(Math.abs(dt)<bestAbs){bestAbs=Math.abs(dt);bestN=n;}
-    if(n.time>now+0.3)break;
+    if(n.time>now+JUDGES.BAD.win+0.05)break;
   }
   return bestN&&bestAbs<=win?{note:bestN,dt:now-bestN.time}:null;
 }
@@ -840,6 +864,7 @@ function pressLane(lane,source,family){
   G.laneFlash[lane]=performance.now();
   G.laneHeld[lane]=true;
   if(family&&isDup(lastPress,lane,family))return;
+  G.rings.push({lane:lane,at:performance.now(),color:LANE_COLORS[lane],delay:0,maxR:52});
   var types=source==="key"?["tap","hold","flick"]:["tap","hold"];
   var hit=nearestNote(lane,types);
   if(!hit)hit=assistNote(lane,["tap","hold"]);
@@ -856,6 +881,7 @@ function flickLane(lane,family){
   if(!G||G.state!=="playing")return;
   G.laneFlash[lane]=performance.now();
   if(family&&isDup(lastFlick,lane,family))return;
+  G.rings.push({lane:lane,at:performance.now(),color:LANE_COLORS[lane],delay:0,maxR:52});
   var hit=nearestNote(lane,["flick"])||assistNote(lane,["flick"]);
   if(hit){G.laneFlash[hit.note.lane]=performance.now();sfxFlick();hitTap(hit.note,hit.dt);}
 }
@@ -1107,16 +1133,26 @@ function drawLanes(geo,now){
   var tNow=performance.now();
   for(var lane=0;lane<6;lane++){
     /* pressed / flash glow */
-    var flash=Math.max(0,1-(tNow-G.laneFlash[lane])/220);
+    var flash=Math.max(0,1-(tNow-G.laneFlash[lane])/340);
     var hf=G.hitFlash[lane];
-    var hitGlow=hf?Math.max(0,1-(tNow-hf.at)/320)*(hf.judge==="PERFECT"?0.62:0.48):0;
-    var glow=Math.max(G.laneHeld[lane]?0.34:0,flash*0.3,hitGlow);
+    var hitGlow=hf?Math.max(0,1-(tNow-hf.at)/480)*
+      (hf.judge==="PERFECT"?0.9:hf.judge==="GOOD"?0.75:hf.judge==="BAD"?0.5:0.4):0;
+    var glow=Math.min(0.95,Math.max(G.laneHeld[lane]?0.4:0,flash*0.6,hitGlow));
     if(glow>0.01){
       c.beginPath();
       var lT=geo.center(lane,geo.topY)-geo.laneW(geo.topY)/2, rT=lT+geo.laneW(geo.topY);
       var lB=geo.center(lane,h)-geo.laneW(h)/2, rB=lB+geo.laneW(h);
       c.moveTo(lT,geo.topY);c.lineTo(rT,geo.topY);c.lineTo(rB,h);c.lineTo(lB,h);c.closePath();
       c.fillStyle=hexA(LANE_COLORS[lane],glow);c.fill();
+      /* bright white core beam so a press is unmistakable */
+      var core=Math.max(flash*0.5,hitGlow*0.55);
+      if(core>0.02){
+        var clT=geo.center(lane,geo.topY)-geo.laneW(geo.topY)*0.18,crT=clT+geo.laneW(geo.topY)*0.36;
+        var clB=geo.center(lane,h)-geo.laneW(h)*0.18,crB=clB+geo.laneW(h)*0.36;
+        c.beginPath();
+        c.moveTo(clT,geo.topY);c.lineTo(crT,geo.topY);c.lineTo(crB,h);c.lineTo(clB,h);c.closePath();
+        c.fillStyle="rgba(255,255,255,"+core.toFixed(3)+")";c.fill();
+      }
     }
     /* divider */
     if(lane<5){
@@ -1141,14 +1177,16 @@ function drawLanes(geo,now){
   for(var l2=0;l2<6;l2++){
     var x=geo.center(l2,geo.judgeY),lw=geo.laneW(geo.judgeY);
     var held=G.laneHeld[l2];
-    roundRect(x-lw*0.42,geo.judgeY-13,lw*0.84,26,13);
+    var hfPop=G.hitFlash[l2];
+    var pop=hfPop?1+0.4*Math.max(0,1-(tNow-hfPop.at)/200):1;
+    roundRect(x-lw*0.42*pop,geo.judgeY-13*pop,lw*0.84*pop,26*pop,13*pop);
     c.fillStyle=held?hexA(LANE_COLORS[l2],0.85):"rgba(255,255,255,0.10)";c.fill();
     c.strokeStyle=LANE_COLORS[l2];c.lineWidth=2.4;c.stroke();
     var hf2=G.hitFlash[l2];
-    if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/340);
-      if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.34+(1-ha)*lw*0.34,0,Math.PI*2);
-        c.strokeStyle=hf2.judge==="PERFECT"?"rgba(255,216,77,"+(ha*0.95)+")":"rgba(61,255,176,"+(ha*0.95)+")";
-        c.lineWidth=3.5;c.shadowColor=c.strokeStyle;c.shadowBlur=14;c.stroke();c.shadowBlur=0;}}
+    if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/480);
+      if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.3+(1-ha)*lw*0.55,0,Math.PI*2);
+        c.strokeStyle=hexA(JUDGES[hf2.judge].color,ha*0.95);
+        c.lineWidth=5;c.shadowColor=c.strokeStyle;c.shadowBlur=18;c.stroke();c.shadowBlur=0;}}
     c.fillStyle=held?"#fff":"rgba(255,255,255,0.55)";
     c.font="800 13px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
     c.fillText(KEYS[l2],x,geo.judgeY+1);
@@ -1189,7 +1227,7 @@ function drawNotes(geo,now){
     if(n.state==="hit"||n.state==="missed")return;
     if(n.type==="hold"&&n.state==="holding")return;
     var dt=n.time-now;
-    if(dt>G.approach||dt<-0.22)return;
+    if(dt>G.approach||dt<-(JUDGES.BAD.win+0.05))return;
     var y=noteY(geo,dt),x=geo.center(n.lane,y),lw=geo.laneW(y);
     var w=lw*0.86,hgt=Math.max(17,Math.min(30,lw*0.42));
     var col=LANE_COLORS[n.lane];
@@ -1217,7 +1255,7 @@ function drawParticles(dtSec){
   G.particles.forEach(function(p){
     p.age+=dtSec;p.x+=p.vx*dtSec;p.y+=p.vy*dtSec;p.vy+=420*dtSec;
     c.globalAlpha=Math.max(0,1-p.age/p.life);
-    c.fillStyle=p.color;c.shadowColor=p.color;c.shadowBlur=8;
+    c.fillStyle=p.color;c.shadowColor=p.color;c.shadowBlur=14;
     c.beginPath();c.arc(p.x,p.y,p.r,0,6.29);c.fill();
   });
   c.globalAlpha=1;c.shadowBlur=0;
@@ -1248,7 +1286,7 @@ function frame(ts){
       var n=G.notes[i];
       if(n.state==="pending"&&now>n.time+JUDGES.BAD.win){missNote(n);if(!G||G.state!=="playing")break;}
       else if(n.state==="holding"){
-        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,"GOOD");}
+        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,"GOOD",true);}
         if(now>=n.end){
           if(n.auto||G.laneHeld[n.lane]){completeHold(n);if(n.auto)G.laneHeld[n.lane]=false;}
           else breakHold(n);
@@ -1282,9 +1320,45 @@ function frame(ts){
   drawLanes(geo,now);
   drawNotes(geo,now);
   drawParticles(dtSec);
+  drawEffects(geo);
   drawJudgeCombo();
 
   if(G&&G.state!=="paused")requestAnimationFrame(frame);
+}
+
+/* Shockwave rings, MISS red X, screen-edge glow flash. */
+function drawEffects(geo){
+  if(!G)return;
+  var c=ctx2d,w=view.w,h=view.h,nowMs=performance.now();
+  G.rings=G.rings.filter(function(r){return nowMs-r.at-r.delay<520;});
+  G.rings.forEach(function(r){
+    var age=(nowMs-r.at-r.delay)/520; if(age<0)return;
+    var x=geo.center(r.lane,geo.judgeY);
+    c.beginPath();c.arc(x,geo.judgeY,8+age*r.maxR,0,Math.PI*2);
+    c.strokeStyle=hexA(r.color==="#ffffff"?"#ffffff":r.color,(1-age)*0.95);
+    c.lineWidth=6*(1-age)+1.5;c.shadowColor=r.color;c.shadowBlur=20;c.stroke();c.shadowBlur=0;
+  });
+  G.missMarks=G.missMarks.filter(function(m){return nowMs-m.at<500;});
+  G.missMarks.forEach(function(m){
+    var age=(nowMs-m.at)/500,x=geo.center(m.lane,geo.judgeY),s=17+age*7;
+    c.strokeStyle="rgba(255,46,77,"+(1-age*0.6).toFixed(3)+")";
+    c.lineWidth=7;c.lineCap="round";c.shadowColor="#ff2e4d";c.shadowBlur=18;
+    c.beginPath();
+    c.moveTo(x-s,geo.judgeY-s);c.lineTo(x+s,geo.judgeY+s);
+    c.moveTo(x+s,geo.judgeY-s);c.lineTo(x-s,geo.judgeY+s);
+    c.stroke();c.shadowBlur=0;c.lineCap="butt";
+  });
+  if(G.edgeFlash){
+    var ea=(nowMs-G.edgeFlash.at)/380;
+    if(ea<1){
+      var alpha=(1-ea)*(G.edgeFlash.strong?0.85:0.5);
+      c.strokeStyle=hexA(G.edgeFlash.color,alpha);
+      c.lineWidth=14;c.shadowColor=G.edgeFlash.color;c.shadowBlur=34;
+      c.strokeRect(7,7,w-14,h-14);c.shadowBlur=0;
+      c.strokeStyle=hexA(G.edgeFlash.color,alpha*0.45);c.lineWidth=30;
+      c.strokeRect(15,15,w-30,h-30);
+    }
+  }
 }
 
 /* Judgement word + combo counter drawn in canvas (DOM versions hidden):
@@ -1307,7 +1381,7 @@ function drawJudgeCombo(){
   }
   if(showNum>=2){
     var popAge=(nowMs-canvasCombo.popAt)/1000;
-    var scale=broken?1:1+0.32*Math.max(0,1-popAge/0.18);
+    var scale=broken?1:1+0.48*Math.max(0,1-popAge/0.2);
     var col=broken?"#9a93b8":showNum>=200?"#ff8ac2":showNum>=100?"#ffd84d":showNum>=50?"#35e0ff":"#ffffff";
     c.globalAlpha=alpha;
     c.translate(w-18,h*0.24+drop);c.scale(scale,scale);
@@ -1330,12 +1404,23 @@ function drawJudgeCombo(){
       c.globalAlpha=jalpha;
       c.translate(w/2,h*0.43);c.scale(jscale,jscale);
       c.textAlign="center";c.textBaseline="middle";
-      c.font="900 44px system-ui,sans-serif";
+      c.font="900 56px system-ui,sans-serif";
       var jcol=JUDGES[G.judgePop.word].color;
-      c.shadowColor=jcol;c.shadowBlur=22;
-      c.lineWidth=7;c.strokeStyle="rgba(0,0,0,0.55)";
+      c.shadowColor=jcol;c.shadowBlur=30;
+      c.lineWidth=13;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
+      c.strokeText(G.judgePop.word,0,0);
+      c.lineWidth=8;c.strokeStyle="#ffffff";
       c.strokeText(G.judgePop.word,0,0);
       c.fillStyle=jcol;c.fillText(G.judgePop.word,0,0);
+      /* timing feedback: how early/late the tap was */
+      if(G.judgePop.dt!==null&&G.judgePop.word!=="MISS"){
+        var ms=Math.round(Math.abs(G.judgePop.dt)*1000);
+        var tlabel=ms<5?"啱啱好":(G.judgePop.dt<0?"早 ":"遲 ")+ms+" ms";
+        c.font="900 24px system-ui,sans-serif";
+        c.shadowBlur=10;c.lineWidth=6;c.strokeStyle="rgba(0,0,0,0.65)";
+        c.strokeText(tlabel,0,52);
+        c.fillStyle="#ffffff";c.fillText(tlabel,0,52);
+      }
     }
   }
   c.restore();
