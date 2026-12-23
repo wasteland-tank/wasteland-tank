@@ -247,7 +247,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v17 短按壓效果</p>
+      <p class="version">版本 v18 判定字</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -863,7 +863,6 @@ function beginRun(track,buffer,countIdx){
   ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);je._judgeToken=(je._judgeToken||0)+1;if(je._judgeTimer)clearTimeout(je._judgeTimer);je.style.opacity=0;je.textContent="";});
   resize(); updateHUD();
   var begin=function(){
-    showJudgeTest(); /* v16: flash PERFECT at READY so Lam sees the word renders before any note */
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
     /* v12 lead-in 3.4s: countdown voice (2.4-2.84s) at +0.3s fits
        before the song starts at rawNow()=0 */
@@ -971,16 +970,6 @@ function hideJudgeEl(el){
   if(el._judgeTimer)clearTimeout(el._judgeTimer);
   el.style.opacity=0;
   el.textContent="";
-}
-/* v16 self-test: flash PERFECT once during the countdown lead-in so
-   Lam immediately sees the judgement word renders on his phone;
-   replaced by the first real judgement. */
-function showJudgeTest(){
-  showJudge("PERFECT",0);
-  var fs=$("judgeFastSlow");
-  fs.textContent="判定顯示測試";
-  fs.className="test";
-  showJudgeEl(fs);
 }
 function showJudge(word,dt){
   G.timingPop=null;
@@ -1757,7 +1746,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v17｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v18｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
