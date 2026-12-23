@@ -195,6 +195,9 @@
   .counts .k{font-size:10.5px;font-weight:900;letter-spacing:.04em}
   .counts .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
   #newBest{color:var(--yellow);font-weight:900;margin-top:10px;min-height:20px}
+  .rdiag{margin-top:12px;padding:9px 10px;border-radius:12px;background:rgba(53,224,255,.08);
+    border:1px solid rgba(53,224,255,.28);color:#cfeeff;font-size:12.5px;font-weight:700;
+    line-height:1.55;word-break:break-all}
   .version{text-align:center;color:var(--muted);font-size:12px;font-weight:700;margin:10px 0 2px;letter-spacing:.06em}
   @media (min-width:700px){ .wrap{padding-top:26px} }
 </style>
@@ -208,7 +211,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v10 角色左邊</p>
+      <p class="version">版本 v11 判定校準</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -288,6 +291,7 @@
         <div class="stat"><div class="k">音符總數 NOTES</div><div class="v" id="rNotes">0</div></div>
       </div>
       <div class="counts" id="rCounts"></div>
+      <div class="rdiag" id="rDiag"></div>
       <button class="btn primary" id="retryBtn">↻ 再嚟一次</button>
       <button class="btn" id="backBtn">♪ 返去揀歌</button>
     </div>
@@ -344,8 +348,8 @@ var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困�
 var JUDGES={
   PERFECT:{win:0.100,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
   GOOD:   {win:0.200,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
-  BAD:    {win:0.600,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
-  MISS:   {win:Infinity,score:0,acc:0,  hp:-6,  color:"#ff5470"}
+  BAD:    {win:0.800,score:100, acc:0.2,hp:-2,  color:"#b18cff"},
+  MISS:   {win:Infinity,score:0,acc:0,  hp:-3,  color:"#ff5470"}
 };
 
 /* ============================== settings / best ============================== */
@@ -589,7 +593,7 @@ function newRun(track,diff){
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
     particles:[],rings:[],missMarks:[],tapMarks:[],edgeFlash:null,judgePop:null,timingPop:null,failed:false,
-    diag:{raw:0,accepted:0,last:"未撳"},
+    diag:{raw:0,accepted:0,outside:0,last:"未撳"},calib:0,calibSamples:[],calibPop:null,
     runGain:null,buffer:null,source:null,missFreezeUntil:0,
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
@@ -609,7 +613,9 @@ function rawNow(){
 }
 function songNow(){
   if(!G)return 0;
-  return rawNow()+settings.offset/1000;
+  /* v11 adaptive calibration: calib = systematic tap offset (s) learned
+     from outside-window taps; subtracting it re-aligns judgement. */
+  return rawNow()+settings.offset/1000-(G.calib||0);
 }
 
 var vocalCache={id:null,buffer:null,promise:null};
@@ -816,7 +822,7 @@ function completeHold(note){
 function breakHold(note){
   note.state="missed";
   G.counts.MISS++; G.judged++; G.combo=0; G.missFreezeUntil=performance.now()+450;
-  G.hp=Math.max(0,G.hp-6);
+  G.hp=Math.max(0,G.hp+JUDGES.MISS.hp);
   G.hitFlash[note.lane]={at:performance.now(),judge:"MISS"};
   showJudge("MISS"); burst(note.lane,"MISS"); sfxHit(note.lane,"MISS"); updateHUD();
   if(settings.vibrate&&navigator.vibrate)navigator.vibrate(70);
@@ -871,6 +877,38 @@ function nearestPendingDt(){
   }
   return best;
 }
+/* dt to nearest chart note in ANY state: a systematically late tap's
+   intended note may already be marked missed, so nearest-pending would
+   point at a future note and flip the sign. Any-state keeps the true
+   offset direction for calibration/diag. */
+function nearestChartDt(){
+  var now=songNow(),best=null,bestAbs=1e9;
+  for(var i=0;i<G.notes.length;i++){
+    var n=G.notes[i],dt=now-n.time;
+    if(Math.abs(dt)<bestAbs){bestAbs=Math.abs(dt);best=dt;}
+    if(n.time>now+1.6)break;
+  }
+  return best;
+}
+/* v11 adaptive auto-calibration: only outside-window taps are samples
+   (judged BAD hits never feed this, so no drift). 3 samples, same sign,
+   |dt| 0.2-1.5s, spread <0.25s -> shift clock by their median. */
+function recordCalibSample(dt){
+  if(dt===null||!isFinite(dt))return;
+  var a=Math.abs(dt);
+  if(a<0.2||a>1.5)return;
+  G.calibSamples.push(dt);
+  if(G.calibSamples.length>6)G.calibSamples.shift();
+  if(G.calibSamples.length<3)return;
+  var t=G.calibSamples.slice(-3);
+  var sameSign=(t[0]>0&&t[1]>0&&t[2]>0)||(t[0]<0&&t[1]<0&&t[2]<0);
+  var spread=Math.max(t[0],t[1],t[2])-Math.min(t[0],t[1],t[2]);
+  if(!sameSign||spread>=0.25)return;
+  var med=t.slice().sort(function(x,y){return x-y;})[1];
+  G.calib=Math.max(-1.5,Math.min(1.5,(G.calib||0)+med));
+  G.calibSamples=[];
+  G.calibPop={at:performance.now(),ms:Math.round(G.calib*1000)};
+}
 /* Cross-family dedupe: one physical tap fires both touchstart and
    pointerdown on Android; ignore the second family's press on the same
    lane within 80ms so it cannot double-judge. Same-family rapid presses
@@ -897,10 +935,14 @@ function pressLane(lane,source,family,x,y){
   /* full assist: nearest pending note in any lane, any type */
   var hit=nearestAnyNote(lane,null);
   if(!hit){
-    /* outside the window: grey 太早/太遲 centre text, combo untouched */
-    var dt=nearestPendingDt();
+    /* outside the window: grey 太早/太遲 centre text, combo untouched;
+       v11: count it and feed auto-calibration with the true offset */
+    G.diag.outside++;
+    var dt=nearestChartDt();
+    if(dt===null)dt=nearestPendingDt();
     if(dt!==null){G.timingPop={dt:dt,at:performance.now()};
-      G.diag.last=(dt<0?"太早":"太遲")+" dt="+(dt<0?"":"+")+Math.round(dt*1000)+"ms";}
+      G.diag.last=(dt<0?"太早":"太遲")+" dt="+(dt<0?"":"+")+Math.round(dt*1000)+"ms";
+      recordCalibSample(dt);}
     else G.diag.last="冇音符";
     return;
   }
@@ -923,7 +965,7 @@ function flickLane(lane,family){
   var hit=nearestAnyNote(lane,["flick"]);
   if(hit){G.diag.last=judgeFor(hit.dt)+" dt="+(hit.dt<0?"":"+")+Math.round(hit.dt*1000)+"ms";
     G.laneFlash[hit.note.lane]=performance.now();sfxFlick();hitTap(hit.note,hit.dt);}
-  else{var fdt=nearestPendingDt();
+  else{G.diag.outside++;var fdt=nearestChartDt();if(fdt===null)fdt=nearestPendingDt();
     G.diag.last=fdt===null?"上滑冇音符":"上滑冇中 dt="+(fdt<0?"":"+")+Math.round(fdt*1000)+"ms";}
 }
 function laneStillHeld(lane){
@@ -1109,6 +1151,12 @@ function endRun(cleared){
   $("rCounts").innerHTML=["PERFECT","GOOD","BAD","MISS"].map(function(j){
     return '<div><div class="k" style="color:'+JUDGES[j].color+'">'+j+'</div><div class="v">'+G.counts[j]+'</div></div>';
   }).join("");
+  /* v11: diagnostic line on results so one screenshot shows whether
+     taps reached the page, landed outside, and what clock offset was. */
+  $("rDiag").textContent="診斷 收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
+    "｜窗外 "+G.diag.outside+"｜上次 "+G.diag.last+
+    "｜音訊延遲 "+Math.round(audioLatency()*1000)+"ms"+
+    "｜校準 "+(G.calib>0?"+":"")+Math.round((G.calib||0)*1000)+"ms";
   setTimeout(function(){$("resultOverlay").classList.add("on");},cleared?500:650);
 }
 
@@ -1435,8 +1483,9 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v10｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
-    "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s";
+  var text="v11｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+    "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s"+
+    (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
   var fs=13;
@@ -1604,6 +1653,25 @@ function drawJudgeCombo(){
       c.lineWidth=9;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
       c.strokeText(ttext,0,0);
       c.fillStyle="#cfc8e8";c.fillText(ttext,0,0);
+    }
+  }
+  /* v11 auto-calibration confirmation pop */
+  if(G.calibPop){
+    var cage=(nowMs-G.calibPop.at)/1000;
+    if(cage<1.5){
+      var ctext="已自動校準 "+(G.calibPop.ms>0?"+":"")+G.calibPop.ms+"ms";
+      c.globalAlpha=cage<1.1?1:Math.max(0,1-(cage-1.1)/0.4);
+      c.setTransform(view.dpr,0,0,view.dpr,0,0);
+      c.translate(w/2,h*0.60);
+      c.textAlign="center";c.textBaseline="middle";
+      c.font="900 21px system-ui,sans-serif";
+      var ctw=c.measureText(ctext).width;
+      c.fillStyle="rgba(5,40,50,0.78)";
+      roundRect(-ctw/2-16,-19,ctw+32,38,19);c.fill();
+      c.strokeStyle="rgba(61,255,176,0.8)";c.lineWidth=1.5;
+      roundRect(-ctw/2-16,-19,ctw+32,38,19);c.stroke();
+      c.shadowColor="rgba(61,255,176,0.8)";c.shadowBlur=12;
+      c.fillStyle="#3dffb0";c.fillText(ctext,0,1);
     }
   }
   c.restore();
