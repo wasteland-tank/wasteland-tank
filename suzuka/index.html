@@ -126,8 +126,8 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v6</div>
- <div class="desc"><b>suzuka-v6 流暢＋精細版</b>：針對畫面飄／格數不足做效能優化（減 draw calls、陰影同像素比自動調節、鏡頭阻尼），座艙同看台細節再加密，賽車改深藍／黃／紅拉花（虛構 KAZE 標誌）。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台銀黑薄荷綠方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v7</div>
+ <div class="desc"><b>suzuka-v7 賽車重造版</b>：成架車跟參考圖比例重造——深藍車身、黃鼻尖同 airbox、紅火焰拉花、大尾翼、闊前翼，車尾／車頂鏡頭拉近，架車佔滿畫面。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
  <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
@@ -659,92 +659,241 @@ const DETAIL_OBJECTS=[];
    const dx=o.position.x-S.pos.x,dz=o.position.z-S.pos.z;
    o.visible=(dx*dx+dz*dz)<520*520;}};
 })();
-// ---- Formula car (original silver-black + mint) ----
+// ---- Formula car v7: full redesign (deep navy / yellow / red, fictional KAZE) ----
+// Real F1 proportions: ~5.8m long, 2.0m wide incl. tyres, low sleek body.
+// Forward = +Z. Interfaces kept: car, wheelGrp, dash, wheels, rainLight,
+// brakeGlowMats, ledMats, drsFlapV4, torso/helmet/visor/hStripe.
 const car=new THREE.Group();scene.add(car);
-const paint=new THREE.MeshPhysicalMaterial({color:0x0d2560,metalness:0.62,roughness:0.26,clearcoat:1,clearcoatRoughness:0.1,envMapIntensity:1.55}); // v6 deep navy
-const yellowPaint=new THREE.MeshPhysicalMaterial({color:0xffc400,metalness:0.45,roughness:0.3,clearcoat:1,envMapIntensity:1.4});
-const paintDark=new THREE.MeshPhysicalMaterial({color:0x14181d,metalness:0.8,roughness:0.3,clearcoat:1,envMapIntensity:1.3});
-const mint=new THREE.MeshPhysicalMaterial({color:0xd81e26,metalness:0.55,roughness:0.3,clearcoat:1,envMapIntensity:1.4}); // v6 red accent (name kept)
-const carbon=new THREE.MeshStandardMaterial({map:carbonTex,roughness:0.55,metalness:0.35});
+const paint=new THREE.MeshPhysicalMaterial({color:0x0a2166,metalness:0.08,roughness:0.3,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:0.55});
+const paintDeep=new THREE.MeshPhysicalMaterial({color:0x07163f,metalness:0.12,roughness:0.3,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:0.5});
+const yellowPaint=new THREE.MeshPhysicalMaterial({color:0xffb800,metalness:0.08,roughness:0.3,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:0.65});
+const redPaint=new THREE.MeshPhysicalMaterial({color:0xd90416,metalness:0.08,roughness:0.28,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:0.65});
+const paintDark=new THREE.MeshPhysicalMaterial({color:0x0b0e13,metalness:0.55,roughness:0.34,clearcoat:0.7,envMapIntensity:1.25});
+const carbon=new THREE.MeshPhysicalMaterial({map:carbonTex,color:0x4c535c,metalness:0.25,roughness:0.5,clearcoat:0.5,clearcoatRoughness:0.3,envMapIntensity:0.45});
+const blackMat=new THREE.MeshStandardMaterial({color:0x05070a,roughness:0.95});
+const brakeGlowMats=[],ledMats=[];let drsFlapV4=null;
 function box(w,h,d,mat,x,y,z,rx,ry,rz,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
  m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=true;(parent||car).add(m);return m;}
-// forward = +Z local? We build nose toward -Z? Use +Z forward to match heading math below.
-box(0.62,0.34,2.5,paint,0,0.42,0.55);                    // monocoque
-box(0.5,0.3,1.5,paintDark,0,0.5,-1.15);                  // engine cover rear
-box(0.16,0.5,1.7,paintDark,0,0.78,-1.05,0.1);                 // shark fin
-box(0.34,0.2,1.9,paint,0,0.34,2.15,-0.05);               // nose
-box(0.09,0.05,2.1,mint,-0.1,0.46,2.2,-0.05);box(0.09,0.05,2.1,mint,0.1,0.46,2.2,-0.05); // nose stripes
-box(0.2,0.16,0.7,paintDark,0,0.55,1.55);                 // nose hump / S-duct
-for(const sx of[-1,1]){ // bargeboards + sidepod inlets + mirrors stalks
- box(0.05,0.34,0.85,carbon,sx*0.55,0.32,1.15,0,sx*0.35);
- box(0.5,0.3,0.08,new THREE.MeshStandardMaterial({color:0x05070a,roughness:.95}),sx*0.62,0.45,0.16);
- box(0.1,0.07,1.3,mint,sx*0.88,0.68,-0.6,0.06);
- box(0.05,0.2,0.5,carbon,sx*0.92,0.2,-1.9,0,0,sx*0.2);} // diffuser strakes
-box(0.5,0.06,0.34,carbon,0,0.2,-2.32,0.5);               // diffuser
-for(let fk=-2;fk<=2;fk++)box(0.04,0.22,0.4,carbon,fk*0.18,0.24,-2.3,0.4);
-box(0.3,0.07,0.5,mint,0,1.18,-2.28,0.5);                 // DRS flap accent
-box(0.1,0.12,0.3,paintDark,0,1.06,0.02);                 // T-cam
-const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.26,5),carbon);
-antenna.position.set(0.18,0.92,1.2);antenna.rotation.x=-0.25;car.add(antenna);
-box(0.2,0.13,0.9,yellowPaint,0,0.3,3.05,-0.08);          // yellow nose tip
-box(2.0,0.07,0.62,carbon,0,0.13,3.35);                   // front wing main
-box(2.0,0.06,0.4,carbon,0,0.26,3.18,-0.35);              // front flap
-box(0.06,0.34,0.66,mint,-1.0,0.28,3.35);box(0.06,0.34,0.66,mint,1.0,0.28,3.35);
-box(1.05,0.07,0.5,carbon,0,0.95,-2.15,0.28);             // rear wing
-box(1.05,0.06,0.36,mint,0,1.12,-2.3,0.5);
-box(0.06,0.62,0.72,paintDark,-0.55,0.82,-2.2);box(0.06,0.62,0.72,paintDark,0.55,0.82,-2.2);
-box(0.14,0.55,0.3,carbon,0,0.62,-2.0,0.2);               // wing pylon
-box(1.5,0.08,3.6,carbon,0,0.14,-0.25);                   // floor
-box(0.55,0.42,1.35,paint,-0.62,0.42,-0.55);box(0.55,0.42,1.35,paint,0.62,0.42,-0.55); // sidepods
-box(0.5,0.06,0.42,paintDark,-0.62,0.68,-0.15);box(0.5,0.06,0.42,paintDark,0.62,0.68,-0.15);
-box(0.1,0.03,0.9,mint,-0.62,0.72,-0.35);box(0.1,0.03,0.9,mint,0.62,0.72,-0.35);
-box(0.34,0.3,0.5,paintDark,0,0.86,0.05);                 // airbox
-const airIn=box(0.26,0.2,0.06,new THREE.MeshStandardMaterial({color:0x05070a,roughness:.9}),0,0.88,0.32);
-(function(){const numTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#101418';g.fillRect(0,0,w,h);
-  g.fillStyle='#5ff2c8';g.font='900 74px system-ui,sans-serif';g.textAlign='center';g.fillText('24',64,92);},1,1);
- for(const sx of[-1,1]){const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.42),
-   new THREE.MeshStandardMaterial({map:numTex,roughness:.5}));
-  plate.position.set(sx*0.32,0.52,-0.9);plate.rotation.y=sx*Math.PI/2;car.add(plate);}})();
-// cockpit opening, driver, helmet, gloves
-box(0.56,0.16,1.15,new THREE.MeshStandardMaterial({color:0x0a0d10,roughness:.9}),0,0.62,0.62);
-const suit=new THREE.MeshStandardMaterial({color:0x1c2733,roughness:.85});
-const torso=new THREE.Mesh(new THREE.SphereGeometry(0.27,20,14),suit);
-torso.scale.set(1,1.15,0.85);torso.position.set(0,0.72,0.35);torso.castShadow=true;car.add(torso);
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.21,28,20),
- new THREE.MeshPhysicalMaterial({color:0x2fe8b8,metalness:.4,roughness:.18,clearcoat:1,envMapIntensity:1.4}));
-helmet.position.set(0,1.02,0.32);helmet.castShadow=true;car.add(helmet);
-const visor=box(0.3,0.1,0.05,new THREE.MeshPhysicalMaterial({color:0x0a141e,metalness:.8,roughness:.1,envMapIntensity:1.6}),0,1.04,0.51,0.15); // visor
-const hStripe=box(0.44,0.05,0.2,paintDark,0,1.2,0.3);                  // helmet stripe base
-// halo (large, frames cockpit view like reference)
-(function(){const haloMat=new THREE.MeshPhysicalMaterial({color:0x14181d,metalness:.75,roughness:.28,clearcoat:1,envMapIntensity:1.4});
- const haloPts=[[-0.5,0.94,-0.22],[-0.63,1.0,0.3],[-0.6,1.05,0.9],[-0.38,1.09,1.38],[0,1.1,1.52],[0.38,1.09,1.38],[0.6,1.05,0.9],[0.63,1.0,0.3],[0.5,0.94,-0.22]]
-  .map(p=>new THREE.Vector3(p[0],p[1],p[2]));
- const haloCurve=new THREE.CatmullRomCurve3(haloPts);
- const ring=new THREE.Mesh(new THREE.TubeGeometry(haloCurve,80,0.033,14),haloMat);
+function ell(rx,ry,rz,mat,x,y,z,rxr,parent){const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat);
+ m.scale.set(rx,ry,rz);m.position.set(x,y,z);if(rxr)m.rotation.x=rxr;m.castShadow=true;(parent||car).add(m);return m;}
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function tube(a,b,r,mat,parent){const d=new THREE.Vector3().subVectors(b,a),len=d.length();
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.88,len,12),mat);
+ m.position.copy(a).addScaledVector(d,0.5);
+ m.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize());m.castShadow=true;(parent||car).add(m);return m;}
+// Lofted body shell: sections [z, halfWidth, centreY, halfHeight], superellipse
+// cross-sections (flat-ish top/sides, flattened underside) -> smooth sculpted body.
+function loft(sections,mat,xOff,radial){
+ radial=radial||30;const pos=[],uv=[],idx=[];
+ sections.forEach((s,si)=>{const[z,hw,cy,hh]=s;
+  for(let i=0;i<=radial;i++){const a=i/radial*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);
+   const px=hw*Math.sign(c)*Math.pow(Math.abs(c),0.72);
+   let py=hh*Math.sign(sn)*Math.pow(Math.abs(sn),0.8);if(sn<0)py*=0.52;
+   pos.push((xOff||0)+px,cy+py,z);uv.push(i/radial,si/(sections.length-1));}});
+ for(let si=0;si<sections.length-1;si++)for(let i=0;i<radial;i++){
+  const a=si*(radial+1)+i,b=a+radial+1;idx.push(a,b,a+1,b,b+1,a+1);}
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+ geo.setIndex(idx);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,mat);m.castShadow=true;car.add(m);return m;}
+// Curved wing element: bent/tapered box, sweep + dihedral toward tips.
+function wingEl(span,chord,thick,mat,x,y,z,pitch,curve,sweep){
+ const geo=new THREE.BoxGeometry(span,thick,chord,28,1,3);
+ const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){const px=p.getX(i),t=Math.abs(px)/(span/2);
+  p.setY(i,p.getY(i)+(curve||0)*t*t);
+  p.setZ(i,p.getZ(i)*(1-0.28*t*t)-(sweep||0)*t*t);}
+ geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=pitch||0;
+ m.castShadow=true;car.add(m);return m;}
+// Flat plate from 2D outline in (z,y) plane, extruded across x.
+function plateZY(pts,thick,mat,x){
+ const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:thick,bevelEnabled:true,bevelThickness:0.006,bevelSize:0.006,bevelSegments:1});
+ const m=new THREE.Mesh(geo,mat);m.rotation.y=-Math.PI/2;m.position.x=x+thick/2;
+ m.castShadow=true;car.add(m);return m;}
+function decal(w,h,draw,x,y,z,ry,rx){
+ const tex=canvasTex(1024,512,draw,1,1);tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+  new THREE.MeshPhysicalMaterial({map:tex,transparent:true,roughness:0.26,metalness:0.3,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-3}));
+ m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);car.add(m);return m;}
+const flameDraw=(withText)=>((g,w,h)=>{g.clearRect(0,0,w,h);
+ g.fillStyle='#ffc400';g.beginPath();g.moveTo(10,330);g.quadraticCurveTo(300,60,640,120);
+ g.quadraticCurveTo(480,190,580,250);g.quadraticCurveTo(780,170,1010,250);g.lineTo(1010,360);
+ g.quadraticCurveTo(520,270,10,420);g.closePath();g.fill();
+ g.fillStyle='#d90416';g.beginPath();g.moveTo(30,390);g.quadraticCurveTo(360,140,700,200);
+ g.quadraticCurveTo(540,265,660,320);g.quadraticCurveTo(850,245,1010,320);g.lineTo(1010,415);
+ g.quadraticCurveTo(540,340,30,480);g.closePath();g.fill();
+ if(withText){g.fillStyle='#ffffff';g.font='italic 900 150px system-ui,sans-serif';
+  g.textAlign='center';g.fillText('KAZE',512,300);}});
+
+// ---- main body: nose -> monocoque -> coke-bottle tail, one smooth loft ----
+loft([[3.32,0.055,0.335,0.075],[3.05,0.095,0.35,0.1],[2.65,0.13,0.39,0.125],
+ [2.2,0.165,0.44,0.155],[1.75,0.21,0.485,0.19],[1.3,0.265,0.52,0.225],
+ [0.85,0.33,0.55,0.26],[0.4,0.375,0.565,0.285],[-0.15,0.395,0.575,0.29],
+ [-0.75,0.36,0.575,0.27],[-1.3,0.29,0.56,0.235],[-1.8,0.2,0.545,0.19],
+ [-2.12,0.11,0.525,0.135],[-2.28,0.045,0.51,0.08]],paint,0,34);
+// yellow nose tip + red nose flash (reference: yellow tip, red graphic)
+loft([[3.34,0.058,0.335,0.078],[3.08,0.098,0.352,0.103],[2.82,0.115,0.372,0.115]],yellowPaint,0,26);
+decal(0.3,1.15,(g,w,h)=>{g.clearRect(0,0,w,h);
+ g.fillStyle='#d90416';g.beginPath();g.moveTo(430,512);g.quadraticCurveTo(512,180,594,512);
+ g.quadraticCurveTo(512,400,430,512);g.fill();
+ g.fillStyle='#ffffff';g.font='900 190px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('24',512,215);},0,0.565,2.42,0,-Math.PI/2+0.16);
+// sidepods: sculpted, undercut, coke-bottle taper to rear
+for(const sx of[-1,1]){
+ loft([[0.62,0.2,0.44,0.21],[0.25,0.315,0.45,0.26],[-0.3,0.345,0.455,0.27],
+  [-0.9,0.325,0.46,0.26],[-1.45,0.26,0.465,0.225],[-1.9,0.165,0.47,0.175],
+  [-2.18,0.07,0.475,0.11]],paint,sx*0.55,28);
+ // radiator inlet: black mouth with navy lip
+ ell(0.2,0.155,0.1,paintDeep,sx*0.55,0.47,0.6);
+ ell(0.165,0.12,0.06,blackMat,sx*0.55,0.47,0.66);
+ // big white KAZE + red flame on sidepod flank
+ const sd=decal(1.7,0.52,flameDraw(true),sx*0.905,0.47,-0.62,sx*Math.PI/2);
+ if(sx<0)sd.scale.x=-1;
+ // bargeboard / turning vanes ahead of sidepod
+ plateZY([[1.32,0.14],[1.3,0.46],[1.02,0.5],[0.92,0.16]],0.025,carbon,sx*0.5);
+ plateZY([[1.18,0.14],[1.14,0.4],[0.9,0.42],[0.84,0.16]],0.02,carbon,sx*0.66);
+}
+// engine cover spine + yellow airbox (reference)
+loft([[0.18,0.185,0.76,0.2],[-0.35,0.215,0.79,0.23],[-0.95,0.18,0.78,0.21],
+ [-1.55,0.125,0.75,0.17],[-2.05,0.07,0.71,0.12],[-2.3,0.03,0.68,0.07]],paint,0,26);
+ell(0.175,0.185,0.4,yellowPaint,0,0.97,-0.08);                 // airbox
+ell(0.13,0.125,0.07,blackMat,0,0.99,0.3);                      // intake mouth
+{const lip=new THREE.Mesh(new THREE.TorusGeometry(0.125,0.022,14,36),yellowPaint);
+ lip.scale.set(1,0.88,1);lip.position.set(0,0.99,0.32);lip.castShadow=true;car.add(lip);}
+ell(0.09,0.07,0.55,yellowPaint,0,0.95,-0.72,0.06);             // yellow cover top
+// shark fin with red flame both sides
+plateZY([[0.12,0.86],[-0.45,1.14],[-1.55,1.08],[-2.08,0.9],[-2.08,0.66],[-0.7,0.7],[0.05,0.74]],
+ 0.035,paint,0);
+for(const sx of[-1,1]){const fd=decal(1.55,0.5,flameDraw(false),sx*0.032,0.9,-1.05,sx*Math.PI/2);
+ if(sx<0)fd.scale.x=-1;
+ const nd=decal(0.42,0.42,(g,w,h)=>{g.clearRect(0,0,w,h);
+   g.fillStyle='#ffffff';g.font='italic 900 300px system-ui,sans-serif';g.textAlign='center';
+   g.fillText('24',512,350);},sx*0.3,0.72,-1.5,sx*Math.PI/2);
+ if(sx<0)nd.scale.x=-1;}
+// floor: shaped outline, carbon, red edge stripe
+(function(){const sh=new THREE.Shape();
+ const pts=[[0.42,1.5],[0.78,0.9],[0.92,0.1],[0.9,-1.2],[0.72,-2.15],[0.4,-2.32],
+  [-0.4,-2.32],[-0.72,-2.15],[-0.9,-1.2],[-0.92,0.1],[-0.78,0.9],[-0.42,1.5]];
+ pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));
+ const geo=new THREE.ExtrudeGeometry(sh,{depth:0.045,bevelEnabled:true,bevelThickness:0.01,bevelSize:0.02,bevelSegments:1});
+ const m=new THREE.Mesh(geo,carbon);m.rotation.x=Math.PI/2;m.position.y=0.13;
+ m.castShadow=true;m.receiveShadow=true;car.add(m);
+ for(const sx of[-1,1])box(0.035,0.02,2.6,redPaint,sx*0.9,0.145,-0.7);})();
+// diffuser: clean angled panel + 4 strakes (no comb)
+box(1.02,0.035,0.52,carbon,0,0.24,-2.34,0.46);
+for(const dx of[-0.36,-0.12,0.12,0.36])
+ plateZY([[-2.14,0.1],[-2.52,0.34],[-2.54,0.42],[-2.16,0.2]],0.018,carbon,dx);
+// ---- front wing: wide, curved multi-element, navy endplates ----
+wingEl(2.0,0.6,0.035,carbon,0,0.095,3.42,-0.06,0.05,0.1);
+wingEl(1.96,0.42,0.03,carbon,0,0.17,3.34,-0.32,0.07,0.12);
+wingEl(1.86,0.34,0.028,paintDeep,0,0.26,3.26,-0.48,0.09,0.14);
+wingEl(1.7,0.26,0.025,carbon,0,0.35,3.18,-0.62,0.1,0.15);
+for(const sx of[-1,1]){
+ plateZY([[3.68,0.06],[3.66,0.34],[3.3,0.44],[3.02,0.3],[3.05,0.08]],0.03,paint,sx*0.985);
+ const ed=decal(0.55,0.3,(g,w,h)=>{g.clearRect(0,0,w,h);
+   g.fillStyle='#d90416';g.beginPath();g.moveTo(20,400);g.quadraticCurveTo(400,120,1000,300);
+   g.lineTo(1000,430);g.quadraticCurveTo(420,300,20,480);g.closePath();g.fill();
+   g.fillStyle='#fff';g.font='italic 900 150px system-ui,sans-serif';g.textAlign='center';
+   g.fillText('KAZE',512,240);},sx*1.01,0.24,3.34,sx*Math.PI/2);
+ if(sx<0)ed.scale.x=-1;
+ wingEl(0.42,0.2,0.02,carbon,sx*0.78,0.42,3.22,-0.5,0.03,0.03); // cascade
+ tube(V3(sx*0.07,0.3,3.18),V3(sx*0.14,0.13,3.42),0.026,carbon); // nose pillars
+}
+// ---- rear wing: big, navy endplates, DRS flap, beam wing ----
+for(const sx of[-1,1]){
+ plateZY([[-1.92,0.58],[-1.98,1.24],[-2.5,1.3],[-2.56,0.62],[-2.3,0.52]],0.035,paint,sx*0.575);
+ const rd=decal(0.58,0.62,(g,w,h)=>{g.clearRect(0,0,w,h);
+   g.fillStyle='#ffc400';g.fillRect(60,60,904,26);
+   g.fillStyle='#ffffff';g.font='italic 900 190px system-ui,sans-serif';g.textAlign='center';
+   g.fillText('KAZE',512,300);
+   g.fillStyle='#d90416';g.font='italic 900 120px system-ui,sans-serif';g.fillText('24',512,450);},
+  sx*0.6,0.94,-2.24,sx*Math.PI/2);
+ if(sx<0)rd.scale.x=-1;
+ tube(V3(sx*0.09,0.62,-1.95),V3(sx*0.2,0.98,-2.2),0.035,carbon); // pylons
+}
+wingEl(1.16,0.44,0.04,paintDeep,0,1.02,-2.26,0.36,0.02,0.02);
+drsFlapV4=wingEl(1.14,0.36,0.032,paintDeep,0,1.18,-2.38,0.52,0.02,0.02);
+decal(1.05,0.26,(g,w,h)=>{g.clearRect(0,0,w,h);
+ g.fillStyle='#ffffff';g.font='italic 900 230px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('KAZE',512,330);},0,1.24,-2.55,Math.PI,0.52);
+wingEl(0.98,0.3,0.035,carbon,0,0.74,-2.4,0.44,0.015,0.01);    // beam wing
+// exhaust + rain light
+{const ex=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.06,0.3,18),
+  new THREE.MeshStandardMaterial({color:0x9aa3ad,metalness:0.92,roughness:0.28}));
+ ex.rotation.x=Math.PI/2;ex.position.set(0,0.62,-2.36);car.add(ex);}
+const rainLight=box(0.09,0.17,0.05,new THREE.MeshBasicMaterial({color:0xff2213}),0,0.46,-2.44);
+// ---- cockpit opening, driver, helmet ----
+ell(0.3,0.11,0.64,blackMat,0,0.79,0.52);
+{const rim=new THREE.Mesh(new THREE.TorusGeometry(0.33,0.05,14,44),
+  new THREE.MeshStandardMaterial({color:0x10151d,roughness:0.85}));
+ rim.scale.set(0.94,1.7,1);rim.rotation.x=Math.PI/2;rim.position.set(0,0.81,0.52);
+ rim.castShadow=true;car.add(rim);}
+box(0.36,0.32,0.15,new THREE.MeshStandardMaterial({color:0x0a1f63,roughness:0.9}),0,0.88,0.02,0.25); // headrest
+const suit=new THREE.MeshStandardMaterial({color:0x101c3f,roughness:0.85});
+const torso=new THREE.Mesh(new THREE.SphereGeometry(0.26,22,16),suit);
+torso.scale.set(1.05,1.12,0.85);torso.position.set(0,0.8,0.3);torso.castShadow=true;car.add(torso);
+const helmetTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#0a1f63';g.fillRect(0,0,w,h);
+ g.fillStyle='#ffc400';g.beginPath();g.moveTo(0,96);g.quadraticCurveTo(256,10,512,96);
+ g.lineTo(512,140);g.quadraticCurveTo(256,58,0,140);g.closePath();g.fill();
+ g.fillStyle='#d90416';g.fillRect(0,150,w,34);
+ g.fillStyle='#fff';g.font='italic 900 62px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('24',256,238);},1,1);
+helmetTex.wrapS=helmetTex.wrapT=THREE.ClampToEdgeWrapping;
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.205,30,22),
+ new THREE.MeshPhysicalMaterial({map:helmetTex,metalness:0.35,roughness:0.14,clearcoat:1,envMapIntensity:1.6}));
+helmet.position.set(0,1.06,0.3);helmet.castShadow=true;car.add(helmet);
+const visor=ell(0.17,0.075,0.1,new THREE.MeshPhysicalMaterial({color:0x08131f,metalness:0.9,roughness:0.06,clearcoat:1,envMapIntensity:2.1}),
+ 0,1.09,0.44);
+const hStripe=box(0.1,0.03,0.34,yellowPaint,0,1.26,0.28);
+for(const sx of[-1,1]){ell(0.16,0.13,0.19,suit,sx*0.26,0.86,0.32);
+ tube(V3(sx*0.29,0.84,0.36),V3(sx*0.28,0.74,0.9),0.07,suit);
+ const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.024,10,24),redPaint);
+ cuff.position.set(sx*0.28,0.74,0.88);car.add(cuff);
+ (window.__v4dp=window.__v4dp||[]).push(cuff);}
+// belts
+for(const sx of[-1,1])box(0.09,0.018,0.6,redPaint,sx*0.12,0.93,0.34,0.5,0,sx*0.2);
+box(0.13,0.045,0.13,new THREE.MeshStandardMaterial({color:0xc9ced4,metalness:0.88,roughness:0.28}),0,0.8,0.5);
+// ---- halo: navy, red top stripe, unblocked high cockpit view kept ----
+(function(){const haloMat=new THREE.MeshPhysicalMaterial({color:0x0a2166,metalness:0.15,roughness:0.28,clearcoat:1,envMapIntensity:0.6});
+ const pts=[[-0.48,0.98,-0.18],[-0.61,1.04,0.32],[-0.58,1.09,0.9],[-0.37,1.12,1.36],
+  [0,1.13,1.5],[0.37,1.12,1.36],[0.58,1.09,0.9],[0.61,1.04,0.32],[0.48,0.98,-0.18]]
+  .map(p=>V3(p[0],p[1],p[2]));
+ const ring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,0.032,14),haloMat);
  ring.name='haloRing';ring.castShadow=true;car.add(ring);
- const stripePts=haloPts.map(p=>new THREE.Vector3(p.x,p.y+0.032,p.z));
- const stripe=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(stripePts),80,0.009,8),mint);
+ const stripe=new THREE.Mesh(new THREE.TubeGeometry(
+  new THREE.CatmullRomCurve3(pts.map(p=>V3(p.x,p.y+0.031,p.z))),90,0.009,8),redPaint);
  car.add(stripe);
- const strut=new THREE.Mesh(new THREE.CylinderGeometry(0.024,0.034,0.92,16),haloMat);
- strut.name='haloStrut';strut.position.set(0,0.74,1.42);strut.rotation.x=0.66;strut.castShadow=true;car.add(strut);
- const strutStripe=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.88,10),mint);
- strutStripe.position.set(0,0.77,1.44);strutStripe.rotation.x=0.66;car.add(strutStripe);
- for(const sx of[-1,1]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.034,0.044,0.66,14),haloMat);
-  leg.position.set(sx*0.56,0.72,0.05);leg.rotation.x=-0.55;leg.rotation.z=sx*0.28;car.add(leg);}
+ const strut=new THREE.Mesh(new THREE.CylinderGeometry(0.023,0.033,0.9,14),haloMat);
+ strut.name='haloStrut';strut.position.set(0,0.78,1.4);strut.rotation.x=0.66;strut.castShadow=true;car.add(strut);
+ for(const sx of[-1,1])tube(V3(sx*0.48,0.98,-0.18),V3(sx*0.4,0.66,-0.3),0.036,haloMat);
  const titleTex=canvasTex(512,64,(g,w,h)=>{g.clearRect(0,0,w,h);
   g.fillStyle='#ffc400';g.font='900 40px system-ui,sans-serif';g.textAlign='center';
   g.fillText('鈴 鹿 計 時',w/2,46);},1,1);
- const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.52,0.065),
+ titleTex.wrapS=titleTex.wrapT=THREE.ClampToEdgeWrapping;
+ const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.44,0.055),
   new THREE.MeshBasicMaterial({map:titleTex,transparent:true,side:THREE.DoubleSide}));
- plate.position.set(0,1.13,1.5);plate.rotation.set(-0.55,Math.PI,0);plate.scale.set(0.8,0.8,1);car.add(plate);})();
-// steering wheel + dash (rotates with input)
-const wheelGrp=new THREE.Group();wheelGrp.position.set(0,0.71,1.02);wheelGrp.rotation.x=-0.42;wheelGrp.scale.setScalar(0.92);car.add(wheelGrp);
+ plate.position.set(0,1.16,1.48);plate.rotation.set(-0.55,Math.PI,0);car.add(plate);})();
+// mirrors
+for(const sx of[-1,1]){ell(0.1,0.055,0.045,paint,sx*0.57,0.92,0.96);
+ box(0.16,0.075,0.015,new THREE.MeshPhysicalMaterial({color:0x5a768c,metalness:0.85,roughness:0.12,envMapIntensity:1.1}),
+  sx*0.57,0.92,0.92);
+ box(0.17,0.02,0.05,redPaint,sx*0.57,0.965,0.96);
+ tube(V3(sx*0.4,0.84,0.92),V3(sx*0.52,0.9,0.95),0.016,carbon);}
+// T-cam + thin antennae
+box(0.16,0.06,0.1,yellowPaint,0,1.2,-0.08);
+tube(V3(0.14,0.95,0.55),V3(0.17,1.12,0.48),0.006,carbon);
+// ---- steering wheel + dash ----
+const wheelGrp=new THREE.Group();wheelGrp.position.set(0,0.82,1.02);wheelGrp.rotation.x=-0.42;
+wheelGrp.scale.setScalar(0.92);car.add(wheelGrp);
 const dashCanvas=document.createElement('canvas');dashCanvas.width=320;dashCanvas.height=200;
 const dashTex=new THREE.CanvasTexture(dashCanvas);dashTex.colorSpace=THREE.SRGBColorSpace;
 function drawWheelDash(){const g=dashCanvas.getContext('2d');
- g.fillStyle='#0a141c';g.fillRect(0,0,320,200);
- g.fillStyle='#5ff2c8';g.font='900 17px system-ui,sans-serif';g.textAlign='left';
- g.fillText('SK-24  RACE',12,24);g.textAlign='right';g.fillStyle='#ffd76a';
+ g.fillStyle='#081226';g.fillRect(0,0,320,200);
+ g.fillStyle='#ffc400';g.font='900 17px system-ui,sans-serif';g.textAlign='left';
+ g.fillText('SK-24  RACE',12,24);g.textAlign='right';g.fillStyle='#ffffff';
  g.fillText('LAP '+(S.lapCount||1),308,24);
  g.fillStyle='#fff';g.font='900 92px system-ui,sans-serif';g.textAlign='center';
  g.fillText(S.gear===0?'R':S.gear,160,118);
@@ -764,351 +913,96 @@ function drawWheelDash(){const g=dashCanvas.getContext('2d');
   g.fillRect(18+i*24,186,18,9);}
  dashTex.needsUpdate=true;}
 function boostPct(){return clamp(38+Math.abs(S.speed)/VMAX*45+(S.inp&&S.inp.gas?14:0)-(S.inp&&S.inp.brake?18:0),5,100);}
-(function(){const rim=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.038,14,44),carbon);
+(function(){const rim=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.037,14,48),carbon);
  rim.scale.set(1.3,0.85,1);wheelGrp.add(rim);
- const gripM=new THREE.MeshStandardMaterial({color:0x1a1e24,roughness:.95});
- for(const sx of[-1,1]){const grip=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.045,8,14,1.5),gripM);
+ const gripM=new THREE.MeshStandardMaterial({color:0x14181f,roughness:0.95});
+ for(const sx of[-1,1]){const grip=new THREE.Mesh(new THREE.TorusGeometry(0.24,0.046,10,16,1.5),gripM);
   grip.scale.set(1.3,0.85,1);grip.rotation.z=sx>0?-0.75:Math.PI-0.75;wheelGrp.add(grip);}
  box(0.42,0.26,0.055,carbon,0,0,0.012,0,0,0,wheelGrp);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.19),
   new THREE.MeshBasicMaterial({map:dashTex}));
  scr.position.set(0,0.005,-0.02);scr.rotation.y=Math.PI;wheelGrp.add(scr);
- const btnCols=[0xff5147,0xffd76a,0x5ff2c8,0x6ab8ff,0xff9ad5,0xf5f5f5,0xff8c42,0xb79aff];
+ const btnCols=[0xff3b30,0xffc400,0x2fe8b8,0x4da3ff,0xff9ad5,0xf5f5f5,0xff8c42,0xb79aff];
  btnCols.forEach((c,i)=>{const sx=i<4?-1:1,row=i%4;
   const b=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.021,0.02,12),
-   new THREE.MeshStandardMaterial({color:c,roughness:.4,emissive:c,emissiveIntensity:.35}));
-  b.rotation.x=Math.PI/2;b.position.set(sx*(0.19+ (row%2)*0.055),0.085-Math.floor(row/2)*0.11,-0.025);
+   new THREE.MeshStandardMaterial({color:c,roughness:0.4,emissive:c,emissiveIntensity:0.35}));
+  b.rotation.x=Math.PI/2;
+  b.position.set(sx*(0.19+(row%2)*0.055),0.085-Math.floor(row/2)*0.11,-0.025);
   wheelGrp.add(b);});
- for(const sx of[-1,1])for(let r2=0;r2<2;r2++){
-  const rot=new THREE.Mesh(new THREE.CylinderGeometry(0.032,0.032,0.028,14),
-   new THREE.MeshStandardMaterial({color:r2?0x2fe8b8:0xffd76a,roughness:.45,metalness:.4}));
-  rot.rotation.x=Math.PI/2;rot.position.set(sx*0.13,-0.13+r2*0.0,-0.03);rot.position.y=-0.135;wheelGrp.add(rot);}
- const gloveM=new THREE.MeshStandardMaterial({color:0x232a33,roughness:.92});
- const gloveAccent=new THREE.MeshStandardMaterial({color:0x2fe8b8,roughness:.8});
- for(const sx of[-1,1]){const glove=new THREE.Group();
-  const palm=new THREE.Mesh(new THREE.SphereGeometry(0.095,14,10),gloveM);
-  palm.scale.set(0.95,1.25,0.8);glove.add(palm);
-  for(let f=0;f<4;f++){const fing=new THREE.Mesh(new THREE.CapsuleGeometry(0.021,0.055,3,8),gloveM);
-   fing.position.set(sx*(0.045-f*0.028),0.1,-0.035);fing.rotation.x=0.9;glove.add(fing);}
-  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(0.024,0.06,3,8),gloveM);
-  thumb.position.set(-sx*0.075,0.02,-0.05);thumb.rotation.z=sx*0.8;glove.add(thumb);
-  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.09,12),gloveAccent);
-  cuff.position.set(sx*0.03,-0.13,0.05);cuff.rotation.z=sx*0.4;glove.add(cuff);
-  glove.position.set(sx*0.295,0.01,0.045);glove.rotation.z=sx*-0.25;wheelGrp.add(glove);}
- const col=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.42,8),carbon);
- col.rotation.x=Math.PI/2;col.position.z=0.22;wheelGrp.add(col);})();
-// suspension arms + wheels with tread
-const wheels=[];
-function makeWheel(x,z,front){const g=new THREE.Group();g.position.set(x,0.36,z);car.add(g);
- const spin=new THREE.Group();g.add(spin);
- const tyre=new THREE.Mesh(new THREE.CylinderGeometry(0.36,0.36,0.42,40),
-  new THREE.MeshStandardMaterial({map:treadTex,roughness:.92}));
- tyre.rotation.z=Math.PI/2;tyre.castShadow=true;spin.add(tyre);
- const rim=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.44,28),
-  new THREE.MeshStandardMaterial({color:0x2a2f36,metalness:.8,roughness:.35}));
- rim.rotation.z=Math.PI/2;spin.add(rim);
- for(const fx of[-0.215,0.215]){const wall=new THREE.Mesh(new THREE.CircleGeometry(0.355,40),
-   new THREE.MeshStandardMaterial({map:sidewallTex,roughness:.92}));
-  wall.position.x=fx;wall.rotation.y=fx>0?Math.PI/2:-Math.PI/2;spin.add(wall);}
- const ring=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.028,14,44),mint);
- ring.rotation.y=Math.PI/2;ring.position.x=x>0?0.23:-0.23;spin.add(ring);
- for(const[ay,az]of[[0.16,0.18],[0.16,-0.18],[-0.1,0.14],[-0.1,-0.14]]){
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.026,0.026,Math.abs(x)-0.15,6),carbon);
-  arm.rotation.z=Math.PI/2;arm.rotation.y=(x>0?-1:1)*az*0.55;
-  arm.position.set(-x/2+(x>0?-0.08:0.08),ay,az*0.5);g.add(arm);}
- const duct=box(0.1,0.24,0.34,carbon,x>0?-0.3:0.3,0.05,-0.05,0,0,0,g);
- wheels.push({g,spin,front});return g;}
-makeWheel(-0.92,1.85,true);makeWheel(0.92,1.85,true);
-makeWheel(-0.95,-1.55,false);makeWheel(0.95,-1.55,false);
-// mirrors, rain light, exhaust
-for(const sx of[-1,1]){box(0.19,0.1,0.06,paintDark,sx*0.56,0.86,0.98);
- const glass2=box(0.17,0.085,0.02,new THREE.MeshPhysicalMaterial({color:0xbfe3ff,metalness:.9,roughness:.05,envMapIntensity:2}),sx*0.56,0.86,0.94);
- const stalk=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.3,6),carbon);
- stalk.rotation.z=Math.PI/2.4*(sx>0?-1:1);stalk.position.set(sx*0.42,0.8,0.95);car.add(stalk);}
-const rainLight=box(0.09,0.16,0.05,new THREE.MeshBasicMaterial({color:0xff2213}),0,0.55,-2.42);
-car.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-// ---- v3 car detail: rounded shells, cockpit padding, belts, aero extras ----
-(function(){
- function ellipsoid(rx,ry,rz,mat,x,y,z,rxr){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),mat);
-  m.scale.set(rx,ry,rz);m.position.set(x,y,z);if(rxr)m.rotation.x=rxr;m.castShadow=true;car.add(m);return m;}
- function tubeBetween(a,b,r,mat){const d=new THREE.Vector3().subVectors(b,a),len=d.length();
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),mat);
-  m.position.copy(a).addScaledVector(d,0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
-  m.castShadow=true;car.add(m);return m;}
- const V=(x,y,z)=>new THREE.Vector3(x,y,z);
- // rounded body shells over boxy base
- ellipsoid(0.34,0.21,1.32,paint,0,0.5,0.55,-0.03);          // monocoque top
- ellipsoid(0.2,0.15,1.05,paint,0,0.42,2.2,-0.06);           // nose
- ellipsoid(0.13,0.1,0.5,yellowPaint,0,0.34,3.02,-0.08);     // yellow nose tip
- ellipsoid(0.3,0.24,0.78,paint,-0.62,0.46,-0.55);           // sidepods
- ellipsoid(0.3,0.24,0.78,paint,0.62,0.46,-0.55);
- ellipsoid(0.27,0.2,0.85,paintDark,0,0.56,-1.18,0.05);      // engine cover
- ellipsoid(0.2,0.19,0.3,paintDark,0,0.9,0.02);              // airbox
- ellipsoid(0.3,0.1,0.62,new THREE.MeshStandardMaterial({color:0x11151b,roughness:.9}),0,0.68,0.55); // cockpit padding rim base
- const rim=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.055,16,44),
-  new THREE.MeshStandardMaterial({color:0x161c24,roughness:.85}));
- rim.scale.set(0.92,1.65,1);rim.rotation.x=Math.PI/2;rim.position.set(0,0.7,0.58);car.add(rim);
- // headrest + seat belts
- box(0.34,0.3,0.14,new THREE.MeshStandardMaterial({color:0x1d6b57,roughness:.9}),0,0.82,0.08,0.25);
- const beltM=new THREE.MeshStandardMaterial({color:0xe6392e,roughness:.85});
- for(const sx of[-1,1]){const belt=box(0.09,0.02,0.62,beltM,sx*0.13,0.86,0.34,0.5,0,sx*0.22);}
- box(0.14,0.05,0.14,new THREE.MeshStandardMaterial({color:0xc9ced4,metalness:.85,roughness:.3}),0,0.72,0.52);
- // front wing cascade elements + endplate louvers
- for(const sx of[-1,1])for(let e2=0;e2<3;e2++){
-  box(0.52,0.035,0.3,carbon,sx*0.72,0.3+e2*0.09,3.24-e2*0.07,-0.4-e2*0.12,0,sx*0.06);
-  box(0.03,0.05,0.5,mint,sx*1.02,0.2+e2*0.11,3.32);}
- // rear wing louvers + exhaust + rain-light housing
- for(const sx of[-1,1])for(let e2=0;e2<3;e2++)
-  box(0.03,0.045,0.55,mint,sx*0.58,0.68+e2*0.15,-2.2);
- for(const sx of[-0.09,0.09]){const ex=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.05,0.34,16),
-   new THREE.MeshStandardMaterial({color:0x8a929c,metalness:.9,roughness:.3}));
-  ex.rotation.x=Math.PI/2;ex.position.set(sx,0.52,-2.42);car.add(ex);}
- // pushrod suspension (diagonal tubes chassis->wheels)
  for(const sx of[-1,1]){
-  tubeBetween(V(sx*0.24,0.62,1.45),V(sx*0.86,0.42,1.85),0.024,carbon);
-  tubeBetween(V(sx*0.24,0.34,2.2),V(sx*0.86,0.3,1.85),0.022,carbon);
-  tubeBetween(V(sx*0.3,0.6,-1.15),V(sx*0.89,0.44,-1.55),0.024,carbon);
-  tubeBetween(V(sx*0.3,0.32,-1.9),V(sx*0.89,0.3,-1.55),0.022,carbon);
-  // brake duct scoops
-  ellipsoid(0.09,0.15,0.2,carbon,sx*0.68,0.42,1.8);
-  // floor edge winglet
-  box(0.34,0.03,1.5,carbon,sx*0.86,0.16,-0.5,0,0,sx*0.1);
-  box(0.05,0.1,1.1,mint,sx*1.0,0.2,-0.55);
-  // camera pods on nose / airbox
-  ellipsoid(0.07,0.05,0.12,paintDark,sx*0.3,0.62,1.5);
- }
- // pitot tube + extra antennae
- tubeBetween(V(0,0.52,3.28),V(0,0.78,3.42),0.012,carbon);
- tubeBetween(V(-0.16,1.0,0.3),V(-0.2,1.14,0.2),0.006,carbon);
- tubeBetween(V(0.16,1.0,0.3),V(0.22,1.1,0.22),0.006,carbon);
- // steering wheel labels
- const labTex=canvasTex(256,64,(g,w,h)=>{g.clearRect(0,0,w,h);
-  g.fillStyle='#cfe6ff';g.font='900 30px system-ui,sans-serif';g.textAlign='center';
-  g.fillText('PIT   DRS   BOX',w/2,42);},1,1);
- const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.075),
-  new THREE.MeshBasicMaterial({map:labTex,transparent:true,side:THREE.DoubleSide}));
- lab.position.set(0,0.17,-0.03);lab.rotation.y=Math.PI;wheelGrp.add(lab);
-})();
-
-// ---- v4 car sculpting: livery, decals, aero, wheels, driver, lights ----
-const brakeGlowMats=[],ledMats=[];let drsFlapV4=null;
-(function(){
- const V=(x,y,z)=>new THREE.Vector3(x,y,z);
- function ell(rx,ry,rz,mat,x,y,z,rxr,ryr){const m=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),mat);
-  m.scale.set(rx,ry,rz);m.position.set(x,y,z);m.rotation.set(rxr||0,ryr||0,0);m.castShadow=true;car.add(m);return m;}
- function tube(a,b,r,mat,parent){const d=new THREE.Vector3().subVectors(b,a),len=d.length();
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.86,len,14),mat);
-  m.position.copy(a).addScaledVector(d,0.5);
-  m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;(parent||car).add(m);return m;}
- function latheBody(profile,mat,x,y,z,sx,sy){ // profile: [radius, along] nose->tail, axis becomes Z
-  const pts=profile.map(q=>new THREE.Vector2(Math.max(0.001,q[0]),q[1]));
-  const m=new THREE.Mesh(new THREE.LatheGeometry(pts,32),mat);
-  m.rotation.x=Math.PI/2;m.scale.set(sx||1,sy||1,1);m.position.set(x,y,z);m.castShadow=true;car.add(m);return m;}
- function decal(w,h,draw,x,y,z,ry,rx){const tex=canvasTex(512,256,draw,1,1);
-  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-   new THREE.MeshPhysicalMaterial({map:tex,transparent:true,roughness:.32,metalness:.35,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-2}));
-  m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);car.add(m);return m;}
- // dominant silver/black sculpted shells (mint becomes accent, not body colour)
- latheBody([[0.02,1.55],[0.13,1.25],[0.19,0.7],[0.27,0.05],[0.34,-0.65],[0.36,-1.25],[0.3,-1.75],[0.12,-2.05]],paint,0,0.5,0.62,0.92,0.78);
- latheBody([[0.015,1.35],[0.09,1.05],[0.13,0.45],[0.17,-0.25],[0.2,-0.95]],paint,0,0.43,2.28,0.78,0.72); // tapered nose
- ell(0.1,0.075,0.42,yellowPaint,0,0.36,3.18,-0.08);
- for(const sx of[-1,1]){
-  const pod=new THREE.Mesh(new THREE.CapsuleGeometry(0.29,1.05,8,20),paint);
-  pod.rotation.x=Math.PI/2;pod.scale.set(1.05,1,0.82);pod.position.set(sx*0.63,0.45,-0.55);pod.castShadow=true;car.add(pod);
-  ell(0.3,0.13,0.62,paintDark,sx*0.66,0.65,-0.72,0.08);           // sidepod shoulder black
-  ell(0.2,0.16,0.34,carbon,sx*0.58,0.42,0.18);                    // inlet surround
-  ell(0.13,0.1,0.2,new THREE.MeshStandardMaterial({color:0x04070a,roughness:.95}),sx*0.58,0.44,0.3);
-  // flowing mint livery sweep + black slash on sidepod
-  decal(1.45,0.42,(g,w,h)=>{g.clearRect(0,0,w,h);
-    g.fillStyle='#10161e';g.beginPath();g.moveTo(20,150);g.quadraticCurveTo(250,40,492,92);g.lineTo(492,150);g.quadraticCurveTo(250,112,20,205);g.closePath();g.fill();
-    g.fillStyle='#d81e26';g.beginPath();g.moveTo(20,178);g.quadraticCurveTo(260,82,492,122);g.lineTo(492,148);g.quadraticCurveTo(260,122,20,218);g.closePath();g.fill();
-    g.fillStyle='#fff';g.font='italic 900 54px system-ui,sans-serif';g.textAlign='center';g.fillText('KAZE',256,105);
-    g.fillStyle='#ffc400';g.font='900 30px system-ui,sans-serif';g.fillText('SK-24',256,205);},
-   sx*0.945,0.5,-0.55,sx*Math.PI/2);
-  // number roundel on engine cover
-  decal(0.5,0.5,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#0d1218';g.beginPath();g.arc(256,128,112,0,7);g.fill();
-    g.lineWidth=14;g.strokeStyle='#ffc400';g.stroke();g.fillStyle='#fff';g.font='900 150px system-ui,sans-serif';
-    g.textAlign='center';g.fillText('24',256,182);},sx*0.34,0.62,-1.05,sx*Math.PI/2);
- }
- // shark fin with gradient decal + airbox intake lip
- decal(1.25,0.5,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#ffc400');gr.addColorStop(.4,'#d81e26');gr.addColorStop(.7,'#0d2560');gr.addColorStop(1,'#05080c');
-   g.fillStyle=gr;g.beginPath();g.moveTo(10,230);g.quadraticCurveTo(180,30,502,70);g.lineTo(502,230);g.closePath();g.fill();
-   g.fillStyle='#fff';g.font='italic 900 72px system-ui,sans-serif';g.fillText('24',330,180);},
-  0.085,0.82,-1.08,Math.PI/2);
- decal(1.25,0.5,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#0d2560');gr.addColorStop(.35,'#d81e26');gr.addColorStop(1,'#ffc400');
-   g.fillStyle=gr;g.beginPath();g.moveTo(10,70);g.quadraticCurveTo(330,30,502,230);g.lineTo(10,230);g.closePath();g.fill();
-   g.fillStyle='#fff';g.font='italic 900 72px system-ui,sans-serif';g.fillText('24',110,180);},
-  -0.085,0.82,-1.08,-Math.PI/2);
- const lip=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,14,36),yellowPaint);
- lip.scale.set(1,0.78,1);lip.position.set(0,0.92,0.3);car.add(lip);
- ell(0.15,0.11,0.05,new THREE.MeshStandardMaterial({color:0x030507,roughness:1}),0,0.92,0.31);
- // nose top livery stripe + number
- decal(0.34,1.5,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#10161e';g.fillRect(176,0,160,h);
-   g.fillStyle='#ffc400';g.fillRect(196,0,26,h);g.fillStyle='#d81e26';g.fillRect(290,0,26,h);
-   g.fillStyle='#fff';g.font='900 120px system-ui,sans-serif';g.textAlign='center';g.fillText('24',256,150);},
-  0,0.585,2.35,0,-Math.PI/2+0.1);
- // curved multi-element front wing (segmented sweep) + endplate louvers
- for(let flap=0;flap<4;flap++)for(let seg=-4;seg<=4;seg++){
-  const x=seg*0.22,curve=Math.abs(seg)*0.035;
-  box(0.23,0.028,0.34-flap*0.045,flap===3?mint:carbon,x,0.1+flap*0.075+curve,3.42-flap*0.1,-0.18-flap*0.16,seg*0.035,seg*0.02);}
- for(const sx of[-1,1]){
-  const ep=ell(0.035,0.2,0.42,paintDark,sx*1.02,0.27,3.34);
-  for(let lv=0;lv<4;lv++)box(0.025,0.03,0.46,mint,sx*1.06,0.16+lv*0.09,3.34,0.12);
-  tube(V(sx*0.08,0.34,3.05),V(sx*0.16,0.16,3.34),0.028,carbon); // nose pillars
-  // turning vanes + bargeboard cascade
-  for(let vn=0;vn<3;vn++)box(0.03,0.3-vn*0.05,0.42,carbon,sx*(0.48+vn*0.13),0.3,1.28-vn*0.16,0,sx*(0.5-vn*0.16),sx*0.12);
- }
- // rear wing: curved main + beam wing + DRS flap (animated) + louvers
- for(let seg=-3;seg<=3;seg++)box(0.17,0.04,0.42,carbon,seg*0.16,1.0+Math.abs(seg)*0.012,-2.22,0.34,seg*0.03,seg*0.015);
- box(0.92,0.045,0.3,carbon,0,0.72,-2.34,0.42);
- drsFlapV4=box(1.02,0.035,0.34,carbon,0,1.16,-2.34,0.52);box(1.02,0.02,0.05,mint,0,1.22,-2.46,0.52);
- decal(0.95,0.2,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#03251b';g.font='italic 900 92px system-ui,sans-serif';
-   g.textAlign='center';g.fillText('SUZUKA',256,105);},0,1.2,-2.52,Math.PI,0.5);
- for(const sx of[-1,1]){ell(0.035,0.34,0.4,paintDark,sx*0.56,0.9,-2.24);
-  for(let lv=0;lv<4;lv++)box(0.025,0.03,0.5,mint,sx*0.6,0.72+lv*0.13,-2.24,0.15);}
- // floor edge, diffuser strakes, panel gaps, rivets
- for(const sx of[-1,1]){box(0.05,0.025,2.7,mint,sx*0.79,0.18,-0.55);
-  for(let st=0;st<5;st++)box(0.025,0.24,0.5,carbon,sx*(0.12+st*0.13),0.22,-2.36,0.42,0,sx*st*0.05);}
- {const rivets=new THREE.InstancedMesh(new THREE.SphereGeometry(0.012,8,6),
-   new THREE.MeshStandardMaterial({color:0xd7dde5,metalness:.9,roughness:.25}),26);
-  const m4=new THREE.Matrix4();
-  for(let rv=0;rv<26;rv++){const a=rv/26*Math.PI*2;
-   m4.makeTranslation(Math.sin(a)*0.34,0.72,0.58+Math.cos(a)*0.56);rivets.setMatrixAt(rv,m4);}
-  car.add(rivets);}
- // wheel covers, brake glow discs, valve stems, detailed suspension
- const coverTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#141a21';g.fillRect(0,0,w,h);
-  for(let i=0;i<10;i++){g.save();g.translate(128,128);g.rotate(i/10*Math.PI*2);
-   g.fillStyle=i%2?'#d81e26':'#39434f';g.beginPath();g.moveTo(18,-13);g.lineTo(112,-30);g.lineTo(112,18);g.lineTo(18,13);g.closePath();g.fill();g.restore();}
-  g.fillStyle='#0a0e13';g.beginPath();g.arc(128,128,42,0,7);g.fill();
-  g.fillStyle='#fff';g.font='900 44px system-ui,sans-serif';g.textAlign='center';g.fillText('24',128,144);},1,1);
- wheels.forEach((w,wi)=>{const sx=w.g.position.x>0?1:-1,front=w.front;
-  const cover=new THREE.Mesh(new THREE.CircleGeometry(0.205,44),
-   new THREE.MeshPhysicalMaterial({map:coverTex,roughness:.3,metalness:.55,clearcoat:1}));
-  cover.position.x=sx*0.235;cover.rotation.y=sx>0?Math.PI/2:-Math.PI/2;w.spin.add(cover);
-  const glowMat=new THREE.MeshBasicMaterial({color:0x2a0d08});brakeGlowMats.push(glowMat);
-  const disc=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.035,12,40),glowMat);
-  disc.rotation.y=Math.PI/2;disc.position.x=-sx*0.16;w.spin.add(disc);
-  const valve=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.07,8),
-   new THREE.MeshStandardMaterial({color:0xffd76a,metalness:.8,roughness:.3}));
-  valve.position.set(sx*0.24,0.24,0.1);valve.rotation.z=Math.PI/2;w.spin.add(valve);
-  // wishbones / track rod / pushrod to chassis
-  const zc=front?1.85:-1.55;
-  tube(V(sx*0.28,0.58,zc-0.42),V(sx*0.84,0.46,zc),0.022,carbon);
-  tube(V(sx*0.28,0.58,zc+0.42),V(sx*0.84,0.46,zc),0.022,carbon);
-  tube(V(sx*0.3,0.3,zc-0.4),V(sx*0.84,0.26,zc),0.02,carbon);
-  tube(V(sx*0.3,0.3,zc+0.4),V(sx*0.84,0.26,zc),0.02,carbon);
-  tube(V(sx*0.22,0.72,zc+(front?-0.55:0.5)),V(sx*0.84,0.4,zc),0.018,mint);
- });
- // helmet design + visor + suit shoulders/sleeves (visible roof/tail)
- const helmetTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#e8edf2';g.fillRect(0,0,w,h);
-  g.fillStyle='#0d2560';g.fillRect(0,150,w,106);g.fillStyle='#ffc400';
-  g.beginPath();g.moveTo(0,150);g.quadraticCurveTo(256,60,512,150);g.lineTo(512,190);g.quadraticCurveTo(256,105,0,190);g.closePath();g.fill();
-  g.fillStyle='#10161e';g.font='italic 900 64px system-ui,sans-serif';g.textAlign='center';g.fillText('24',256,92);},1,1);
- helmet.material=new THREE.MeshPhysicalMaterial({map:helmetTex,metalness:.35,roughness:.14,clearcoat:1,envMapIntensity:1.6});
- const visorShell=new THREE.Mesh(new THREE.SphereGeometry(0.215,36,20,Math.PI*0.18,Math.PI*0.64,Math.PI*0.36,Math.PI*0.24),
-  new THREE.MeshPhysicalMaterial({color:0x0a1a28,metalness:.9,roughness:.05,clearcoat:1,envMapIntensity:2.2,side:THREE.DoubleSide}));
- visorShell.position.copy(helmet.position);visorShell.rotation.y=Math.PI/2;car.add(visorShell);
- (window.__v4dp=window.__v4dp||[]).push(visorShell);
- for(const sx of[-1,1]){ell(0.17,0.14,0.2,suit,sx*0.27,0.8,0.34);
-  tube(V(sx*0.3,0.78,0.38),V(sx*0.29,0.72,0.92),0.075,suit);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.08,0.025,10,24),mint);
-  cuff.position.set(sx*0.29,0.72,0.9);car.add(cuff);(window.__v4dp=window.__v4dp||[]).push(cuff);}
- // halo fairing pads + mirror housings
- for(const sx of[-1,1]){ell(0.045,0.04,0.2,carbon,sx*0.62,1.0,0.55);
-  ell(0.1,0.055,0.04,paint,sx*0.58,0.88,0.99);}
- // steering LED strip + paddles
+  const rot=new THREE.Mesh(new THREE.CylinderGeometry(0.033,0.033,0.028,16),
+   new THREE.MeshStandardMaterial({color:sx<0?0xffc400:0xd90416,roughness:0.45,metalness:0.4}));
+  rot.rotation.x=Math.PI/2;rot.position.set(sx*0.13,-0.135,-0.03);wheelGrp.add(rot);
+  box(0.16,0.05,0.02,carbon,sx*0.2,0.08,0.07,0,0,sx*0.25,wheelGrp);} // paddles
  for(let li=0;li<9;li++){const lm=new THREE.MeshBasicMaterial({color:0x22303c});ledMats.push(lm);
   const led=new THREE.Mesh(new THREE.BoxGeometry(0.028,0.014,0.01),lm);
   led.position.set((li-4)*0.04,0.155,-0.035);wheelGrp.add(led);}
- for(const sx of[-1,1])box(0.16,0.05,0.02,carbon,sx*0.2,0.08,0.07,0,0,sx*0.25,wheelGrp);
- // contact shadow blob
- const shadowTex=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,10,128,128,126);
-  gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.65,'rgba(0,0,0,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
-  g.fillStyle=gr;g.fillRect(0,0,w,h);},1,1);
- const blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,7.4),
+ const gloveM=new THREE.MeshStandardMaterial({color:0x101c3f,roughness:0.92});
+ for(const sx of[-1,1]){const glove=new THREE.Group();
+  const palm=new THREE.Mesh(new THREE.SphereGeometry(0.095,16,12),gloveM);
+  palm.scale.set(0.95,1.25,0.8);glove.add(palm);
+  for(let f=0;f<4;f++){const fing=new THREE.Mesh(new THREE.CapsuleGeometry(0.021,0.055,3,8),gloveM);
+   fing.position.set(sx*(0.045-f*0.028),0.1,-0.035);fing.rotation.x=0.9;glove.add(fing);
+   const pad=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.02,0.05),redPaint);
+   pad.position.set(sx*(0.04-f*0.026),0.115,-0.01);glove.add(pad);}
+  const thumb=new THREE.Mesh(new THREE.CapsuleGeometry(0.024,0.06,3,8),gloveM);
+  thumb.position.set(-sx*0.075,0.02,-0.05);thumb.rotation.z=sx*0.8;glove.add(thumb);
+  const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.085,0.09,14),yellowPaint);
+  cuff.position.set(sx*0.03,-0.13,0.05);cuff.rotation.z=sx*0.4;glove.add(cuff);
+  glove.position.set(sx*0.295,0.01,0.045);glove.rotation.z=sx*-0.25;wheelGrp.add(glove);}
+ const col=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.04,0.42,10),carbon);
+ col.rotation.x=Math.PI/2;col.position.z=0.22;wheelGrp.add(col);})();
+// ---- wheels: lathe tyres with rounded shoulders, covers, suspension ----
+const wheels=[];
+const coverTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#0d1420';g.fillRect(0,0,w,h);
+ for(let i=0;i<10;i++){g.save();g.translate(128,128);g.rotate(i/10*Math.PI*2);
+  g.fillStyle=i%2?'#d90416':'#2b3648';g.beginPath();g.moveTo(16,-12);g.lineTo(114,-32);
+  g.lineTo(114,20);g.lineTo(16,12);g.closePath();g.fill();g.restore();}
+ g.strokeStyle='#ffc400';g.lineWidth=7;g.beginPath();g.arc(128,128,118,0,7);g.stroke();
+ g.fillStyle='#0a1f63';g.beginPath();g.arc(128,128,44,0,7);g.fill();
+ g.fillStyle='#fff';g.font='900 46px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('24',128,145);},1,1);
+coverTex.wrapS=coverTex.wrapT=THREE.ClampToEdgeWrapping;
+function makeWheel(x,z,front){
+ const g=new THREE.Group();g.position.set(x,0.36,z);car.add(g);
+ const spin=new THREE.Group();g.add(spin);
+ const W=front?0.4:0.44;
+ const prof=[[-W/2,0.255],[-W/2+0.035,0.325],[-W/4,0.358],[0,0.365],
+  [W/4,0.358],[W/2-0.035,0.325],[W/2,0.255]]
+  .map(p=>new THREE.Vector2(p[1],p[0]));
+ const tyre=new THREE.Mesh(new THREE.LatheGeometry(prof,44),
+  new THREE.MeshStandardMaterial({map:treadTex,roughness:0.92}));
+ tyre.rotation.z=Math.PI/2;tyre.castShadow=true;spin.add(tyre);
+ const sx=x>0?1:-1;
+ const wall=new THREE.Mesh(new THREE.CircleGeometry(0.315,44),
+  new THREE.MeshStandardMaterial({map:sidewallTex,roughness:0.92}));
+ wall.position.x=sx*(W/2-0.012);wall.rotation.y=sx>0?Math.PI/2:-Math.PI/2;spin.add(wall);
+ const cover=new THREE.Mesh(new THREE.CircleGeometry(0.215,44),
+  new THREE.MeshPhysicalMaterial({map:coverTex,roughness:0.28,metalness:0.5,clearcoat:1}));
+ cover.position.x=sx*(W/2+0.004);cover.rotation.y=sx>0?Math.PI/2:-Math.PI/2;spin.add(cover);
+ const glowMat=new THREE.MeshBasicMaterial({color:0x2a0d08});brakeGlowMats.push(glowMat);
+ const disc=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.032,12,36),glowMat);
+ disc.rotation.y=Math.PI/2;disc.position.x=-sx*0.14;spin.add(disc);
+ // brake duct + suspension wishbones/pushrod (car-space tubes)
+ ell(0.09,0.16,0.22,carbon,x-sx*0.24,0.42,z-0.04);
+ tube(V3(sx*0.26,0.6,z-0.44),V3(x-sx*0.06,0.47,z),0.021,carbon);
+ tube(V3(sx*0.26,0.6,z+0.44),V3(x-sx*0.06,0.47,z),0.021,carbon);
+ tube(V3(sx*0.28,0.3,z-0.42),V3(x-sx*0.06,0.27,z),0.019,carbon);
+ tube(V3(sx*0.28,0.3,z+0.42),V3(x-sx*0.06,0.27,z),0.019,carbon);
+ tube(V3(sx*0.2,0.74,z+(front?-0.58:0.52)),V3(x-sx*0.06,0.42,z),0.017,redPaint);
+ wheels.push({g,spin,front});return g;}
+makeWheel(-0.8,1.85,true);makeWheel(0.8,1.85,true);
+makeWheel(-0.81,-1.72,false);makeWheel(0.81,-1.72,false);
+// contact shadow blob
+(function(){const shadowTex=canvasTex(256,256,(g,w,h)=>{
+  const gr=g.createRadialGradient(128,128,10,128,128,126);
+  gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(0.65,'rgba(0,0,0,.28)');
+  gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);},1,1);
+ shadowTex.wrapS=shadowTex.wrapT=THREE.ClampToEdgeWrapping;
+ const blob=new THREE.Mesh(new THREE.PlaneGeometry(2.6,7.2),
   new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));
  blob.rotation.x=-Math.PI/2;blob.position.y=0.025;blob.renderOrder=2;car.add(blob);
- car.traverse(o=>{if(o.isMesh&&o!==blob)o.castShadow=true;});
-})();
-
-// ---- v6 cockpit detail: stitching, webbing, bolts, labels, knuckle pads ----
-(function(){
- const stitchTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#141a21';g.fillRect(0,0,w,h);
-  g.strokeStyle='rgba(95,242,200,.75)';g.lineWidth=3;g.setLineDash([12,8]);
-  for(const y of[42,128,214]){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
-  g.setLineDash([]);g.fillStyle='rgba(255,255,255,.05)';
-  for(let i=0;i<2600;i++)g.fillRect(Math.random()*w,Math.random()*h,2,2);},4,1);
- const webTex=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#b81f16';g.fillRect(0,0,w,h);
-  g.fillStyle='rgba(0,0,0,.28)';for(let x=0;x<w;x+=8)g.fillRect(x,0,3,h);
-  g.fillStyle='rgba(255,255,255,.16)';for(let x=4;x<w;x+=8)g.fillRect(x,0,2,h);
-  g.fillStyle='#fff';g.font='900 24px system-ui,sans-serif';g.textAlign='center';g.fillText('SK',64,72);},1,3);
- const padM=new THREE.MeshPhysicalMaterial({map:stitchTex,roughness:.72,clearcoat:.35});
- const rimPad=new THREE.Mesh(new THREE.TorusGeometry(0.345,0.06,14,40),padM);
- rimPad.scale.set(0.92,1.65,1);rimPad.rotation.x=Math.PI/2;rimPad.position.set(0,0.705,0.58);car.add(rimPad);
- const beltM2=new THREE.MeshStandardMaterial({map:webTex,roughness:.85});
- for(const sx of[-1,1]){const belt=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.018,0.66),beltM2);
-  belt.position.set(sx*0.13,0.875,0.34);belt.rotation.set(0.5,0,sx*0.22);car.add(belt);
-  const adj=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.035,0.14),
-   new THREE.MeshStandardMaterial({color:0xc9ced4,metalness:.9,roughness:.25}));
-  adj.position.set(sx*0.17,0.8,0.46);adj.rotation.x=0.5;car.add(adj);}
- // headrest logo
- const hrTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#1d6b57';g.fillRect(0,0,w,h);
-  g.fillStyle='#fff';g.font='italic 900 52px system-ui,sans-serif';g.textAlign='center';g.fillText('SK-24',128,80);},1,1);
- const hr=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.15),new THREE.MeshStandardMaterial({map:hrTex,roughness:.85}));
- hr.position.set(0,0.84,0.155);hr.rotation.x=0.25;car.add(hr);
- // halo fairing bolts + seam rings
- const boltM=new THREE.MeshStandardMaterial({color:0xd7dde5,metalness:.92,roughness:.22});
- const bolts=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.014,0.014,0.02,10),boltM,16);
- {const m4=new THREE.Matrix4();let k=0;
-  for(const sx of[-1,1])for(let i=0;i<8;i++){const z=-0.1+i*0.2;
-   m4.makeTranslation(sx*(0.6-Math.max(0,z-0.9)*0.45),1.0+Math.min(0.1,z*0.08),z);bolts.setMatrixAt(k++,m4);}
-  bolts.count=k;car.add(bolts);}
- for(const sx of[-1,1]){const seam=new THREE.Mesh(new THREE.TorusGeometry(0.037,0.006,8,20),mint);
-  seam.position.set(sx*0.615,1.02,0.62);seam.rotation.y=0.25*sx;car.add(seam);}
- // steering button labels + rotary markings
- const lab2=canvasTex(512,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#d7ecff';
-  g.font='900 30px system-ui,sans-serif';g.textAlign='center';
-  g.fillText('PIT  N  DRS  BOX  +  −  RADIO  MAP',256,52);
-  g.fillStyle='#ffd76a';g.font='900 26px system-ui,sans-serif';g.fillText('▲ ▼  DIFF   BBAL   ERS',256,102);},1,1);
- const lab2m=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.1),
-  new THREE.MeshBasicMaterial({map:lab2,transparent:true,side:THREE.DoubleSide}));
- lab2m.position.set(0,-0.185,-0.032);lab2m.rotation.y=Math.PI;wheelGrp.add(lab2m);
- for(const sx of[-1,1]){const dial=new THREE.Mesh(new THREE.CircleGeometry(0.042,24),
-   new THREE.MeshBasicMaterial({map:canvasTex(128,128,(g,w,h)=>{g.fillStyle='#10161e';g.fillRect(0,0,w,h);
-     for(let i=0;i<10;i++){const a=i/10*Math.PI*2;g.fillStyle=i===0?'#ff5147':'#cfe6ff';
-      g.fillRect(60+Math.cos(a)*46,60+Math.sin(a)*46,8,8);}
-     g.fillStyle='#5ff2c8';g.beginPath();g.arc(64,64,13,0,7);g.fill();},1,1)}));
-  dial.position.set(sx*0.13,-0.135,-0.048);dial.rotation.y=Math.PI;wheelGrp.add(dial);}
- // glove knuckle pads + finger seams
- const padMat2=new THREE.MeshStandardMaterial({color:0x2fe8b8,roughness:.75});
- for(const sx of[-1,1])for(let f=0;f<4;f++){
-  const pad=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.02,0.05),padMat2);
-  pad.position.set(sx*(0.335-f*0.026),0.115,-0.01);pad.rotation.z=sx*-0.25;wheelGrp.add(pad);}
- // mirror housing stripes
- for(const sx of[-1,1]){const ms=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.025,0.07),mint);
-  ms.position.set(sx*0.56,0.925,0.98);car.add(ms);}
- // v6 livery: yellow airbox + engine cover top, red flame swoosh decals (fictional)
- const airTop=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),yellowPaint);
- airTop.scale.set(0.19,0.17,0.42);airTop.position.set(0,0.94,-0.05);car.add(airTop);
- const coverTop=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),yellowPaint);
- coverTop.scale.set(0.16,0.13,0.62);coverTop.position.set(0,0.78,-0.72);coverTop.rotation.x=0.1;car.add(coverTop);
- const flameTex=canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);
-   g.fillStyle='#ffc400';g.beginPath();g.moveTo(30,190);g.quadraticCurveTo(180,40,360,80);
-   g.quadraticCurveTo(280,110,330,150);g.quadraticCurveTo(430,110,492,150);g.lineTo(492,205);
-   g.quadraticCurveTo(260,150,30,225);g.closePath();g.fill();
-   g.fillStyle='#d81e26';g.beginPath();g.moveTo(60,205);g.quadraticCurveTo(220,80,400,115);
-   g.quadraticCurveTo(300,140,360,175);g.quadraticCurveTo(440,145,492,180);g.lineTo(492,222);
-   g.quadraticCurveTo(280,180,60,238);g.closePath();g.fill();
-   g.fillStyle='#fff';g.font='italic 900 54px system-ui,sans-serif';g.textAlign='center';g.fillText('KAZE',300,215);},1,1);
- for(const sx of[-1,1]){const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.62),
-   new THREE.MeshPhysicalMaterial({map:flameTex,transparent:true,roughness:.3,metalness:.35,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-3}));
-  fl.position.set(sx*0.3,0.72,-0.85);fl.rotation.y=sx*Math.PI/2;if(sx<0)fl.scale.x=-1;car.add(fl);
-  const fw=new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.3),
-   new THREE.MeshPhysicalMaterial({map:flameTex,transparent:true,roughness:.35,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-3}));
-  fw.position.set(sx*0.55,0.22,3.52);fw.rotation.x=-0.35;if(sx<0)fw.scale.x=-1;car.add(fw);}
- car.traverse(o=>{if(o.isMesh)o.castShadow=true;});
-})();
+ car.traverse(o=>{if(o.isMesh&&o!==blob)o.castShadow=true;});})();
 
 // ---- Audio: synthesized engine/brake/shift + original music ----
 const AudioSys={ctx:null,on:true,started:false,
@@ -1446,12 +1340,12 @@ function poseCar(dt){car.position.copy(S.pos);
    const bk=portrait?1.25:0.88,ht=portrait?2.05:1.72,la=portrait?26:34,ly=portrait?-2.4:-1.25;
    want=_want.set(S.pos.x-fx*bk+Math.sin(vibT)*vib,S.pos.y+ht+Math.cos(vibT*1.37)*vib,S.pos.z-fz*bk);
    look=_look.set(S.pos.x+fx*la,S.pos.y+ly,S.pos.z+fz*la);lag=1;}
-  else if(camMode==='roof'){const bk=portrait?5.6:4.3,ht=portrait?3.9:2.9;
+  else if(camMode==='roof'){const bk=portrait?5.4:4.4,ht=portrait?3.6:3.0;
    want=_want.set(S.pos.x-fx*bk,S.pos.y+ht,S.pos.z-fz*bk);
-   look=_look.set(S.pos.x+fx*(portrait?18:14),S.pos.y+(portrait?-0.6:0.1),S.pos.z+fz*(portrait?18:14));lag=11;}
-  else{const back=portrait?12.5:(innerWidth<560?10.5:8.6);
-   want=_want.set(S.pos.x-fx*back,S.pos.y+(portrait?4.4:3.4),S.pos.z-fz*back);
-   look=_look.set(S.pos.x+fx*13,S.pos.y+(portrait?0.2:0.7),S.pos.z+fz*13);lag=7.5;}
+   look=_look.set(S.pos.x+fx*(portrait?13:10),S.pos.y+(portrait?-0.7:-0.15),S.pos.z+fz*(portrait?13:10));lag=11;}
+  else{const back=portrait?7.6:(innerWidth<560?6.4:5.3);
+   want=_want.set(S.pos.x-fx*back+fz*0.4,S.pos.y+(portrait?2.6:1.85),S.pos.z-fz*back-fx*0.4);
+   look=_look.set(S.pos.x+fx*9,S.pos.y+(portrait?0.1:0.35),S.pos.z+fz*9);lag=8.5;}
  if(S.shake>0){want.x+=(Math.random()-0.5)*S.shake*0.7;want.y+=(Math.random()-0.5)*S.shake*0.5;
   S.shake=Math.max(0,S.shake-dt*2.2);}
  if(camPos.distanceTo(want)>30)camPos.copy(want);else camPos.lerp(want,camMode==='cockpit'?1:1-Math.exp(-lag*dt));
@@ -1482,8 +1376,8 @@ placeAt(0.985,0);S.inp={gas:0,brake:0,steer:0};
 let menuT=0;
 function menuCam(dt){menuT+=dt;const a=menuT*0.16;
  if(frameNo%30===0){const el=$('qualityTxt');if(el)el.textContent='畫質：自動（'+['高','中高','中','流暢'][qualityLevel]+'）· FPS '+Math.round(fpsEMA);}
- camPos.set(S.pos.x+Math.sin(a)*9.5,S.pos.y+2.7,S.pos.z+Math.cos(a)*9.5);
- camera.position.copy(camPos);camera.lookAt(S.pos.x,S.pos.y+0.55,S.pos.z);
+ camPos.set(S.pos.x+Math.sin(a)*7.4,S.pos.y+1.85,S.pos.z+Math.cos(a)*7.4);
+ camera.position.copy(camPos);camera.lookAt(S.pos.x,S.pos.y+0.45,S.pos.z);
  car.position.copy(S.pos);car.rotation.set(0,S.heading+Math.sin(menuT*0.3)*0.06,0);
  ferrisWheel.rotation.z+=dt*0.05;
  sun.position.set(S.pos.x+SUN_DIR.x*260,SUN_DIR.y*260,S.pos.z+SUN_DIR.z*260);
