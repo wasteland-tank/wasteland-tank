@@ -208,7 +208,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v7 全屏判定</p>
+      <p class="version">版本 v8 診斷版</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -344,7 +344,7 @@ var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困�
 var JUDGES={
   PERFECT:{win:0.100,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
   GOOD:   {win:0.200,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
-  BAD:    {win:0.400,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
+  BAD:    {win:0.600,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
   MISS:   {win:Infinity,score:0,acc:0,  hp:-6,  color:"#ff5470"}
 };
 
@@ -589,6 +589,7 @@ function newRun(track,diff){
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
     particles:[],rings:[],missMarks:[],tapMarks:[],edgeFlash:null,judgePop:null,timingPop:null,failed:false,
+    diag:{raw:0,accepted:0,last:"未撳"},
     runGain:null,buffer:null,source:null,missFreezeUntil:0,
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
@@ -883,9 +884,11 @@ function isDup(store,lane,family){
 }
 function pressLane(lane,source,family,x,y){
   if(!G||G.state!=="playing")return;
+  G.diag.raw++; /* v8: every raw press event, before dedupe */
   G.laneFlash[lane]=performance.now();
   G.laneHeld[lane]=true;
   if(family&&isDup(lastPress,lane,family))return;
+  G.diag.accepted++; /* v8: presses that survived dedupe */
   /* visible feedback at the exact tap point on EVERY press, judged or not */
   var geo=laneGeometry();
   G.tapMarks.push({x:(typeof x==="number"?x:geo.center(lane,geo.judgeY)),
@@ -896,9 +899,12 @@ function pressLane(lane,source,family,x,y){
   if(!hit){
     /* outside the window: grey 太早/太遲 centre text, combo untouched */
     var dt=nearestPendingDt();
-    if(dt!==null)G.timingPop={dt:dt,at:performance.now()};
+    if(dt!==null){G.timingPop={dt:dt,at:performance.now()};
+      G.diag.last=(dt<0?"太早":"太遲")+" dt="+(dt<0?"":"+")+Math.round(dt*1000)+"ms";}
+    else G.diag.last="冇音符";
     return;
   }
+  G.diag.last=judgeFor(hit.dt)+" dt="+(hit.dt<0?"":"+")+Math.round(hit.dt*1000)+"ms";
   if(hit.note.lane!==lane){ /* assisted hit: flash + hold the note's lane */
     G.laneFlash[hit.note.lane]=performance.now();
     G.laneHeld[hit.note.lane]=true;
@@ -909,11 +915,16 @@ function pressLane(lane,source,family,x,y){
 }
 function flickLane(lane,family){
   if(!G||G.state!=="playing")return;
+  G.diag.raw++; /* v8: raw flick events too, before dedupe */
   G.laneFlash[lane]=performance.now();
   if(family&&isDup(lastFlick,lane,family))return;
+  G.diag.accepted++;
   G.rings.push({lane:lane,at:performance.now(),color:LANE_COLORS[lane],delay:0,maxR:52});
   var hit=nearestAnyNote(lane,["flick"]);
-  if(hit){G.laneFlash[hit.note.lane]=performance.now();sfxFlick();hitTap(hit.note,hit.dt);}
+  if(hit){G.diag.last=judgeFor(hit.dt)+" dt="+(hit.dt<0?"":"+")+Math.round(hit.dt*1000)+"ms";
+    G.laneFlash[hit.note.lane]=performance.now();sfxFlick();hitTap(hit.note,hit.dt);}
+  else{var fdt=nearestPendingDt();
+    G.diag.last=fdt===null?"上滑冇音符":"上滑冇中 dt="+(fdt<0?"":"+")+Math.round(fdt*1000)+"ms";}
 }
 function laneStillHeld(lane){
   var still=false;
@@ -1365,6 +1376,7 @@ function frame(ts){
   drawParticles(dtSec);
   drawEffects(geo);
   drawJudgeCombo();
+  drawDiag();
 
   if(G&&G.state!=="paused")requestAnimationFrame(frame);
 }
@@ -1415,6 +1427,31 @@ function drawEffects(geo){
       c.strokeRect(15,15,w-30,h-30);
     }
   }
+}
+
+/* v8 diagnostic strip: persistent on-screen evidence of what the phone
+   actually sends and how each press was judged. Top-left below the HUD. */
+function drawDiag(){
+  if(!G||!G.diag)return;
+  var c=ctx2d,w=view.w;
+  var text="v8｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
+    "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s";
+  c.save();
+  c.setTransform(view.dpr,0,0,view.dpr,0,0);
+  var fs=13;
+  c.font="700 "+fs+"px system-ui,sans-serif";
+  var tw=c.measureText(text).width;
+  if(tw>w-36){fs=Math.max(10,Math.floor(fs*(w-36)/tw));
+    c.font="700 "+fs+"px system-ui,sans-serif";tw=c.measureText(text).width;}
+  var x=10,y=Math.max(112,Math.round(view.h*0.262)),pw=tw+20,ph=26;
+  c.globalAlpha=1;c.shadowBlur=0;
+  c.fillStyle="rgba(5,2,20,0.72)";
+  roundRect(x,y,pw,ph,13);c.fill();
+  c.strokeStyle="rgba(255,255,255,0.35)";c.lineWidth=1;
+  roundRect(x,y,pw,ph,13);c.stroke();
+  c.fillStyle="#ffffff";c.textAlign="left";c.textBaseline="middle";
+  c.fillText(text,x+10,y+ph/2+0.5);
+  c.restore();
 }
 
 /* Judgement word + combo counter drawn in canvas (DOM versions hidden):
