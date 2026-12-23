@@ -176,9 +176,9 @@
      backdrop so the word reads over any background. */
   #judgeWrap{position:absolute;left:0;right:0;top:64%;text-align:center;
     z-index:4;pointer-events:none}
-  #judgeWord{display:inline-block;padding:4px 30px 9px;border-radius:999px;
-    background:rgba(10,5,34,.55);border:2px solid rgba(255,255,255,.28);
-    font-size:52px;font-style:italic;font-weight:900;letter-spacing:.06em;line-height:1.15;
+  #judgeWord{display:inline-block;padding:6px 34px 11px;border-radius:999px;
+    background:rgba(10,5,34,.8);border:2.5px solid rgba(255,255,255,.55);
+    font-size:56px;font-style:italic;font-weight:900;letter-spacing:.06em;line-height:1.15;
     opacity:0;transform:scale(.85);
     transition:opacity .18s ease,transform .2s ease-out;
     text-shadow:0 0 18px currentColor,-2px 0 0 rgba(0,0,0,.7),2px 0 0 rgba(0,0,0,.7),
@@ -247,7 +247,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v18 判定字</p>
+      <p class="version">版本 v19 全部判定字</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -861,6 +861,7 @@ function beginRun(track,buffer,countIdx){
   $("hudTitle").textContent=track.title+" · "+sel.diff.toUpperCase()+" Lv."+track.levels[sel.diff];
   var cb0=$("comboBox"); cb0.className=""; cb0.id="comboBox"; cb0.style.opacity=0;
   ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);je._judgeToken=(je._judgeToken||0)+1;if(je._judgeTimer)clearTimeout(je._judgeTimer);je.style.opacity=0;je.textContent="";});
+  judgeHoldUntil=0;judgePendingMiss=false;if(judgePendingTimer){clearTimeout(judgePendingTimer);judgePendingTimer=null;}
   resize(); updateHUD();
   var begin=function(){
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
@@ -951,7 +952,7 @@ function judgeFor(dt){
    handler. Plain style opacity + transform scale via CSS transition
    (no WAAPI, nothing can hold opacity at 0); a setTimeout token hides
    it after 1200ms, and a newer judgement supersedes the old timer. */
-function showJudgeEl(el){
+function showJudgeEl(el,dur){
   var token=(el._judgeToken||0)+1;
   el._judgeToken=token;
   if(el._judgeTimer)clearTimeout(el._judgeTimer);
@@ -963,7 +964,7 @@ function showJudgeEl(el){
   el.style.transform="scale(1)";
   el._judgeTimer=setTimeout(function(){
     if(el._judgeToken===token)el.style.opacity=0;
-  },1200);
+  },dur||1200);
 }
 function hideJudgeEl(el){
   el._judgeToken=(el._judgeToken||0)+1;
@@ -971,28 +972,62 @@ function hideJudgeEl(el){
   el.style.opacity=0;
   el.textContent="";
 }
-function showJudge(word,dt){
+/* v19 judge-word priority: Lam saw only MISS. The word element itself
+   renders on his phone (countdown test + MISS both showed); the likely
+   cause is a PERFECT/GOOD/BAD word being overwritten by the next
+   note's MISS within a beat, while MISS repeats constantly. So a hit
+   word (PERFECT/GOOD/BAD) holds the spot for at least 800ms: a MISS
+   judged in that window still counts (counts/combo/HP/sfx happen in
+   applyJudge/breakHold as before) but does not replace the word; it
+   is queued and shown at 800ms only if no newer hit arrived. A new
+   hit always replaces immediately and restarts the hold. The
+   outside-window timing pop likewise cannot overwrite a held hit. */
+var judgeHoldUntil=0,judgePendingMiss=false,judgePendingTimer=null;
+var JUDGE_HIT_HOLD=800,JUDGE_HIT_SHOW=1400,JUDGE_MISS_SHOW=1200;
+function displayJudgeWord(word,dt){
+  judgePendingMiss=false;
+  if(judgePendingTimer){clearTimeout(judgePendingTimer);judgePendingTimer=null;}
+  var now=performance.now();
+  judgeHoldUntil=(word==="MISS")?0:now+JUDGE_HIT_HOLD;
   G.timingPop=null;
-  G.judgePop={word:word,at:performance.now(),dt:(typeof dt==="number"?dt:null)};
-  G.edgeFlash={at:performance.now(),color:JUDGES[word].color,
+  G.judgePop={word:word,at:now,dt:(typeof dt==="number"?dt:null)};
+  G.edgeFlash={at:now,color:JUDGES[word].color,
     strong:(word==="PERFECT"||word==="GOOD")};
   var el=$("judgeWord");
   el.textContent=word;
   el.className=word.toLowerCase();
   el.style.color="";
-  showJudgeEl(el);
+  showJudgeEl(el,word==="MISS"?JUDGE_MISS_SHOW:JUDGE_HIT_SHOW);
   /* Sekai FAST/SLOW under the word */
   var fs=$("judgeFastSlow");
   if(word!=="MISS"&&typeof dt==="number"&&Math.abs(dt)>=0.015){
     fs.textContent=(dt<0?"FAST ":"SLOW ")+Math.round(Math.abs(dt)*1000)+"ms";
     fs.className=dt<0?"fast":"slow";
-    showJudgeEl(fs);
+    showJudgeEl(fs,JUDGE_HIT_SHOW);
   }else{
     hideJudgeEl(fs);
   }
 }
-/* tap outside window: grey 太早/太遲 in the same DOM judge spot */
+function showJudge(word,dt){
+  var now=performance.now();
+  if(word==="MISS"&&now<judgeHoldUntil){
+    /* defer only the word; the judgement itself already counted */
+    judgePendingMiss=true;
+    if(judgePendingTimer)clearTimeout(judgePendingTimer);
+    var holdUntil=judgeHoldUntil;
+    judgePendingTimer=setTimeout(function(){
+      judgePendingTimer=null;
+      if(judgePendingMiss&&judgeHoldUntil===holdUntil&&G&&G.state==="playing")
+        displayJudgeWord("MISS");
+    },Math.max(0,holdUntil-now));
+    return;
+  }
+  displayJudgeWord(word,dt);
+}
+/* tap outside window: grey 太早/太遲 in the same DOM judge spot,
+   but never over a hit word still inside its 800ms hold */
 function showTimingPop(dt){
+  if(performance.now()<judgeHoldUntil)return;
   var el=$("judgeWord");
   el.textContent=(dt<0?"太早 ":"太遲 ")+Math.round(Math.abs(dt)*1000)+" ms";
   el.className="timing";el.style.color="";
@@ -1058,7 +1093,7 @@ function completeHold(note){
   var j=note.headJudge||"GOOD";
   G.score+=Math.round(JUDGES[j].score*0.4)+50;
   G.counts[j]++; G.accSum+=JUDGES[j].acc; G.judged++;
-  burst(note.lane,j); updateHUD();
+  showJudge(j); burst(note.lane,j); updateHUD();
 }
 function breakHold(note){
   note.state="missed";
@@ -1389,7 +1424,8 @@ function endRun(cleared){
   /* v11: diagnostic line on results so one screenshot shows whether
      taps reached the page, landed outside, and what clock offset was. */
   $("rDiag").textContent="診斷 收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
-    "｜窗外 "+G.diag.outside+"｜上次 "+G.diag.last+
+    "｜窗外 "+G.diag.outside+"｜P"+G.counts.PERFECT+" G"+G.counts.GOOD+
+    " B"+G.counts.BAD+" M"+G.counts.MISS+"｜上次 "+G.diag.last+
     "｜音訊延遲 "+Math.round(audioLatency()*1000)+"ms"+
     "｜校準 "+(G.calib>0?"+":"")+Math.round((G.calib||0)*1000)+"ms｜FPS "+fpsValue;
   setTimeout(function(){$("resultOverlay").classList.add("on");},cleared?500:650);
@@ -1746,7 +1782,8 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v18｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v19｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+    "｜P"+G.counts.PERFECT+" G"+G.counts.GOOD+" B"+G.counts.BAD+" M"+G.counts.MISS+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
