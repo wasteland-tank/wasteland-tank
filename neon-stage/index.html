@@ -208,7 +208,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v8 診斷版</p>
+      <p class="version">版本 v9 判定版面</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -1375,6 +1375,7 @@ function frame(ts){
   drawNotes(geo,now);
   drawParticles(dtSec);
   drawEffects(geo);
+  drawCutIn();
   drawJudgeCombo();
   drawDiag();
 
@@ -1434,7 +1435,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v8｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
+  var text="v9｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
     "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s";
   c.save();
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
@@ -1451,6 +1452,67 @@ function drawDiag(){
   roundRect(x,y,pw,ph,13);c.stroke();
   c.fillStyle="#ffffff";c.textAlign="left";c.textBaseline="middle";
   c.fillText(text,x+10,y+ph/2+0.5);
+  c.restore();
+}
+
+/* Semi-transparent character cut-in （半透明 short cut, per Lam's
+   reference): portrait slides in from the right with a diagonal
+   skill banner at song GO and combo milestones, cycling members. */
+var CUTIN_SKILLS=["舞台閃耀","星光回復","節拍爆發","夢幻和聲","清風旋律"];
+var CUTIN_MILES=[30,50,100,150,200];
+var cutinImgs=MEMBERS.map(function(m){var im=new Image();im.src=m.img;return im;});
+var cutIn={run:null,idx:-1,at:-1e9,next:0,shown:{},started:false};
+function triggerCutIn(nowMs){
+  cutIn.idx=cutIn.next%MEMBERS.length; cutIn.next++;
+  cutIn.at=nowMs;
+}
+function drawCutIn(){
+  if(!G||G.state!=="playing")return;
+  var c=ctx2d,w=view.w,h=view.h,nowMs=performance.now();
+  if(cutIn.run!==G)cutIn={run:G,idx:-1,at:-1e9,next:0,shown:{},started:false};
+  if(!cutIn.started&&rawNow()>=-0.05){cutIn.started=true;triggerCutIn(nowMs);}
+  for(var i=0;i<CUTIN_MILES.length;i++){
+    var m=CUTIN_MILES[i];
+    if(G.combo>=m&&!cutIn.shown[m]){cutIn.shown[m]=true;triggerCutIn(nowMs);}
+  }
+  var age=(nowMs-cutIn.at)/1000;
+  if(cutIn.idx<0||age>1.6)return;
+  var img=cutinImgs[cutIn.idx];
+  if(!img||!img.complete||!img.naturalWidth)return;
+  var mem=MEMBERS[cutIn.idx];
+  /* slide in 0.25s, hold, slide/fade out last 0.35s */
+  var slide=0,fade=1;
+  if(age<0.25){var p=age/0.25;slide=(1-p*p*(3-2*p));}
+  else if(age>1.25){var q=(age-1.25)/0.35;slide=q*q;fade=1-q;}
+  var pw=w*0.42, ph=pw*img.naturalHeight/img.naturalWidth;
+  if(ph>h*0.42){ph=h*0.42;pw=ph*img.naturalWidth/img.naturalHeight;}
+  var x=w-pw*0.92+slide*(pw+30), y=h*0.15;
+  c.save();
+  c.globalAlpha=0.88*fade;
+  /* soft glow behind portrait */
+  var glow=c.createRadialGradient(x+pw/2,y+ph/2,10,x+pw/2,y+ph/2,pw*0.75);
+  glow.addColorStop(0,hexA(mem.color,0.38));glow.addColorStop(1,hexA(mem.color,0));
+  c.fillStyle=glow;c.fillRect(x-pw*0.3,y-ph*0.2,pw*1.6,ph*1.4);
+  c.shadowColor=mem.color;c.shadowBlur=24;
+  c.drawImage(img,x,y,pw,ph);
+  c.shadowBlur=0;
+  /* diagonal skill banner across portrait lower third */
+  c.translate(x+pw/2,y+ph*0.8);c.rotate(-0.06);
+  var bw=pw*1.18,bh=34;
+  var bg=c.createLinearGradient(-bw/2,0,bw/2,0);
+  bg.addColorStop(0,hexA(mem.color,0.12));
+  bg.addColorStop(0.18,hexA(mem.color,0.92));
+  bg.addColorStop(0.82,hexA(mem.color,0.92));
+  bg.addColorStop(1,hexA(mem.color,0.12));
+  c.fillStyle=bg;
+  c.beginPath();
+  c.moveTo(-bw/2+12,-bh/2);c.lineTo(bw/2,-bh/2);
+  c.lineTo(bw/2-12,bh/2);c.lineTo(-bw/2,bh/2);c.closePath();c.fill();
+  c.font="900 17px system-ui,sans-serif";
+  c.textAlign="center";c.textBaseline="middle";
+  c.lineWidth=4;c.strokeStyle="rgba(0,0,0,0.45)";c.lineJoin="round";
+  var label=mem.name+" · "+CUTIN_SKILLS[cutIn.idx];
+  c.strokeText(label,0,1);c.fillStyle="#ffffff";c.fillText(label,0,1);
   c.restore();
 }
 
@@ -1474,45 +1536,54 @@ function drawJudgeCombo(){
   }
   if(showNum>=2){
     var popAge=(nowMs-canvasCombo.popAt)/1000;
-    var scale=broken?1:1+0.48*Math.max(0,1-popAge/0.2);
+    var scale=broken?1:1+0.35*Math.max(0,1-popAge/0.2);
     var col=broken?"#9a93b8":showNum>=200?"#ff8ac2":showNum>=100?"#ffd84d":showNum>=50?"#35e0ff":"#ffffff";
     c.globalAlpha=alpha;
-    c.translate(w-18,h*0.24+drop);c.scale(scale,scale);
+    c.translate(w-16,h*0.38+drop);c.scale(scale,scale);
     c.textAlign="right";c.textBaseline="alphabetic";
-    c.font="900 56px system-ui,sans-serif";
+    c.font="900 68px system-ui,sans-serif";
     c.shadowColor=broken?"rgba(255,84,112,0.8)":"rgba(255,79,163,0.75)";c.shadowBlur=22;
     c.lineWidth=6;c.strokeStyle="rgba(0,0,0,0.45)";
     c.strokeText(showNum,0,0);c.fillStyle=col;c.fillText(showNum,0,0);
-    c.font="900 15px system-ui,sans-serif";
+    c.font="900 16px system-ui,sans-serif";
     c.shadowBlur=6;c.fillStyle=broken?"#ff5470":"#ffd84d";
-    c.fillText("C O M B O",0,24);
+    c.fillText("C O M B O",0,28);
     c.setTransform(view.dpr,0,0,view.dpr,0,0);
   }
-  /* judgement word, centre ~43% height */
+  /* judgement word, lower-centre just above the judgement line
+     (Sekai/BanG Dream layout, per Lam's reference) */
   if(G.judgePop){
     var age=(nowMs-G.judgePop.at)/1000;
-    if(age<0.95){
-      var jalpha=age<0.65?1:Math.max(0,1-(age-0.65)/0.3);
-      var jscale=age<0.15?1.35-age/0.15*0.35:1;
+    if(age<0.8){
+      var jalpha=age<0.5?1:Math.max(0,1-(age-0.5)/0.3);
+      var jscale=age<0.14?1.3-age/0.14*0.3:1;
+      c.setTransform(view.dpr,0,0,view.dpr,0,0);
       c.globalAlpha=jalpha;
-      c.translate(w/2,h*0.43);c.scale(jscale,jscale);
+      c.translate(w/2,h*0.72);c.scale(jscale,jscale);
       c.textAlign="center";c.textBaseline="middle";
-      c.font="900 56px system-ui,sans-serif";
+      c.font="italic 900 44px system-ui,sans-serif";
       var jcol=JUDGES[G.judgePop.word].color;
-      c.shadowColor=jcol;c.shadowBlur=30;
-      c.lineWidth=13;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
+      c.shadowColor=jcol;c.shadowBlur=26;
+      c.lineWidth=11;c.strokeStyle="rgba(0,0,0,0.62)";c.lineJoin="round";
       c.strokeText(G.judgePop.word,0,0);
-      c.lineWidth=8;c.strokeStyle="#ffffff";
+      c.lineWidth=5;c.strokeStyle="rgba(255,255,255,0.92)";
       c.strokeText(G.judgePop.word,0,0);
-      c.fillStyle=jcol;c.fillText(G.judgePop.word,0,0);
+      if(G.judgePop.word==="PERFECT"){
+        var grad=c.createLinearGradient(-115,0,115,0);
+        grad.addColorStop(0,"#ff4fa3");grad.addColorStop(0.25,"#ffd84d");
+        grad.addColorStop(0.5,"#3dffb0");grad.addColorStop(0.75,"#35e0ff");
+        grad.addColorStop(1,"#b04dff");
+        c.fillStyle=grad;
+      }else c.fillStyle=jcol;
+      c.fillText(G.judgePop.word,0,0);
       /* timing feedback: how early/late the tap was */
       if(G.judgePop.dt!==null&&G.judgePop.word!=="MISS"){
         var ms=Math.round(Math.abs(G.judgePop.dt)*1000);
         var tlabel=ms<5?"啱啱好":(G.judgePop.dt<0?"早 ":"遲 ")+ms+" ms";
-        c.font="900 24px system-ui,sans-serif";
-        c.shadowBlur=10;c.lineWidth=6;c.strokeStyle="rgba(0,0,0,0.65)";
-        c.strokeText(tlabel,0,52);
-        c.fillStyle="#ffffff";c.fillText(tlabel,0,52);
+        c.font="900 17px system-ui,sans-serif";
+        c.shadowBlur=8;c.lineWidth=5;c.strokeStyle="rgba(0,0,0,0.65)";
+        c.strokeText(tlabel,0,40);
+        c.fillStyle="#ffffff";c.fillText(tlabel,0,40);
       }
     }
   }
@@ -1525,9 +1596,9 @@ function drawJudgeCombo(){
       var ttext=(G.timingPop.dt<0?"太早 ":"太遲 ")+tms+" ms";
       c.globalAlpha=tage<0.65?1:Math.max(0,1-(tage-0.65)/0.3);
       c.setTransform(view.dpr,0,0,view.dpr,0,0);
-      c.translate(w/2,h*0.43);
+      c.translate(w/2,h*0.72);
       c.textAlign="center";c.textBaseline="middle";
-      c.font="900 40px system-ui,sans-serif";
+      c.font="italic 900 32px system-ui,sans-serif";
       c.shadowColor="rgba(200,190,230,0.7)";c.shadowBlur=16;
       c.lineWidth=9;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
       c.strokeText(ttext,0,0);
