@@ -127,8 +127,8 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v8</div>
- <div class="desc"><b>suzuka-v8 真實感版</b>：黃昏暖陽、長陰影、2048 路面骨材同胎痕、草地割紋、路肩甩漆、看台人群陰影層次、車漆反光、高速風線、出界塵煙。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v9</div>
+ <div class="desc"><b>suzuka-v9 天橋底修復版</b>：修好天橋底綠色草坡遮賽道，加混凝土橋身、橋墩牆同 SUZUKA 橋面橫額，橋底全程通暢；保留 v8 黃昏暖陽、路面胎痕同車漆反光。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
  <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
@@ -375,17 +375,81 @@ const greenMat=new THREE.MeshStandardMaterial({map:greenRunoffTex,bumpMap:greenR
 ribbon(HALF_W+1.15,HALF_W+2.5,0.03,greenMat,18);ribbon(-HALF_W-2.5,-HALF_W-1.15,0.03,greenMat,18);
 const apronMat=new THREE.MeshStandardMaterial({map:gravelTex,bumpMap:gravelTex,bumpScale:0.8,color:0xb7a78d,roughness:1,envMapIntensity:0.15});
 ribbon(HALF_W+2.5,BARRIER+0.6,-0.04,apronMat,7);ribbon(-BARRIER-0.6,-HALF_W-2.5,-0.04,apronMat,7);
-// embankment skirts down to grass
-function skirt(side){const pos=[],uv=[],idx=[];
- for(let i=0;i<=N;i++){const j=i%N,p=SAMP[j],n=NOR[j],o=side*(BARRIER+0.6);
-  pos.push(p.x+n.x*o,p.y-0.06,p.z+n.z*o, p.x+n.x*(o+side*26),-0.4,p.z+n.z*(o+side*26));
-  uv.push(CUM[j]/14,0,CUM[j]/14,1.8);
-  if(i<N){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+// embankment skirts down to grass.
+// v9 fix: the upper-level skirt at the figure-8 crossing used to slope straight
+// across the lower road (the green wall at 天橋底 ~2304m). Cut any skirt quad
+// that intrudes into a non-local part of the track corridor at road height;
+// the concrete overpass below replaces the embankment there.
+function skirtIntrudes(i,side){
+ const o=side*(BARRIER+0.6);
+ for(const jj of[i,(i+1)%N]){const p=SAMP[jj],n=NOR[jj];
+  const tx=p.x+n.x*o,tz=p.z+n.z*o,ty=p.y-0.06;
+  const bx=p.x+n.x*(o+side*26),bz=p.z+n.z*(o+side*26);
+  for(const f of[0,0.25,0.5,0.75,1]){
+   const x=tx+(bx-tx)*f,z=tz+(bz-tz)*f,y=ty+(-0.4-ty)*f;
+   for(let k=0;k<N;k+=3){
+    const di=Math.abs(k-i);if(Math.min(di,N-di)<60)continue; // own section
+    const dx=SAMP[k].x-x,dz=SAMP[k].z-z;
+    if(dx*dx+dz*dz<19*19&&y<SAMP[k].y+4.2&&y>SAMP[k].y-3)return true;}}}
+ return false;}
+function skirt(side){const pos=[],uv=[],idx=[];let vc=0;
+ for(let i=0;i<N;i++){if(skirtIntrudes(i,side))continue;
+  for(const j of[i,(i+1)%N]){const p=SAMP[j],n=NOR[j],o=side*(BARRIER+0.6);
+   pos.push(p.x+n.x*o,p.y-0.06,p.z+n.z*o, p.x+n.x*(o+side*26),-0.4,p.z+n.z*(o+side*26));
+   uv.push(CUM[j]/14,0,CUM[j]/14,1.8);}
+  idx.push(vc,vc+1,vc+2,vc+1,vc+3,vc+2);vc+=4;}
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geo.setIndex(idx);geo.computeVertexNormals();
- const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:grassTex,color:0xb9c4a4,roughness:1}));m.receiveShadow=true;scene.add(m);}
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:grassTex,color:0xb9c4a4,roughness:1,side:THREE.DoubleSide}));
+ m.name='embankmentSkirt';m.receiveShadow=true;scene.add(m);return m;}
 skirt(1);skirt(-1);
+// ---- v9 concrete overpass at the figure-8 crossing (upper ~u0.797 over lower ~u0.39) ----
+(function(){let bi=0,bj=0,bd=1e18;
+ for(let i=Math.floor(N*0.34);i<N*0.44;i++)for(let j=Math.floor(N*0.74);j<N*0.85;j++){
+  const dx=SAMP[i].x-SAMP[j].x,dz=SAMP[i].z-SAMP[j].z,d=dx*dx+dz*dz;
+  if(d<bd){bd=d;bi=i;bj=j;}}
+ const pL=SAMP[bi],tL=TAN[bi],nL=NOR[bi],pU=SAMP[bj],tU=TAN[bj],nU=NOR[bj];
+ const cx=(pL.x+pU.x)/2,cz=(pL.z+pU.z)/2;
+ const deckY=pU.y,underY=deckY-1.35,groundY=-0.45;
+ const grp=new THREE.Group();grp.name='overpassBridge';scene.add(grp);
+ const conc=new THREE.MeshStandardMaterial({map:concreteTex,bumpMap:concreteTex,bumpScale:0.3,roughness:.92,envMapIntensity:.25});
+ const concDark=new THREE.MeshStandardMaterial({map:concreteTex,color:0x8d939b,roughness:.95});
+ const headL=Math.atan2(tL.x,tL.z),headU=Math.atan2(tU.x,tU.z);
+ function box(w,h,d,mat,x,y,z,ry){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=false;m.receiveShadow=true;grp.add(m);return m;}
+ // deck slab under the upper road/apron (top just below apron surface)
+ box(36.5,1.3,66,concDark,cx,deckY-0.9,cz,headU);
+ // longitudinal girders under deck
+ for(const lat of[-11,0,11])box(1.1,1.15,58,concDark,
+  cx+nU.x*lat,underY-0.55,cz+nU.z*lat,headU);
+ // retaining / abutment walls parallel to the LOWER road, outside its barriers
+ for(const sd of[1,-1]){
+  const wx=cx+nL.x*sd*19.6,wz=cz+nL.z*sd*19.6,wh=underY-groundY;
+  box(1.4,wh,56,conc,wx,groundY+wh/2,wz,headL);
+  box(2.0,0.5,56,concDark,wx,underY+0.1,wz,headL); // coping
+  // wing walls flaring back at both ends
+  for(const ed of[1,-1])box(1.2,wh*0.82,16,conc,
+   wx+tL.x*ed*33+nL.x*sd*3.4,groundY+wh*0.41,wz+tL.z*ed*33+nL.z*sd*3.4,headL+sd*ed*0.5);}
+ // portal fascia beams across the lower road at both deck edges + banner
+ const sinA=Math.max(0.35,Math.abs(tL.x*tU.z-tL.z*tU.x));
+ const edgeOff=18.2/sinA;
+ for(const ed of[1,-1]){
+  const fx=cx+tL.x*ed*edgeOff,fz=cz+tL.z*ed*edgeOff;
+  // fascia top stays below upper apron surface so it never pokes into upper track
+  box(40.6,1.85,1.1,conc,fx,deckY-1.225,fz,headL);
+  const ban=new THREE.Mesh(new THREE.PlaneGeometry(30,1.6),
+   new THREE.MeshStandardMaterial({map:bannerTex('SUZUKA','#0b2e2a','#ffffff'),roughness:.65}));
+  ban.position.set(fx-tL.x*ed*0.62,deckY-1.225,fz-tL.z*ed*0.62);
+  ban.rotation.y=headL+(ed>0?Math.PI:0);grp.add(ban);}
+ // support columns outside lower barriers, under deck edges
+ for(const sd of[1,-1])for(const ed of[1,-1]){
+  const px=cx+nL.x*sd*19.6+tL.x*ed*(edgeOff-2),pz=cz+nL.z*sd*19.6+tL.z*ed*(edgeOff-2);
+  const col=new THREE.Mesh(new THREE.CylinderGeometry(0.85,1.0,underY-groundY,14),conc);
+  col.position.set(px,groundY+(underY-groundY)/2,pz);col.receiveShadow=true;grp.add(col);}
+ window.__bridgeInfo={lowerU:+(CUM[bi]/TRACK_LEN).toFixed(4),upperU:+(CUM[bj]/TRACK_LEN).toFixed(4),
+  lowerM:Math.round(CUM[bi]),upperM:Math.round(CUM[bj]),clearance:+(underY-pL.y).toFixed(2),
+  centreDist:+Math.sqrt(bd).toFixed(1)};})();
 // start/finish line + grid slots
 (function(){const p=SAMP[0],n=NOR[0],t=TAN[0];
  const chk=canvasTex(128,32,(g,w,h)=>{for(let y=0;y<4;y++)for(let x=0;x<16;x++){g.fillStyle=(x+y)%2?'#111':'#fff';g.fillRect(x*8,y*8,8,8);}},1,1);
@@ -424,13 +488,13 @@ skirt(1);skirt(-1);
  posts.count=k;scene.add(posts);})();
 // grass ground + distant hills
 (function(){const gnd=new THREE.Mesh(new THREE.PlaneGeometry(5200,4200),new THREE.MeshStandardMaterial({map:grassTex,bumpMap:grassTex,bumpScale:0.5,roughness:1,envMapIntensity:0.12}));
- gnd.rotation.x=-Math.PI/2;gnd.position.set(-700,-0.45,0);gnd.receiveShadow=true;scene.add(gnd);
+ gnd.name='groundPlane';gnd.rotation.x=-Math.PI/2;gnd.position.set(-700,-0.45,0);gnd.receiveShadow=true;scene.add(gnd);
  const hillMat=new THREE.MeshStandardMaterial({color:0x55794a,roughness:1});
  const hillMat2=new THREE.MeshStandardMaterial({color:0x64845c,roughness:1});
  for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=2650+Math.random()*600;
   const hill=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),i%2?hillMat2:hillMat);
   hill.scale.set(560+Math.random()*420,130+Math.random()*130,460+Math.random()*300);
-  hill.position.set(-700+Math.cos(a)*r,-30,Math.sin(a)*r*0.8);scene.add(hill);}})();
+  hill.name='distantHill';hill.position.set(-700+Math.cos(a)*r,-30,Math.sin(a)*r*0.8);scene.add(hill);}})();
 // trees (instanced, kept off track)
 (function(){const trunkG=new THREE.CylinderGeometry(0.22,0.34,2.6,10),leafG=new THREE.ConeGeometry(2.4,7.5,10);
  const trunkM=new THREE.MeshStandardMaterial({color:0x5a4230,roughness:1});
@@ -1538,7 +1602,7 @@ function setQuality(level){qualityLevel=clamp(level,0,3);fxGroup.visible=quality
   if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
   renderer.shadowMap.needsUpdate=true;}}
 function frame(now){requestAnimationFrame(frame);
- let rawDt=(now-last)/1000;let dt=Math.min(0.05,rawDt);last=now;frameNo++;
+ let rawDt=(now-last)/1000;let dt=clamp(rawDt,0,0.05);last=now;frameNo++; // clamp: slow init can make first rAF timestamp predate `last`
  if(rawDt>0&&rawDt<0.5)fpsEMA=fpsEMA*0.96+(1/rawDt)*0.04;
  qualityTimer+=dt;
  if(S.mode==='playing'){
@@ -1562,7 +1626,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
  renderer.setSize(innerWidth,innerHeight);});
 // ---- Test hooks (hidden; used for headless verification) ----
 window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,renderer,
-  auditStructures(){scene.updateMatrixWorld(true);const names=new Set(['pitBuilding','pitDetail','startGantry','grandstand']);
+  auditStructures(){scene.updateMatrixWorld(true);const names=new Set(['pitBuilding','pitDetail','startGantry','grandstand','overpassBridge']);
    const roots=[];scene.traverse(o=>{if(names.has(o.name))roots.push(o);});
    const out=[];const box=new THREE.Box3();
    for(const r of roots)r.traverse(m=>{if(!m.isMesh)return;box.setFromObject(m);
@@ -1576,6 +1640,33 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,r
     out.push({root:r.name,rootPos:[r.position.x,r.position.z].map(v=>Math.round(v)),nearU:+(CUM[nearI]/TRACK_LEN).toFixed(3),minDist:+minD.toFixed(1),minYrel:+minYrel.toFixed(1),
      size:[box.max.x-box.min.x,box.max.y-box.min.y,box.max.z-box.min.z].map(v=>+v.toFixed(1))});});
    out.sort((a,b)=>a.minDist-b.minDist);return out.slice(0,14);},
+ auditCorridor(){
+  // Sample centreline every ~25m; check embankment/ground/hill/bridge geometry
+  // (subdivided triangles) for intrusion into the road corridor below 4m.
+  scene.updateMatrixWorld(true);
+  const targets=[];scene.traverse(o=>{if(o.isMesh&&['embankmentSkirt','groundPlane','distantHill','overpassBridge'].includes(o.name))targets.push(o);
+   if(o.isGroup&&o.name==='overpassBridge')o.traverse(m=>{if(m.isMesh)targets.push(m);});});
+  const hits=[];let checked=0;const v=new THREE.Vector3();
+  const nearest=(x,z)=>{let bi2=0,bd2=1e18;for(let i=0;i<N;i+=2){const dx=SAMP[i].x-x,dz=SAMP[i].z-z,d=dx*dx+dz*dz;if(d<bd2){bd2=d;bi2=i;}}return[bi2,Math.sqrt(bd2)];};
+  for(const m of targets){const pos=m.geometry.getAttribute('position');const idx=m.geometry.getIndex();
+   const triCount=idx?idx.count/3:pos.count/3;
+   const step=triCount>4000?7:1;
+   for(let t=0;t<triCount;t+=step){
+    const ids=idx?[idx.getX(t*3),idx.getX(t*3+1),idx.getX(t*3+2)]:[t*3,t*3+1,t*3+2];
+    const pts=ids.map(id=>new THREE.Vector3().fromBufferAttribute(pos,id).applyMatrix4(m.matrixWorld));
+    for(const f of[[.33,.33],[.6,.2],[.2,.6],[.2,.2]]){
+     v.copy(pts[0]).multiplyScalar(1-f[0]-f[1]).addScaledVector(pts[1],f[0]).addScaledVector(pts[2],f[1]);
+     checked++;
+     const[ni,nd]=nearest(v.x,v.z);
+     const relY=v.y-SAMP[ni].y;
+     // corridor: within barrier width, between road surface and 4m above it.
+     // Bridge deck/fascia sit >4m above lower road; retaining walls are >19m out.
+     if(nd<BARRIER&&relY>0.25&&relY<4)
+      hits.push({mesh:m.name||'overpassBridge',nearM:Math.round(CUM[ni]),dist:+nd.toFixed(1),relY:+relY.toFixed(2)});}}}
+  // dedupe by mesh+nearM bucket
+  const seen=new Set(),uniq=[];
+  for(const h of hits){const key=h.mesh+'@'+Math.round(h.nearM/50);if(!seen.has(key)){seen.add(key);uniq.push(h);}}
+  return{bridge:window.__bridgeInfo||null,checkedPoints:checked,intrusions:uniq.slice(0,20),intrusionCount:uniq.length};},
  setAuto(v){S.auto=!!v;},setCam(m){camMode=m;$('camBtn').textContent=CAM_NAMES[m];},
  state(){return{mode:S.mode,u:+S.u.toFixed(4),speed:+S.speed.toFixed(1),kmh:Math.round(Math.abs(S.speed)*3.6),
   lapState:S.lapState,lapTime:+S.lapTime.toFixed(3),lapCount:S.lapCount,sector:S.sector,
