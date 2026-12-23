@@ -186,6 +186,7 @@
       -2px -2px 0 rgba(0,0,0,.7),2px -2px 0 rgba(0,0,0,.7),
       -2px 2px 0 rgba(0,0,0,.7),2px 2px 0 rgba(0,0,0,.7)}
   #judgeWord.perfect{color:#ffd84d}
+  #judgeWord.great{color:#ff8ac2}
   #judgeWord.good{color:#3dffb0}
   #judgeWord.bad{color:#b18cff}
   #judgeWord.miss{color:#ff5470}
@@ -218,11 +219,17 @@
   .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 13px}
   .stat .k{font-size:11.5px;color:var(--muted);font-weight:800;letter-spacing:.08em}
   .stat .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
-  .counts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+  .counts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:10px}
   .counts div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 2px}
-  .counts .k{font-size:10.5px;font-weight:900;letter-spacing:.04em}
+  .counts .k{font-size:9.5px;font-weight:900;letter-spacing:.04em}
   .counts .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
   #newBest{color:var(--yellow);font-weight:900;margin-top:10px;min-height:20px}
+  #clearBadge{display:none;margin:8px auto 0;padding:7px 20px;border-radius:999px;
+    font-size:19px;font-weight:900;letter-spacing:.08em;width:fit-content}
+  #clearBadge.ap{display:block;color:#3a2400;background:linear-gradient(92deg,#ffd84d,#fff3b0,#ffb52e);
+    box-shadow:0 0 26px rgba(255,216,77,.75)}
+  #clearBadge.fc{display:block;color:#fff;background:linear-gradient(92deg,#ff4fa3,#b04dff);
+    box-shadow:0 0 22px rgba(255,79,163,.65)}
   .rdiag{margin-top:12px;padding:9px 10px;border-radius:12px;background:rgba(53,224,255,.08);
     border:1px solid rgba(53,224,255,.28);color:#cfeeff;font-size:12.5px;font-weight:700;
     line-height:1.55;word-break:break-all}
@@ -247,7 +254,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v20 每音符轉字</p>
+      <p class="version">版本 v21 五級判定</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -269,7 +276,7 @@
       <div class="row"><div class="noteicon hold"></div><div><strong>長按</strong>：撳住音符頭，唔好放手，直至尾巴完結先放。</div></div>
       <div class="row"><div class="noteicon flick">↑↑</div><div><strong>上滑</strong>：喺嗰條軌道向上快速一撥。</div></div>
       <div class="row"><div style="flex:0 0 64px;text-align:center;font-size:20px">💗</div>
-        <div>判定分 <strong>PERFECT</strong>（±140ms）／<strong>GOOD</strong>（±280ms）／<strong>BAD</strong>（±800ms）：PERFECT 同 GOOD 都會累積 Combo，連續 Combo 會一直顯示喺右邊直至斷為止；BAD 同 MISS 會斷 Combo 兼扣 HP，HP 跌到 0 就演出失敗。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
+        <div>判定分五級，睇點擊時間準確度：<br><strong>PERFECT</strong>（±41.67ms）100% 分，維持 Combo；全曲都係 PERFECT 就係 <strong>All Perfect (AP)</strong>。<br><strong>GREAT</strong>（±83.33ms）70% 分，維持 Combo；全曲只有 PERFECT 同 GREAT 就係 <strong>Full Combo (FC)</strong>。<br><strong>GOOD</strong>（±108.33ms）50% 分，斷 Combo，唔扣 HP。<br><strong>BAD</strong>（±125.00ms）10% 分，斷 Combo，扣 HP。<br><strong>MISS</strong>（超過 ±125.00ms 或漏按）0% 分，斷 Combo，大幅扣 HP；HP 跌到 0 就演出失敗。Combo 會一直顯示喺右邊直至斷為止。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
     </div>
 
     <h2 class="sec">設定</h2>
@@ -322,6 +329,7 @@
     <div class="sheet">
       <h2 id="resultTitle">演出完成！</h2>
       <div class="sub" id="resultSub"></div>
+      <div id="clearBadge"></div>
       <div id="rankBig">S</div>
       <div class="resultDancers" id="resultDancers" aria-hidden="true"></div>
       <div id="newBest"></div>
@@ -386,11 +394,17 @@ var TRACKS=[
    color:"linear-gradient(140deg,#ff4fa3,#ff8ac2 60%,#ffd84d)", glyph:"跳", levels:{easy:4,normal:7,hard:10} }
 ];
 var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困難"]];
+/* v21 five-grade judgement (Lam's spec): PERFECT ±41.67ms 100%,
+   GREAT ±83.33ms 70%, GOOD ±108.33ms 50%, BAD ±125.00ms 10%,
+   MISS beyond ±125ms / no tap 0%. PERFECT/GREAT keep combo;
+   GOOD breaks combo, no HP loss; BAD breaks + HP loss;
+   MISS breaks + large HP loss. Tap search window = BAD window. */
 var JUDGES={
-  PERFECT:{win:0.140,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
-  GOOD:   {win:0.280,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
-  BAD:    {win:0.800,score:100, acc:0.2,hp:-2,  color:"#b18cff"},
-  MISS:   {win:Infinity,score:0,acc:0,  hp:-3,  color:"#ff5470"}
+  PERFECT:{win:0.04167,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
+  GREAT:  {win:0.08333,score:700, acc:0.7,hp:0.6, color:"#ff8ac2"},
+  GOOD:   {win:0.10833,score:500, acc:0.5,hp:0,   color:"#3dffb0"},
+  BAD:    {win:0.125,  score:100, acc:0.1,hp:-2,  color:"#b18cff"},
+  MISS:   {win:Infinity,score:0,  acc:0,  hp:-4,  color:"#ff5470"}
 };
 
 /* ============================== settings / best ============================== */
@@ -401,6 +415,15 @@ try{
   if(s) for(var k in settings) if(k in s) settings[k]=s[k];
   best=JSON.parse(localStorage.getItem("neon-stage-best")||"{}")||{};
 }catch(e){}
+for(var bk in best){ /* guard old best records without GREAT counts */
+  var be=best[bk];
+  if(be&&typeof be==="object"){
+    if(!be.counts||typeof be.counts!=="object")be.counts={};
+    ["PERFECT","GREAT","GOOD","BAD","MISS"].forEach(function(j){
+      if(typeof be.counts[j]!=="number")be.counts[j]=0;});
+    if(typeof be.badge!=="string")be.badge="";
+  }
+}
 function saveSettings(){ try{localStorage.setItem("neon-stage-settings",JSON.stringify(settings));}catch(e){} }
 function saveBest(){ try{localStorage.setItem("neon-stage-best",JSON.stringify(best));}catch(e){} }
 
@@ -703,6 +726,7 @@ function sfxHit(lane,judge){
   if(!AC||AC.state!=="running")return;
   var now=AC.currentTime;
   if(judge==="MISS"||judge==="BAD"){ tone(sfxGain,now,140,0.16,"sawtooth",0.12,90); }
+  else if(judge==="GOOD")tone(sfxGain,now,320,0.11,"sine",0.12);
   else tone(sfxGain,now,760+lane*70,0.09,"sine",0.16);
 }
 function sfxFlick(){ if(AC&&AC.state==="running")noise(sfxGain,AC.currentTime,0.14,0.14,"bandpass",2600); }
@@ -774,7 +798,7 @@ function newRun(track,diff){
     startCtx:0,virtualStart:0,virtual:false,
     duration:trackDuration(track),
     score:0,combo:0,maxCombo:0,hp:100,
-    counts:{PERFECT:0,GOOD:0,BAD:0,MISS:0},
+    counts:{PERFECT:0,GREAT:0,GOOD:0,BAD:0,MISS:0},
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
     particles:[],rings:[],missMarks:[],tapMarks:[],edgeFlash:null,judgePop:null,timingPop:null,failed:false,
@@ -941,8 +965,9 @@ function quitToHome(){
 
 /* ============================== judgement ============================== */
 function judgeFor(dt){
-  var a=Math.abs(dt)-0.0005; /* epsilon: float dt at the exact edge still counts */
+  var a=Math.abs(dt)-0.000001; /* 1us epsilon: exact-edge dt counts, windows stay exact */
   if(a<=JUDGES.PERFECT.win)return"PERFECT";
+  if(a<=JUDGES.GREAT.win)return"GREAT";
   if(a<=JUDGES.GOOD.win)return"GOOD";
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
@@ -973,7 +998,7 @@ function hideJudgeEl(el){
 }
 /* v20: NO hold time (Lam: 不要計停留時間，每個音符經過都要轉字).
    Every judged note immediately replaces the judgement word with its
-   own result — PERFECT/GOOD/BAD/MISS in note order, no minimum
+   own result — PERFECT/GREAT/GOOD/BAD/MISS in note order, no minimum
    display, no queue, no delay. The word stays visible until the next
    judgement replaces it, fading only after 1.4s with no judgement
    (showJudgeEl timer, superseded by every new judgement). */
@@ -983,7 +1008,7 @@ function showJudge(word,dt){
   G.timingPop=null;
   G.judgePop={word:word,at:now,dt:(typeof dt==="number"?dt:null)};
   G.edgeFlash={at:now,color:JUDGES[word].color,
-    strong:(word==="PERFECT"||word==="GOOD")};
+    strong:(word==="PERFECT"||word==="GREAT")};
   var el=$("judgeWord");
   el.textContent=word;
   el.className=word.toLowerCase();
@@ -1002,7 +1027,7 @@ function showJudge(word,dt){
 function burst(lane,judge,small){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
   var nowMs=performance.now(),jcol=JUDGES[judge].color;
-  var n=small?4:judge==="PERFECT"?22:judge==="GOOD"?19:judge==="BAD"?10:6;
+  var n=small?4:judge==="PERFECT"?22:judge==="GREAT"?19:judge==="GOOD"?14:judge==="BAD"?10:6;
   for(var i=0;i<n;i++){
     var ang=Math.random()*Math.PI*2,sp=(small?70:110)+Math.random()*(small?150:320);
     var col=i%3===0?"#ffffff":i%3===1?jcol:LANE_COLORS[lane];
@@ -1011,11 +1036,11 @@ function burst(lane,judge,small){
       r:(small?2.2:3.2)+Math.random()*(small?2.6:4.6)});
   }
   if(small)return;
-  if(judge==="PERFECT"||judge==="GOOD"){
+  if(judge==="PERFECT"||judge==="GREAT"){
     /* double shockwave rings expanding from the receptor */
     G.rings.push({lane:lane,at:nowMs,color:jcol,delay:0,maxR:95});
     G.rings.push({lane:lane,at:nowMs,color:"#ffffff",delay:120,maxR:70});
-  }else if(judge==="BAD"){
+  }else if(judge==="GOOD"||judge==="BAD"){
     G.rings.push({lane:lane,at:nowMs,color:jcol,delay:0,maxR:55});
   }else if(judge==="MISS"){
     G.missMarks.push({lane:lane,at:nowMs});
@@ -1024,10 +1049,11 @@ function burst(lane,judge,small){
 function applyJudge(note,judge,opts){
   opts=opts||{};
   var J=JUDGES[judge];
-  G.score+=J.score+Math.min(200,G.combo*2);
+  var keepCombo=(judge==="PERFECT"||judge==="GREAT");
+  G.score+=J.score+(keepCombo?Math.min(200,G.combo*2):0);
   G.hp=Math.max(0,Math.min(100,G.hp+J.hp));
-  if(judge==="MISS"||judge==="BAD"){G.combo=0;G.missFreezeUntil=performance.now()+450;}
-  else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
+  if(keepCombo){G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
+  else{G.combo=0;G.missFreezeUntil=performance.now()+450;}
   if(!opts.deferCount){G.counts[judge]++;G.accSum+=J.acc;G.judged++;}
   G.hitFlash[note.lane]={at:performance.now(),judge:judge};
   showJudge(judge,opts.dt); burst(note.lane,judge); updateHUD();
@@ -1048,7 +1074,7 @@ function startHold(note,dt){
   /* combo + partial score now; count/accuracy settled at completion */
   G.score+=Math.round(JUDGES[j].score*0.6);
   G.hp=Math.max(0,Math.min(100,G.hp+JUDGES[j].hp));
-  if(j==="BAD"){G.combo=0;G.missFreezeUntil=performance.now()+450;} else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
+  if(j==="PERFECT"||j==="GREAT"){G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);} else{G.combo=0;G.missFreezeUntil=performance.now()+450;}
   G.hitFlash[note.lane]={at:performance.now(),judge:j};
   showJudge(j,dt); burst(note.lane,j); updateHUD();
   return true;
@@ -1056,7 +1082,7 @@ function startHold(note,dt){
 function completeHold(note){
   note.state="hit";
   var j=note.headJudge||"GOOD";
-  G.score+=Math.round(JUDGES[j].score*0.4)+50;
+  G.score+=Math.round(JUDGES[j].score*0.4);
   G.counts[j]++; G.accSum+=JUDGES[j].acc; G.judged++;
   showJudge(j); burst(note.lane,j); updateHUD();
 }
@@ -1369,11 +1395,23 @@ function endRun(cleared){
   var total=G.notes.length;
   var acc=total?G.accSum/total*100:0;
   var rank=rankFor(acc,!cleared);
+  /* v21 AP/FC: AP = every note PERFECT; FC = only PERFECT+GREAT
+     (combo never broken, all notes judged). AP takes precedence. */
+  var badge="";
+  if(cleared&&total>0&&G.judged>=total){
+    if(G.counts.PERFECT===total)badge="AP";
+    else if(G.counts.GOOD===0&&G.counts.BAD===0&&G.counts.MISS===0&&G.counts.GREAT>0)badge="FC";
+  }
   var key=G.track.id+":"+G.diff, isBest=false;
   if(cleared&&(!best[key]||typeof best[key].score!=="number"||G.score>best[key].score)){
-    best[key]={score:G.score,rank:rank,accuracy:Math.round(acc*100)/100};
+    best[key]={score:G.score,rank:rank,accuracy:Math.round(acc*100)/100,
+      badge:badge,counts:{PERFECT:G.counts.PERFECT,GREAT:G.counts.GREAT,
+        GOOD:G.counts.GOOD,BAD:G.counts.BAD,MISS:G.counts.MISS}};
     saveBest(); isBest=true;
   }
+  var cbadge=$("clearBadge");
+  cbadge.textContent=badge==="AP"?"★ ALL PERFECT (AP) ★":badge==="FC"?"★ FULL COMBO (FC) ★":"";
+  cbadge.className=badge?badge.toLowerCase():""; cbadge.id="clearBadge";
   $("resultTitle").textContent=cleared?"演出完成！":"演出失敗…";
   $("resultSub").textContent=G.track.title+" · "+G.diff.toUpperCase()+" Lv."+G.track.levels[G.diff];
   var rb=$("rankBig");
@@ -1384,14 +1422,14 @@ function endRun(cleared){
   $("rAcc").textContent=acc.toFixed(2)+"%";
   $("rCombo").textContent=G.maxCombo;
   $("rNotes").textContent=total;
-  $("rCounts").innerHTML=["PERFECT","GOOD","BAD","MISS"].map(function(j){
+  $("rCounts").innerHTML=["PERFECT","GREAT","GOOD","BAD","MISS"].map(function(j){
     return '<div><div class="k" style="color:'+JUDGES[j].color+'">'+j+'</div><div class="v">'+G.counts[j]+'</div></div>';
   }).join("");
   /* v11: diagnostic line on results so one screenshot shows whether
      taps reached the page, landed outside, and what clock offset was. */
   $("rDiag").textContent="診斷 收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
-    "｜窗外 "+G.diag.outside+"｜P"+G.counts.PERFECT+" G"+G.counts.GOOD+
-    " B"+G.counts.BAD+" M"+G.counts.MISS+"｜上次 "+G.diag.last+
+    "｜窗外 "+G.diag.outside+"｜P"+G.counts.PERFECT+" Gt"+G.counts.GREAT+
+    " G"+G.counts.GOOD+" B"+G.counts.BAD+" M"+G.counts.MISS+"｜上次 "+G.diag.last+
     "｜音訊延遲 "+Math.round(audioLatency()*1000)+"ms"+
     "｜校準 "+(G.calib>0?"+":"")+Math.round((G.calib||0)*1000)+"ms｜FPS "+fpsValue;
   setTimeout(function(){$("resultOverlay").classList.add("on");},cleared?500:650);
@@ -1478,7 +1516,7 @@ function drawLanes(geo,now){
     var flash=Math.max(0,1-(tNow-G.laneFlash[lane])/180);
     var hf=G.hitFlash[lane];
     var hitGlow=hf?Math.max(0,1-(tNow-hf.at)/200)*
-      (hf.judge==="PERFECT"?0.9:hf.judge==="GOOD"?0.75:hf.judge==="BAD"?0.5:0.4):0;
+      (hf.judge==="PERFECT"?0.9:hf.judge==="GREAT"?0.8:hf.judge==="GOOD"?0.65:hf.judge==="BAD"?0.5:0.4):0;
     var glow=Math.min(0.9,Math.max(G.laneHeld[lane]?0.38:0,flash*0.65,hitGlow));
     if(glow>0.01){
       var segTop=geo.judgeY-(geo.judgeY-geo.topY)*0.15, segBot=geo.judgeY+16;
@@ -1658,7 +1696,7 @@ function frame(ts){
       var n=G.notes[i];
       if(n.state==="pending"&&now>n.time+JUDGES.BAD.win){missNote(n);if(!G||G.state!=="playing")break;}
       else if(n.state==="holding"){
-        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,"GOOD",true);}
+        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,n.headJudge||"GREAT",true);}
         if(now>=n.end){
           if(n.auto||G.laneHeld[n.lane]){completeHold(n);if(n.auto)G.laneHeld[n.lane]=false;}
           else breakHold(n);
@@ -1748,8 +1786,8 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v20｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
-    "｜P"+G.counts.PERFECT+" G"+G.counts.GOOD+" B"+G.counts.BAD+" M"+G.counts.MISS+
+  var text="v21｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+    "｜P"+G.counts.PERFECT+" Gt"+G.counts.GREAT+" G"+G.counts.GOOD+" B"+G.counts.BAD+" M"+G.counts.MISS+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
