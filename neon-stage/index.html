@@ -143,9 +143,30 @@
   #hpTrack{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
   #hpBar{height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#19d67c,var(--mint));transition:width .18s}
   #hpBar.low{background:linear-gradient(90deg,#ff2e4d,var(--danger))}
-  #comboBox{position:absolute;left:0;right:0;top:30%;text-align:center}
-  #comboNum{font-size:52px;font-weight:900;line-height:1;text-shadow:0 0 22px rgba(255,79,163,.75),0 3px 0 rgba(0,0,0,.35)}
-  #comboWord{font-size:13px;font-weight:900;letter-spacing:.5em;text-indent:.5em;color:var(--yellow)}
+  #comboBox{position:absolute;right:14px;top:25%;text-align:center;pointer-events:none;
+    transition:opacity .15s;will-change:transform,opacity}
+  #comboNum{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 22px rgba(255,79,163,.75),0 3px 0 rgba(0,0,0,.35)}
+  #comboWord{font-size:12px;font-weight:900;letter-spacing:.42em;text-indent:.42em;color:var(--yellow);
+    text-shadow:0 2px 6px rgba(0,0,0,.6)}
+  #comboBox.pop{animation:comboPop .18s ease-out}
+  @keyframes comboPop{0%{transform:scale(1.32)}100%{transform:scale(1)}}
+  #comboBox.mileflash{animation:comboMile .45s ease-out}
+  @keyframes comboMile{0%{transform:scale(1.65)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+  #comboBox.break{animation:comboBreak .45s ease-in forwards}
+  #comboBox.break #comboNum{color:#9a93b8;text-shadow:0 0 14px rgba(255,84,112,.8),0 3px 0 rgba(0,0,0,.35)}
+  #comboBox.break #comboWord{color:#ff5470}
+  @keyframes comboBreak{0%{transform:scale(1.15) rotate(-2deg);opacity:1}
+    60%{transform:scale(.92) translateY(8px) rotate(2deg);opacity:.75}
+    100%{transform:scale(.8) translateY(18px);opacity:0}}
+  #comboBox.m50 #comboNum{color:#35e0ff;text-shadow:0 0 24px rgba(53,224,255,.9),0 3px 0 rgba(0,0,0,.35)}
+  #comboBox.m100 #comboNum{color:#ffd84d;text-shadow:0 0 26px rgba(255,216,77,.95),0 3px 0 rgba(0,0,0,.35)}
+  #comboBox.m200 #comboNum{background:linear-gradient(92deg,#ff4fa3,#ffd84d,#3dffb0,#35e0ff,#b04dff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 12px rgba(255,216,77,.65))}
+  #judgeWord.perfect{background:linear-gradient(92deg,#ff4fa3,#ffd84d,#3dffb0,#35e0ff,#b04dff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+    filter:drop-shadow(0 0 10px rgba(255,216,77,.55)) drop-shadow(0 3px 0 rgba(0,0,0,.35))}
   #judgeWord{position:absolute;left:0;right:0;top:43%;text-align:center;font-size:34px;font-weight:900;letter-spacing:.08em;
     text-shadow:0 0 18px currentColor,0 3px 0 rgba(0,0,0,.4);opacity:0}
   #readyWord{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:40px;font-weight:900;letter-spacing:.1em;
@@ -169,7 +190,7 @@
   .stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px 13px}
   .stat .k{font-size:11.5px;color:var(--muted);font-weight:800;letter-spacing:.08em}
   .stat .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
-  .counts{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+  .counts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
   .counts div{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 2px}
   .counts .k{font-size:10.5px;font-weight:900;letter-spacing:.04em}
   .counts .v{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
@@ -204,7 +225,7 @@
       <div class="row"><div class="noteicon hold"></div><div><strong>長按</strong>：撳住音符頭，唔好放手，直至尾巴完結先放。</div></div>
       <div class="row"><div class="noteicon flick">↑↑</div><div><strong>上滑</strong>：喺嗰條軌道向上快速一撥。</div></div>
       <div class="row"><div style="flex:0 0 64px;text-align:center;font-size:20px">💗</div>
-        <div>連續命中累積 Combo；MISS 會扣 HP，HP 跌到 0 就演出失敗。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
+        <div>判定分 <strong>PERFECT</strong>／<strong>GOOD</strong>／<strong>BAD</strong>：PERFECT 同 GOOD 都會累積 Combo，連續 Combo 會一直顯示喺右邊直至斷為止；BAD 同 MISS 會斷 Combo 兼扣 HP，HP 跌到 0 就演出失敗。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
     </div>
 
     <h2 class="sec">設定</h2>
@@ -319,10 +340,9 @@ var TRACKS=[
 ];
 var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困難"]];
 var JUDGES={
-  PERFECT:{win:0.045,score:1000,acc:1,  hp:1.2, color:"#ffe95e"},
-  GREAT:  {win:0.090,score:700, acc:0.8,hp:0.8, color:"#3dffb0"},
-  GOOD:   {win:0.130,score:400, acc:0.5,hp:0.3, color:"#35e0ff"},
-  BAD:    {win:0.180,score:100, acc:0.2,hp:-3,  color:"#ff9d2e"},
+  PERFECT:{win:0.050,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
+  GOOD:   {win:0.120,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
+  BAD:    {win:0.180,score:100, acc:0.2,hp:-3,  color:"#b18cff"},
   MISS:   {win:Infinity,score:0,acc:0,  hp:-6,  color:"#ff5470"}
 };
 
@@ -370,7 +390,7 @@ function trackDuration(t){return t.durationSec;}
 function fmtDur(sec){var m=Math.floor(sec/60),s=Math.round(sec%60);return m+":"+(s<10?"0":"")+s;}
 function renderSongs(){
   $("songList").innerHTML=TRACKS.map(function(t,i){
-    var b=best[t.id+":"+sel.diff];
+    var b=best[t.id+":"+sel.diff]; if(b&&typeof b.score!=="number")b=null;
     return '<button class="song" data-song="'+i+'" aria-pressed="'+(sel.song===i)+'">'
       +'<span class="cover" style="background:'+t.color+'">'+t.glyph+'</span>'
       +'<span class="meta"><span class="t">'+t.title+'</span>'
@@ -563,7 +583,7 @@ function newRun(track,diff){
     startCtx:0,virtualStart:0,virtual:false,
     duration:trackDuration(track),
     score:0,combo:0,maxCombo:0,hp:100,
-    counts:{PERFECT:0,GREAT:0,GOOD:0,BAD:0,MISS:0},
+    counts:{PERFECT:0,GOOD:0,BAD:0,MISS:0},
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],laneHeld:[false,false,false,false,false,false],
     particles:[],judgePop:null,failed:false,
@@ -630,6 +650,7 @@ function beginRun(track,buffer){
   $("pauseOverlay").classList.remove("on");
   $("resultOverlay").classList.remove("on");
   $("hudTitle").textContent=track.title+" · "+sel.diff.toUpperCase()+" Lv."+track.levels[sel.diff];
+  var cb0=$("comboBox"); cb0.className=""; cb0.id="comboBox"; cb0.style.opacity=0;
   resize(); updateHUD();
   var begin=function(){
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
@@ -704,7 +725,6 @@ function quitToHome(){
 function judgeFor(dt){
   var a=Math.abs(dt);
   if(a<=JUDGES.PERFECT.win)return"PERFECT";
-  if(a<=JUDGES.GREAT.win)return"GREAT";
   if(a<=JUDGES.GOOD.win)return"GOOD";
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
@@ -712,7 +732,10 @@ function judgeFor(dt){
 function showJudge(word){
   G.judgePop={word:word,at:performance.now()};
   var el=$("judgeWord");
-  el.textContent=word; el.style.color=JUDGES[word].color; el.style.opacity=1;
+  el.textContent=word;
+  el.className=word==="PERFECT"?"perfect":"";
+  el.style.color=word==="PERFECT"?"":JUDGES[word].color;
+  el.style.opacity=1;
 }
 function burst(lane,judge){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
@@ -749,13 +772,13 @@ function startHold(note,dt){
   /* combo + partial score now; count/accuracy settled at completion */
   G.score+=Math.round(JUDGES[j].score*0.6);
   G.hp=Math.max(0,Math.min(100,G.hp+JUDGES[j].hp));
-  if(j==="BAD")G.combo=0; else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
+  if(j==="BAD"){G.combo=0;G.missFreezeUntil=performance.now()+450;} else{G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);}
   showJudge(j); burst(note.lane,j); updateHUD();
   return true;
 }
 function completeHold(note){
   note.state="hit";
-  var j=note.headJudge||"GREAT";
+  var j=note.headJudge||"GOOD";
   G.score+=Math.round(JUDGES[j].score*0.4)+50;
   G.counts[j]++; G.accSum+=JUDGES[j].acc; G.judged++;
   burst(note.lane,j); updateHUD();
@@ -811,7 +834,7 @@ function releaseLane(lane){
   for(var i=0;i<G.notes.length;i++){
     var n=G.notes[i];
     if(n.lane===lane&&n.state==="holding"&&!n.auto){
-      if(now>=n.end-0.15)completeHold(n);
+      if(now>=n.end-0.18)completeHold(n);
       else breakHold(n);
     }
   }
@@ -878,9 +901,31 @@ function updateHUD(){
   hp.style.width=G.hp+"%";
   hp.className=G.hp<=28?"low":"";
   hp.id="hpBar";
-  var cb=$("comboBox");
-  if(G.combo>=2){cb.style.opacity=1;$("comboNum").textContent=G.combo;}
-  else cb.style.opacity=0;
+  var cb=$("comboBox"), prev=G._prevCombo||0;
+  if(G.combo>=2){
+    cb.classList.remove("break");
+    cb.classList.toggle("m50",G.combo>=50&&G.combo<100);
+    cb.classList.toggle("m100",G.combo>=100&&G.combo<200);
+    cb.classList.toggle("m200",G.combo>=200);
+    $("comboNum").textContent=G.combo;
+    cb.style.opacity=1;
+    if(G.combo>prev){
+      var mile=(G.combo===50||G.combo===100||G.combo===200);
+      cb.classList.remove("pop","mileflash"); void cb.offsetWidth;
+      cb.classList.add(mile?"mileflash":"pop");
+    }
+  }else if(prev>=2&&G.combo===0){
+    /* combo broke: show the lost number shattering/fading, then hide */
+    $("comboNum").textContent=prev;
+    cb.classList.remove("pop","mileflash","m50","m100","m200","break");
+    void cb.offsetWidth;
+    cb.style.opacity=1; cb.classList.add("break");
+    var runRef=G;
+    setTimeout(function(){ if(G===runRef&&G.combo<2){cb.style.opacity=0;cb.classList.remove("break");} },470);
+  }else if(!cb.classList.contains("break")){
+    cb.style.opacity=0;
+  }
+  G._prevCombo=G.combo;
 }
 function rankFor(acc,failed){
   if(failed)return"F";
@@ -895,7 +940,7 @@ function endRun(cleared){
   var acc=total?G.accSum/total*100:0;
   var rank=rankFor(acc,!cleared);
   var key=G.track.id+":"+G.diff, isBest=false;
-  if(cleared&&(!best[key]||G.score>best[key].score)){
+  if(cleared&&(!best[key]||typeof best[key].score!=="number"||G.score>best[key].score)){
     best[key]={score:G.score,rank:rank,accuracy:Math.round(acc*100)/100};
     saveBest(); isBest=true;
   }
@@ -909,7 +954,7 @@ function endRun(cleared){
   $("rAcc").textContent=acc.toFixed(2)+"%";
   $("rCombo").textContent=G.maxCombo;
   $("rNotes").textContent=total;
-  $("rCounts").innerHTML=["PERFECT","GREAT","GOOD","BAD","MISS"].map(function(j){
+  $("rCounts").innerHTML=["PERFECT","GOOD","BAD","MISS"].map(function(j){
     return '<div><div class="k" style="color:'+JUDGES[j].color+'">'+j+'</div><div class="v">'+G.counts[j]+'</div></div>';
   }).join("");
   setTimeout(function(){$("resultOverlay").classList.add("on");},cleared?500:650);
@@ -1124,7 +1169,7 @@ function frame(ts){
       var n=G.notes[i];
       if(n.state==="pending"&&now>n.time+JUDGES.BAD.win){missNote(n);if(!G||G.state!=="playing")break;}
       else if(n.state==="holding"){
-        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,"GREAT");}
+        if(now-n.lastTick>=spb/2){n.lastTick=now;G.score+=10;burst(n.lane,"GOOD");}
         if(now>=n.end){
           if(n.auto||G.laneHeld[n.lane]){completeHold(n);if(n.auto)G.laneHeld[n.lane]=false;}
           else breakHold(n);
