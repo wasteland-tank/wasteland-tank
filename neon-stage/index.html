@@ -143,7 +143,7 @@
   #hpTrack{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
   #hpBar{height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#19d67c,var(--mint));transition:width .18s}
   #hpBar.low{background:linear-gradient(90deg,#ff2e4d,var(--danger))}
-  #comboBox{display:none!important;position:absolute;right:12px;top:24%;text-align:center;pointer-events:none;z-index:6;
+  #comboBox{position:absolute;right:12px;top:34%;text-align:center;pointer-events:none;z-index:6;
     transition:opacity .15s;will-change:transform,opacity}
   #comboNum{font-size:60px;color:#fff;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
     text-shadow:0 0 22px rgba(255,79,163,.75),0 3px 0 rgba(0,0,0,.35)}
@@ -162,13 +162,26 @@
   #comboBox.m50 #comboNum{color:#35e0ff;text-shadow:0 0 24px rgba(53,224,255,.9),0 3px 0 rgba(0,0,0,.35)}
   #comboBox.m100 #comboNum{color:#ffd84d;text-shadow:0 0 26px rgba(255,216,77,.95),0 3px 0 rgba(0,0,0,.35)}
   #comboBox.m200 #comboNum{color:#ff8ac2;text-shadow:0 0 26px rgba(255,79,163,.95),0 0 44px rgba(255,216,77,.7),0 3px 0 rgba(0,0,0,.35)}
-  #judgeWord{display:none!important;position:absolute;left:0;right:0;top:42%;text-align:center;font-size:42px;font-weight:900;letter-spacing:.08em;
-    z-index:6;pointer-events:none;opacity:0;will-change:transform,opacity;
-    text-shadow:0 0 22px currentColor,0 0 6px currentColor,0 3px 0 rgba(0,0,0,.55)}
-  #judgeWord.perfect{color:#ffd84d}
+  /* v14: DOM judgement word is primary (Sekai style). Canvas word could
+     expire between slow frames on Lam's phone; DOM + WAAPI cannot. */
+  #judgeWord{position:absolute;left:0;right:0;top:67%;text-align:center;
+    font-size:46px;font-style:italic;font-weight:900;letter-spacing:.06em;
+    z-index:7;pointer-events:none;opacity:0;will-change:transform,opacity;
+    text-shadow:0 0 18px currentColor,-2px 0 0 rgba(0,0,0,.55),2px 0 0 rgba(0,0,0,.55),
+      0 -2px 0 rgba(0,0,0,.55),0 3px 0 rgba(0,0,0,.55)}
+  #judgeWord.perfect{background:linear-gradient(90deg,#ff4fa3,#ffd84d,#3dffb0,#35e0ff,#b04dff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
+    filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,216,77,.65))}
   #judgeWord.good{color:#3dffb0}
   #judgeWord.bad{color:#b18cff}
   #judgeWord.miss{color:#ff5470}
+  #judgeWord.timing{color:#cfc8e8;font-size:32px}
+  #judgeFastSlow{position:absolute;left:0;right:0;top:calc(67% + 56px);text-align:center;
+    font-size:17px;font-style:italic;font-weight:900;letter-spacing:.18em;
+    z-index:7;pointer-events:none;opacity:0;will-change:opacity;
+    text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 12px currentColor}
+  #judgeFastSlow.fast{color:#35e0ff}
+  #judgeFastSlow.slow{color:#ff8a5c}
   #readyWord{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:40px;font-weight:900;letter-spacing:.1em;
     text-shadow:0 0 24px rgba(53,224,255,.8)}
 
@@ -219,7 +232,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v13 音符顏色</p>
+      <p class="version">版本 v14 世界計劃判定</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -278,6 +291,7 @@
     <div id="hpWrap"><span class="hpLabel">HP</span><div id="hpTrack"><div id="hpBar"></div></div></div>
     <div id="comboBox" style="opacity:0"><div id="comboNum">0</div><div id="comboWord">COMBO</div></div>
     <div id="judgeWord"></div>
+    <div id="judgeFastSlow"></div>
     <div id="readyWord"></div>
   </div>
 
@@ -661,7 +675,7 @@ var G=null;
 var cv=$("cv"),ctx2d=cv.getContext("2d");
 var view={w:0,h:0,dpr:1};
 function resize(){
-  view.dpr=Math.min(2,window.devicePixelRatio||1);
+  view.dpr=Math.min(1.5,window.devicePixelRatio||1);
   view.w=window.innerWidth; view.h=window.innerHeight;
   cv.width=Math.round(view.w*view.dpr); cv.height=Math.round(view.h*view.dpr);
 }
@@ -762,6 +776,7 @@ function beginRun(track,buffer,countIdx){
   $("resultOverlay").classList.remove("on");
   $("hudTitle").textContent=track.title+" · "+sel.diff.toUpperCase()+" Lv."+track.levels[sel.diff];
   var cb0=$("comboBox"); cb0.className=""; cb0.id="comboBox"; cb0.style.opacity=0;
+  ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);if(je.getAnimations)je.getAnimations().forEach(function(a){a.cancel();});je.style.opacity=0;je.textContent="";});
   resize(); updateHUD();
   var begin=function(){
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
@@ -848,6 +863,19 @@ function judgeFor(dt){
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
 }
+/* v14 Sekai-style DOM judgement: updated synchronously in the input
+   handler and animated by WAAPI, so it shows even if the next canvas
+   frame is late. Pop 1.35->1, hold, fade after ~650ms, total ~950ms. */
+function animateJudgeEl(el){
+  if(el.getAnimations)el.getAnimations().forEach(function(a){a.cancel();});
+  el.style.opacity=1;
+  if(el.animate)el.animate([
+    {transform:"scale(1.35)",opacity:1},
+    {transform:"scale(1)",opacity:1,offset:0.16},
+    {transform:"scale(1)",opacity:1,offset:0.68},
+    {transform:"scale(1)",opacity:0}
+  ],{duration:950,easing:"ease-out",fill:"forwards"});
+}
 function showJudge(word,dt){
   G.timingPop=null;
   G.judgePop={word:word,at:performance.now(),dt:(typeof dt==="number"?dt:null)};
@@ -856,14 +884,33 @@ function showJudge(word,dt){
   var el=$("judgeWord");
   el.textContent=word;
   el.className=word.toLowerCase();
-  el.style.color=JUDGES[word].color;
-  el.style.opacity=1;
-  el.style.transform="scale(1.35)";
+  el.style.color="";
+  animateJudgeEl(el);
+  /* Sekai FAST/SLOW under the word */
+  var fs=$("judgeFastSlow");
+  if(word!=="MISS"&&typeof dt==="number"&&Math.abs(dt)>=0.015){
+    fs.textContent=(dt<0?"FAST ":"SLOW ")+Math.round(Math.abs(dt)*1000)+"ms";
+    fs.className=dt<0?"fast":"slow";
+    animateJudgeEl(fs);
+  }else{
+    if(fs.getAnimations)fs.getAnimations().forEach(function(a){a.cancel();});
+    fs.style.opacity=0;fs.textContent="";
+  }
+}
+/* tap outside window: grey 太早/太遲 in the same DOM judge spot */
+function showTimingPop(dt){
+  var el=$("judgeWord");
+  el.textContent=(dt<0?"太早 ":"太遲 ")+Math.round(Math.abs(dt)*1000)+" ms";
+  el.className="timing";el.style.color="";
+  animateJudgeEl(el);
+  var fs=$("judgeFastSlow");
+  if(fs.getAnimations)fs.getAnimations().forEach(function(a){a.cancel();});
+  fs.style.opacity=0;fs.textContent="";
 }
 function burst(lane,judge,small){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
   var nowMs=performance.now(),jcol=JUDGES[judge].color;
-  var n=small?8:judge==="PERFECT"?45:judge==="GOOD"?38:judge==="BAD"?20:12;
+  var n=small?4:judge==="PERFECT"?22:judge==="GOOD"?19:judge==="BAD"?10:6;
   for(var i=0;i<n;i++){
     var ang=Math.random()*Math.PI*2,sp=(small?70:110)+Math.random()*(small?150:320);
     var col=i%3===0?"#ffffff":i%3===1?jcol:LANE_COLORS[lane];
@@ -1042,7 +1089,7 @@ function pressLane(lane,source,family,x,y){
     G.diag.outside++;
     var dt=nearestChartDt();
     if(dt===null)dt=nearestPendingDt();
-    if(dt!==null){G.timingPop={dt:dt,at:performance.now()};
+    if(dt!==null){showTimingPop(dt);
       G.diag.last=(dt<0?"太早":"太遲")+" dt="+(dt<0?"":"+")+Math.round(dt*1000)+"ms";
       recordCalibSample(dt);}
     else G.diag.last="冇音符";
@@ -1258,7 +1305,7 @@ function endRun(cleared){
   $("rDiag").textContent="診斷 收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+
     "｜窗外 "+G.diag.outside+"｜上次 "+G.diag.last+
     "｜音訊延遲 "+Math.round(audioLatency()*1000)+"ms"+
-    "｜校準 "+(G.calib>0?"+":"")+Math.round((G.calib||0)*1000)+"ms";
+    "｜校準 "+(G.calib>0?"+":"")+Math.round((G.calib||0)*1000)+"ms｜FPS "+fpsValue;
   setTimeout(function(){$("resultOverlay").classList.add("on");},cleared?500:650);
 }
 
@@ -1390,7 +1437,7 @@ function drawLanes(geo,now){
     if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/480);
       if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.3+(1-ha)*lw*0.55,0,Math.PI*2);
         c.strokeStyle=hexA(JUDGES[hf2.judge].color,ha*0.95);
-        c.lineWidth=5;c.shadowColor=c.strokeStyle;c.shadowBlur=18;c.stroke();c.shadowBlur=0;}}
+        c.lineWidth=5;c.shadowColor=c.strokeStyle;c.shadowBlur=12;c.stroke();c.shadowBlur=0;}}
     c.fillStyle=held?"#fff":"rgba(255,255,255,0.55)";
     c.font="800 13px system-ui,sans-serif";c.textAlign="center";c.textBaseline="middle";
     c.fillText(KEYS[l2],x,geo.judgeY+1);
@@ -1417,7 +1464,7 @@ function drawNotes(geo,now){
     var wH=geo.laneW(yHead)*0.52,wE=geo.laneW(Math.max(yEnd,geo.topY))*0.52;
     c.beginPath();
     c.moveTo(xE-wE/2,yEnd);c.lineTo(xE+wE/2,yEnd);c.lineTo(xH+wH/2,yHead);c.lineTo(xH-wH/2,yHead);c.closePath();
-    c.fillStyle=n.state==="holding"?"rgba(61,255,176,0.72)":"rgba(61,255,176,0.40)";c.shadowColor="#3dffb0";c.shadowBlur=n.state==="holding"?16:8;c.fill();c.shadowBlur=0;
+    c.fillStyle=n.state==="holding"?"rgba(61,255,176,0.72)":"rgba(61,255,176,0.40)";c.shadowColor="#3dffb0";c.shadowBlur=n.state==="holding"?12:8;c.fill();c.shadowBlur=0;
     c.strokeStyle="rgba(140,255,210,0.9)";c.lineWidth=2;c.stroke();
     /* end cap */
     if(dtEnd>0){
@@ -1437,7 +1484,7 @@ function drawNotes(geo,now){
     /* v13 Sekai palette: tap pale cyan/white, hold green, flick gold */
     var isFlick=n.type==="flick", isHold=n.type==="hold";
     var glowCol=isFlick?"#ffd93b":isHold?"#3dffb0":"#35e0ff";
-    c.shadowColor=glowCol;c.shadowBlur=isFlick?22:15;
+    c.shadowColor=glowCol;c.shadowBlur=isFlick?12:10;
     roundRect(x-w/2,y-hgt/2,w,hgt,hgt/2);
     var g=c.createLinearGradient(0,y-hgt/2,0,y+hgt/2);
     if(isFlick){g.addColorStop(0,"#fffbe8");g.addColorStop(0.35,"#ffe95c");g.addColorStop(1,"#ffb52e");}
@@ -1464,7 +1511,7 @@ function drawNotes(geo,now){
       c.lineTo(x+cw/2,cy+ch/2);
       c.strokeStyle="#ffd93b";c.lineWidth=thick;
       c.lineCap="round";c.lineJoin="round";
-      c.shadowColor="#ffb52e";c.shadowBlur=18+10*near;
+      c.shadowColor="#ffb52e";c.shadowBlur=8+4*near;
       c.stroke();
       c.shadowBlur=0;
       c.beginPath();
@@ -1479,16 +1526,19 @@ function drawParticles(dtSec){
   G.particles.forEach(function(p){
     p.age+=dtSec;p.x+=p.vx*dtSec;p.y+=p.vy*dtSec;p.vy+=420*dtSec;
     c.globalAlpha=Math.max(0,1-p.age/p.life);
-    c.fillStyle=p.color;c.shadowColor=p.color;c.shadowBlur=14;
+    c.fillStyle=p.color;c.shadowColor=p.color;c.shadowBlur=12;
     c.beginPath();c.arc(p.x,p.y,p.r,0,6.29);c.fill();
   });
   c.globalAlpha=1;c.shadowBlur=0;
 }
 
 /* ============================== main loop ============================== */
-var lastFrame=0;
+var lastFrame=0,fpsCount=0,fpsWindowStart=0,fpsValue=0;
 function frame(ts){
   if(!G||G.state==="paused")return;
+  fpsCount++;
+  if(!fpsWindowStart)fpsWindowStart=ts;
+  else if(ts-fpsWindowStart>=1000){fpsValue=Math.round(fpsCount*1000/(ts-fpsWindowStart));fpsCount=0;fpsWindowStart=ts;}
   var dtSec=lastFrame?Math.min(0.05,(ts-lastFrame)/1000):0.016;
   lastFrame=ts;
   var now=songNow(), raw=rawNow();
@@ -1528,12 +1578,6 @@ function frame(ts){
     if(G.state==="playing"&&raw<0.45)
       rw.textContent=raw<-3.1?"READY…":raw<-2.3?"3":raw<-1.5?"2":raw<-0.7?"1":"スタート！";
     else rw.textContent="";
-    if(G.judgePop){
-      var age=(performance.now()-G.judgePop.at)/1000;
-      var el=$("judgeWord");
-      el.style.opacity=age<0.65?1:Math.max(0,1-(age-0.65)/0.3);
-      el.style.transform="scale("+(age<0.15?(1.35-age/0.15*0.35).toFixed(3):1)+")";
-    }
   }
 
   /* draw */
@@ -1563,7 +1607,7 @@ function drawEffects(geo){
     var x=geo.center(r.lane,geo.judgeY);
     c.beginPath();c.arc(x,geo.judgeY,8+age*r.maxR,0,Math.PI*2);
     c.strokeStyle=hexA(r.color==="#ffffff"?"#ffffff":r.color,(1-age)*0.95);
-    c.lineWidth=6*(1-age)+1.5;c.shadowColor=r.color;c.shadowBlur=20;c.stroke();c.shadowBlur=0;
+    c.lineWidth=6*(1-age)+1.5;c.shadowColor=r.color;c.shadowBlur=12;c.stroke();c.shadowBlur=0;
   });
   /* bright double ring at the exact tap point, every press */
   G.tapMarks=G.tapMarks.filter(function(m){return nowMs-m.at<450;});
@@ -1571,7 +1615,7 @@ function drawEffects(geo){
     var age=(nowMs-m.at)/450;
     c.beginPath();c.arc(m.x,m.y,6+age*46,0,Math.PI*2);
     c.strokeStyle=hexA(m.color,(1-age)*0.95);c.lineWidth=5*(1-age)+1.5;
-    c.shadowColor=m.color;c.shadowBlur=22;c.stroke();
+    c.shadowColor=m.color;c.shadowBlur=12;c.stroke();
     c.beginPath();c.arc(m.x,m.y,3+age*26,0,Math.PI*2);
     c.strokeStyle="rgba(255,255,255,"+((1-age)*0.95).toFixed(3)+")";
     c.lineWidth=3;c.shadowColor="#ffffff";c.stroke();c.shadowBlur=0;
@@ -1582,7 +1626,7 @@ function drawEffects(geo){
   G.missMarks.forEach(function(m){
     var age=(nowMs-m.at)/500,x=geo.center(m.lane,geo.judgeY),s=17+age*7;
     c.strokeStyle="rgba(255,46,77,"+(1-age*0.6).toFixed(3)+")";
-    c.lineWidth=7;c.lineCap="round";c.shadowColor="#ff2e4d";c.shadowBlur=18;
+    c.lineWidth=7;c.lineCap="round";c.shadowColor="#ff2e4d";c.shadowBlur=12;
     c.beginPath();
     c.moveTo(x-s,geo.judgeY-s);c.lineTo(x+s,geo.judgeY+s);
     c.moveTo(x+s,geo.judgeY-s);c.lineTo(x-s,geo.judgeY+s);
@@ -1593,7 +1637,7 @@ function drawEffects(geo){
     if(ea<1){
       var alpha=(1-ea)*(G.edgeFlash.strong?0.85:0.5);
       c.strokeStyle=hexA(G.edgeFlash.color,alpha);
-      c.lineWidth=14;c.shadowColor=G.edgeFlash.color;c.shadowBlur=34;
+      c.lineWidth=14;c.shadowColor=G.edgeFlash.color;c.shadowBlur=12;
       c.strokeRect(7,7,w-14,h-14);c.shadowBlur=0;
       c.strokeStyle=hexA(G.edgeFlash.color,alpha*0.45);c.lineWidth=30;
       c.strokeRect(15,15,w-30,h-30);
@@ -1606,8 +1650,8 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v13｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
-    "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s"+
+  var text="v14｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+    "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
   c.setTransform(view.dpr,0,0,view.dpr,0,0);
@@ -1668,7 +1712,7 @@ function drawCutIn(){
   var glow=c.createRadialGradient(x+pw/2,y+ph/2,10,x+pw/2,y+ph/2,pw*0.75);
   glow.addColorStop(0,hexA(mem.color,0.38));glow.addColorStop(1,hexA(mem.color,0));
   c.fillStyle=glow;c.fillRect(x-pw*0.3,y-ph*0.2,pw*1.6,ph*1.4);
-  c.shadowColor=mem.color;c.shadowBlur=24;
+  c.shadowColor=mem.color;c.shadowBlur=12;
   c.drawImage(img,x,y,pw,ph);
   c.shadowBlur=0;
   /* diagonal skill banner across portrait lower third */
@@ -1691,95 +1735,12 @@ function drawCutIn(){
   c.restore();
 }
 
-/* Judgement word + combo counter drawn in canvas (DOM versions hidden):
-   cannot be lost to DOM/CSS layering on Android WebViews. */
-var canvasCombo={run:null,prev:0,popAt:0,breakNum:0,breakAt:0};
+/* v14: judgement word, FAST/SLOW, 太早/太遲 and combo are DOM now
+   (Sekai style); canvas only keeps the auto-calibration pop. */
 function drawJudgeCombo(){
   if(!G)return;
   var c=ctx2d,w=view.w,h=view.h,nowMs=performance.now();
-  if(canvasCombo.run!==G){canvasCombo={run:G,prev:0,popAt:0,breakNum:0,breakAt:0};}
-  if(G.combo>canvasCombo.prev)canvasCombo.popAt=nowMs;
-  if(canvasCombo.prev>=2&&G.combo===0){canvasCombo.breakNum=canvasCombo.prev;canvasCombo.breakAt=nowMs;}
-  canvasCombo.prev=G.combo;
   c.save();
-  /* combo counter, right side, from 2 COMBO until it breaks */
-  var showNum=0,alpha=1,drop=0,broken=false;
-  if(G.combo>=2)showNum=G.combo;
-  else if(canvasCombo.breakNum>=2&&nowMs-canvasCombo.breakAt<450){
-    showNum=canvasCombo.breakNum;broken=true;
-    var ba=(nowMs-canvasCombo.breakAt)/450;alpha=1-ba;drop=ba*18;
-  }
-  if(showNum>=2){
-    var popAge=(nowMs-canvasCombo.popAt)/1000;
-    var scale=broken?1:1+0.35*Math.max(0,1-popAge/0.2);
-    var col=broken?"#9a93b8":showNum>=200?"#ff8ac2":showNum>=100?"#ffd84d":showNum>=50?"#35e0ff":"#ffffff";
-    c.globalAlpha=alpha;
-    c.translate(w-16,h*0.38+drop);c.scale(scale,scale);
-    c.textAlign="right";c.textBaseline="alphabetic";
-    c.font="900 68px system-ui,sans-serif";
-    c.shadowColor=broken?"rgba(255,84,112,0.8)":"rgba(255,79,163,0.75)";c.shadowBlur=22;
-    c.lineWidth=6;c.strokeStyle="rgba(0,0,0,0.45)";
-    c.strokeText(showNum,0,0);c.fillStyle=col;c.fillText(showNum,0,0);
-    c.font="900 16px system-ui,sans-serif";
-    c.shadowBlur=6;c.fillStyle=broken?"#ff5470":"#ffd84d";
-    c.fillText("C O M B O",0,28);
-    c.setTransform(view.dpr,0,0,view.dpr,0,0);
-  }
-  /* judgement word, lower-centre just above the judgement line
-     (Sekai/BanG Dream layout, per Lam's reference) */
-  if(G.judgePop){
-    var age=(nowMs-G.judgePop.at)/1000;
-    if(age<0.8){
-      var jalpha=age<0.5?1:Math.max(0,1-(age-0.5)/0.3);
-      var jscale=age<0.14?1.3-age/0.14*0.3:1;
-      c.setTransform(view.dpr,0,0,view.dpr,0,0);
-      c.globalAlpha=jalpha;
-      c.translate(w/2,h*0.72);c.scale(jscale,jscale);
-      c.textAlign="center";c.textBaseline="middle";
-      c.font="italic 900 44px system-ui,sans-serif";
-      var jcol=JUDGES[G.judgePop.word].color;
-      c.shadowColor=jcol;c.shadowBlur=26;
-      c.lineWidth=11;c.strokeStyle="rgba(0,0,0,0.62)";c.lineJoin="round";
-      c.strokeText(G.judgePop.word,0,0);
-      c.lineWidth=5;c.strokeStyle="rgba(255,255,255,0.92)";
-      c.strokeText(G.judgePop.word,0,0);
-      if(G.judgePop.word==="PERFECT"){
-        var grad=c.createLinearGradient(-115,0,115,0);
-        grad.addColorStop(0,"#ff4fa3");grad.addColorStop(0.25,"#ffd84d");
-        grad.addColorStop(0.5,"#3dffb0");grad.addColorStop(0.75,"#35e0ff");
-        grad.addColorStop(1,"#b04dff");
-        c.fillStyle=grad;
-      }else c.fillStyle=jcol;
-      c.fillText(G.judgePop.word,0,0);
-      /* timing feedback: how early/late the tap was */
-      if(G.judgePop.dt!==null&&G.judgePop.word!=="MISS"){
-        var ms=Math.round(Math.abs(G.judgePop.dt)*1000);
-        var tlabel=ms<5?"啱啱好":(G.judgePop.dt<0?"早 ":"遲 ")+ms+" ms";
-        c.font="900 17px system-ui,sans-serif";
-        c.shadowBlur=8;c.lineWidth=5;c.strokeStyle="rgba(0,0,0,0.65)";
-        c.strokeText(tlabel,0,40);
-        c.fillStyle="#ffffff";c.fillText(tlabel,0,40);
-      }
-    }
-  }
-  /* tap outside the window: grey 太早/太遲 at the same centre spot,
-     combo untouched — shows Lam his real timing offset */
-  if(G.timingPop){
-    var tage=(nowMs-G.timingPop.at)/1000;
-    if(tage<0.95){
-      var tms=Math.round(Math.abs(G.timingPop.dt)*1000);
-      var ttext=(G.timingPop.dt<0?"太早 ":"太遲 ")+tms+" ms";
-      c.globalAlpha=tage<0.65?1:Math.max(0,1-(tage-0.65)/0.3);
-      c.setTransform(view.dpr,0,0,view.dpr,0,0);
-      c.translate(w/2,h*0.72);
-      c.textAlign="center";c.textBaseline="middle";
-      c.font="italic 900 32px system-ui,sans-serif";
-      c.shadowColor="rgba(200,190,230,0.7)";c.shadowBlur=16;
-      c.lineWidth=9;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
-      c.strokeText(ttext,0,0);
-      c.fillStyle="#cfc8e8";c.fillText(ttext,0,0);
-    }
-  }
   /* v11 auto-calibration confirmation pop */
   if(G.calibPop){
     var cage=(nowMs-G.calibPop.at)/1000;
