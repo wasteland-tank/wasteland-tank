@@ -208,7 +208,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v6 命中特效加強</p>
+      <p class="version">版本 v7 全屏判定</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -588,7 +588,7 @@ function newRun(track,diff){
     counts:{PERFECT:0,GOOD:0,BAD:0,MISS:0},
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
-    particles:[],rings:[],missMarks:[],edgeFlash:null,judgePop:null,failed:false,
+    particles:[],rings:[],missMarks:[],tapMarks:[],edgeFlash:null,judgePop:null,timingPop:null,failed:false,
     runGain:null,buffer:null,source:null,missFreezeUntil:0,
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
@@ -733,13 +733,14 @@ function quitToHome(){
 
 /* ============================== judgement ============================== */
 function judgeFor(dt){
-  var a=Math.abs(dt);
+  var a=Math.abs(dt)-0.0005; /* epsilon: float dt at the exact edge still counts */
   if(a<=JUDGES.PERFECT.win)return"PERFECT";
   if(a<=JUDGES.GOOD.win)return"GOOD";
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
 }
 function showJudge(word,dt){
+  G.timingPop=null;
   G.judgePop={word:word,at:performance.now(),dt:(typeof dt==="number"?dt:null)};
   G.edgeFlash={at:performance.now(),color:JUDGES[word].color,
     strong:(word==="PERFECT"||word==="GOOD")};
@@ -836,16 +837,37 @@ function nearestNote(lane,types,maxWin){
   }
   return bestN&&bestAbs<=win?{note:bestN,dt:now-bestN.time}:null;
 }
-/* Lane assist: forgives edge/lane-mapping taps — if the tapped lane has
-   nothing in the BAD window, judge a tap/hold note in an adjacent lane
-   that is within the GOOD window instead. */
-function assistNote(lane,types){
-  var best=null;
-  [-1,1].forEach(function(d){
-    var l=lane+d; if(l<0||l>5)return;
-    var h=nearestNote(l,types,JUDGES.GOOD.win);
-    if(h&&(!best||Math.abs(h.dt)<Math.abs(best.dt)))best=h;
-  });
+/* v7 FULL assist: any tap judges the nearest pending note in ANY lane
+   within the BAD window (tap/hold/flick all tap-judgeable). Preference
+   tiers: tapped lane first, then adjacent lanes, then any lane; within a
+   tier the smallest |dt| wins. A tap therefore always judges something
+   whenever a note is inside the window, wherever on screen it lands. */
+function nearestAnyNote(lane,types){
+  var now=songNow(),best=null;
+  for(var i=0;i<G.notes.length;i++){
+    var n=G.notes[i];
+    if(n.state!=="pending")continue;
+    if(types&&types.indexOf(n.type)<0)continue;
+    var dt=now-n.time,ad=Math.abs(dt);
+    if(ad<=JUDGES.BAD.win+0.0005){
+      var dist=Math.abs(n.lane-lane),tier=dist===0?0:dist===1?1:2;
+      if(!best||tier<best.tier||(tier===best.tier&&ad<Math.abs(best.dt)))
+        best={note:n,dt:dt,tier:tier};
+    }
+    if(n.time>now+JUDGES.BAD.win+0.05)break;
+  }
+  return best;
+}
+/* dt to the nearest pending note in any lane (for 太早/太遲 feedback
+   when a tap lands outside the BAD window). null if none pending. */
+function nearestPendingDt(){
+  var now=songNow(),best=null,bestAbs=1e9;
+  for(var i=0;i<G.notes.length;i++){
+    var n=G.notes[i];
+    if(n.state!=="pending")continue;
+    var dt=now-n.time;
+    if(Math.abs(dt)<bestAbs){bestAbs=Math.abs(dt);best=dt;}
+  }
   return best;
 }
 /* Cross-family dedupe: one physical tap fires both touchstart and
@@ -859,30 +881,38 @@ function isDup(store,lane,family){
   store[lane]={family:family,at:now};
   return false;
 }
-function pressLane(lane,source,family){
+function pressLane(lane,source,family,x,y){
   if(!G||G.state!=="playing")return;
   G.laneFlash[lane]=performance.now();
   G.laneHeld[lane]=true;
   if(family&&isDup(lastPress,lane,family))return;
+  /* visible feedback at the exact tap point on EVERY press, judged or not */
+  var geo=laneGeometry();
+  G.tapMarks.push({x:(typeof x==="number"?x:geo.center(lane,geo.judgeY)),
+    y:(typeof y==="number"?y:geo.judgeY),at:performance.now(),color:LANE_COLORS[lane]});
   G.rings.push({lane:lane,at:performance.now(),color:LANE_COLORS[lane],delay:0,maxR:52});
-  var types=source==="key"?["tap","hold","flick"]:["tap","hold"];
-  var hit=nearestNote(lane,types);
-  if(!hit)hit=assistNote(lane,["tap","hold"]);
-  if(!hit)return;
+  /* full assist: nearest pending note in any lane, any type */
+  var hit=nearestAnyNote(lane,null);
+  if(!hit){
+    /* outside the window: grey 太早/太遲 centre text, combo untouched */
+    var dt=nearestPendingDt();
+    if(dt!==null)G.timingPop={dt:dt,at:performance.now()};
+    return;
+  }
   if(hit.note.lane!==lane){ /* assisted hit: flash + hold the note's lane */
     G.laneFlash[hit.note.lane]=performance.now();
     G.laneHeld[hit.note.lane]=true;
     hit.note.assistLane=lane;
   }
   if(hit.note.type==="hold")startHold(hit.note,hit.dt);
-  else hitTap(hit.note,hit.dt);
+  else{if(hit.note.type==="flick")sfxFlick();hitTap(hit.note,hit.dt);}
 }
 function flickLane(lane,family){
   if(!G||G.state!=="playing")return;
   G.laneFlash[lane]=performance.now();
   if(family&&isDup(lastFlick,lane,family))return;
   G.rings.push({lane:lane,at:performance.now(),color:LANE_COLORS[lane],delay:0,maxR:52});
-  var hit=nearestNote(lane,["flick"])||assistNote(lane,["flick"]);
+  var hit=nearestAnyNote(lane,["flick"]);
   if(hit){G.laneFlash[hit.note.lane]=performance.now();sfxFlick();hitTap(hit.note,hit.dt);}
 }
 function laneStillHeld(lane){
@@ -916,47 +946,60 @@ function laneFromX(x){
   var frac=(x-geo.leftAt(geo.judgeY))/(geo.rightAt(geo.judgeY)-geo.leftAt(geo.judgeY));
   return Math.max(0,Math.min(5,Math.floor(frac*6)));
 }
-cv.addEventListener("pointerdown",function(e){
+/* v7: listeners on window in CAPTURE phase while playing, not only on
+   the canvas — if HUD/dancers/an overlay intercept touches in Lam's
+   in-app browser, the press still reaches the game. Taps on the pause
+   button are ignored so pause keeps working; when not playing the
+   handlers return without preventDefault so menus work normally. */
+function isPauseTap(e){
+  var t=e.target;
+  return !!(t&&t.closest&&t.closest("#pauseBtn"));
+}
+function inputActive(e){return G&&G.state==="playing"&&!isPauseTap(e);}
+window.addEventListener("pointerdown",function(e){
+  if(!inputActive(e))return;
   e.preventDefault();
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
   var lane=laneFromX(e.clientX);
   activePointers.set(e.pointerId,{lane:lane,startY:e.clientY,startX:e.clientX,flicked:false});
-  pressLane(lane,"touch","pointer");
-},{passive:false});
-cv.addEventListener("pointermove",function(e){
+  pressLane(lane,"touch","pointer",e.clientX,e.clientY);
+},{capture:true,passive:false});
+window.addEventListener("pointermove",function(e){
   var p=activePointers.get(e.pointerId);
   if(!p||p.flicked)return;
   if(p.startY-e.clientY>=34){ p.flicked=true; flickLane(p.lane,"pointer"); }
-},{passive:false});
+},{capture:true,passive:false});
 function pointerEnd(e){
   var p=activePointers.get(e.pointerId);
   if(!p)return;
   activePointers.delete(e.pointerId);
   releaseLane(p.lane);
 }
-cv.addEventListener("pointerup",pointerEnd);
-cv.addEventListener("pointercancel",pointerEnd);
+window.addEventListener("pointerup",pointerEnd,{capture:true});
+window.addEventListener("pointercancel",pointerEnd,{capture:true});
 /* Touch events in addition to pointer events: some Android in-app
    browsers drop/delay pointerdown on canvas. Dedupe in pressLane/
    flickLane prevents double-judging when both families fire. */
-cv.addEventListener("touchstart",function(e){
+window.addEventListener("touchstart",function(e){
+  if(!inputActive(e))return;
   e.preventDefault();
   for(var i=0;i<e.changedTouches.length;i++){
     var t=e.changedTouches[i], lane=laneFromX(t.clientX);
     activeTouches.set(t.identifier,{lane:lane,startY:t.clientY,startX:t.clientX,flicked:false});
-    pressLane(lane,"touch","touch");
+    pressLane(lane,"touch","touch",t.clientX,t.clientY);
   }
-},{passive:false});
-cv.addEventListener("touchmove",function(e){
+},{capture:true,passive:false});
+window.addEventListener("touchmove",function(e){
+  if(!G||G.state!=="playing")return;
   e.preventDefault();
   for(var i=0;i<e.changedTouches.length;i++){
     var t=e.changedTouches[i], p=activeTouches.get(t.identifier);
     if(!p||p.flicked)continue;
     if(p.startY-t.clientY>=34){ p.flicked=true; flickLane(p.lane,"touch"); }
   }
-},{passive:false});
+},{capture:true,passive:false});
 function touchEnd(e){
-  e.preventDefault();
+  if(G&&G.state==="playing")e.preventDefault();
   for(var i=0;i<e.changedTouches.length;i++){
     var t=e.changedTouches[i], p=activeTouches.get(t.identifier);
     if(!p)continue;
@@ -964,8 +1007,8 @@ function touchEnd(e){
     releaseLane(p.lane);
   }
 }
-cv.addEventListener("touchend",touchEnd,{passive:false});
-cv.addEventListener("touchcancel",touchEnd,{passive:false});
+window.addEventListener("touchend",touchEnd,{capture:true,passive:false});
+window.addEventListener("touchcancel",touchEnd,{capture:true,passive:false});
 document.addEventListener("gesturestart",function(e){e.preventDefault();});
 
 window.addEventListener("keydown",function(e){
@@ -1338,6 +1381,19 @@ function drawEffects(geo){
     c.strokeStyle=hexA(r.color==="#ffffff"?"#ffffff":r.color,(1-age)*0.95);
     c.lineWidth=6*(1-age)+1.5;c.shadowColor=r.color;c.shadowBlur=20;c.stroke();c.shadowBlur=0;
   });
+  /* bright double ring at the exact tap point, every press */
+  G.tapMarks=G.tapMarks.filter(function(m){return nowMs-m.at<450;});
+  G.tapMarks.forEach(function(m){
+    var age=(nowMs-m.at)/450;
+    c.beginPath();c.arc(m.x,m.y,6+age*46,0,Math.PI*2);
+    c.strokeStyle=hexA(m.color,(1-age)*0.95);c.lineWidth=5*(1-age)+1.5;
+    c.shadowColor=m.color;c.shadowBlur=22;c.stroke();
+    c.beginPath();c.arc(m.x,m.y,3+age*26,0,Math.PI*2);
+    c.strokeStyle="rgba(255,255,255,"+((1-age)*0.95).toFixed(3)+")";
+    c.lineWidth=3;c.shadowColor="#ffffff";c.stroke();c.shadowBlur=0;
+    c.beginPath();c.arc(m.x,m.y,4,0,Math.PI*2);
+    c.fillStyle="rgba(255,255,255,"+((1-age)*0.9).toFixed(3)+")";c.fill();
+  });
   G.missMarks=G.missMarks.filter(function(m){return nowMs-m.at<500;});
   G.missMarks.forEach(function(m){
     var age=(nowMs-m.at)/500,x=geo.center(m.lane,geo.judgeY),s=17+age*7;
@@ -1421,6 +1477,24 @@ function drawJudgeCombo(){
         c.strokeText(tlabel,0,52);
         c.fillStyle="#ffffff";c.fillText(tlabel,0,52);
       }
+    }
+  }
+  /* tap outside the window: grey 太早/太遲 at the same centre spot,
+     combo untouched — shows Lam his real timing offset */
+  if(G.timingPop){
+    var tage=(nowMs-G.timingPop.at)/1000;
+    if(tage<0.95){
+      var tms=Math.round(Math.abs(G.timingPop.dt)*1000);
+      var ttext=(G.timingPop.dt<0?"太早 ":"太遲 ")+tms+" ms";
+      c.globalAlpha=tage<0.65?1:Math.max(0,1-(tage-0.65)/0.3);
+      c.setTransform(view.dpr,0,0,view.dpr,0,0);
+      c.translate(w/2,h*0.43);
+      c.textAlign="center";c.textBaseline="middle";
+      c.font="900 40px system-ui,sans-serif";
+      c.shadowColor="rgba(200,190,230,0.7)";c.shadowBlur=16;
+      c.lineWidth=9;c.strokeStyle="rgba(0,0,0,0.6)";c.lineJoin="round";
+      c.strokeText(ttext,0,0);
+      c.fillStyle="#cfc8e8";c.fillText(ttext,0,0);
     }
   }
   c.restore();
