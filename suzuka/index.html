@@ -59,19 +59,28 @@ h1 .mint{color:#5ff2c8}.sub{color:#ffd76a;font-weight:800;letter-spacing:.3em;ma
 #tiltTrack{position:relative;width:104px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin:0 7px}
 #tiltTrack:before{content:'';position:absolute;left:50%;top:-3px;width:2px;height:14px;background:rgba(255,255,255,.65)}
 #tiltDot{position:absolute;left:50%;top:50%;width:16px;height:16px;border-radius:50%;background:#ffd76a;transform:translate(-50%,-50%)}
-body.tilt-on #btnLeft,body.tilt-on #btnRight{opacity:.42}
+body.tilt-on #joy{opacity:.55}
+#joy{pointer-events:auto;position:relative;width:138px;height:138px;border-radius:50%;border:2px solid rgba(140,255,220,.55);background:radial-gradient(circle at 50% 45%,rgba(95,242,200,.14),rgba(4,12,20,.52) 68%);box-shadow:inset 0 0 0 10px rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+#joy:before,#joy:after{position:absolute;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.75);font-size:20px;font-weight:900;pointer-events:none}
+#joy:before{content:'◀';left:11px}#joy:after{content:'▶';right:11px}
+#joyRing{position:absolute;inset:13px;border-radius:50%;border:2px dashed rgba(255,255,255,.28);pointer-events:none}
+#joyArc{position:absolute;inset:4px;border-radius:50%;pointer-events:none;background:conic-gradient(from 270deg,rgba(95,242,200,.0) 0deg,rgba(95,242,200,.55) var(--joyArc,0deg),transparent var(--joyArc,0deg));-webkit-mask:radial-gradient(circle,transparent 58%,#000 60%,#000 72%,transparent 74%);mask:radial-gradient(circle,transparent 58%,#000 60%,#000 72%,transparent 74%);transform:scaleX(var(--joyDir,1))}
+#joyKnob{position:absolute;left:50%;top:50%;width:60px;height:60px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#3d4b59,#10161e 72%);border:3px solid #5ff2c8;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 0 0 5px rgba(95,242,200,.16);pointer-events:none}
+#joyKnob:after{content:'↔';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#5ff2c8;font-size:24px;font-weight:900}
+#joy.centering #joyKnob{transition:transform .18s ease-out}
+#joy.active{border-color:#ffd76a}
 #touch{position:fixed;inset:auto 0 0 0;z-index:11;display:none;justify-content:space-between;padding:0 12px calc(14px + env(safe-area-inset-bottom));pointer-events:none}
 .tgroup{display:flex;gap:12px;align-items:flex-end}
 .tbtn{pointer-events:auto;width:92px;height:92px;border-radius:14px;border:1px solid rgba(255,255,255,.45);background:rgba(4,12,20,.48);color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}
 .tbtn.gas{background:rgba(16,120,95,.72);width:104px;height:104px;font-size:19px}
 .tbtn.brake{background:rgba(4,12,20,.55);width:104px;height:104px;font-size:19px}
 .tbtn.on{background:rgba(255,215,106,.88);color:#231400}
-body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(138px + env(safe-area-inset-bottom))}body.force-touch #minimap{bottom:calc(138px + env(safe-area-inset-bottom));width:140px;height:110px}
-@media (pointer:coarse){#touch.playing{display:flex}#dash{bottom:calc(138px + env(safe-area-inset-bottom));width:min(270px,52vw)}#minimap{bottom:calc(138px + env(safe-area-inset-bottom));width:140px;height:110px}#tiltBar{bottom:calc(238px + env(safe-area-inset-bottom))}}
-@media (max-width:560px){.tbtn{width:66px;height:76px;font-size:24px}.tbtn.gas,.tbtn.brake{width:74px;height:88px;font-size:16px}#progBox{min-width:170px}#timeBox{min-width:160px}.topbtns{top:calc(118px + env(safe-area-inset-top))}.tgroup{gap:8px}#timeBox{min-width:158px}#timeBox .t{font-size:23px}#gear{font-size:34px}#speed{font-size:30px}}
+body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(138px + env(safe-area-inset-bottom))}body.force-touch #minimap{bottom:calc(168px + env(safe-area-inset-bottom));width:132px;height:104px}
+@media (pointer:coarse){#touch.playing{display:flex}#dash{bottom:calc(138px + env(safe-area-inset-bottom));width:min(270px,52vw)}#minimap{bottom:calc(168px + env(safe-area-inset-bottom));width:132px;height:104px}#tiltBar{bottom:calc(238px + env(safe-area-inset-bottom))}}
+@media (max-width:560px){#joy{width:122px;height:122px}#joyKnob{width:54px;height:54px}.tbtn{width:66px;height:76px;font-size:24px}.tbtn.gas,.tbtn.brake{width:74px;height:88px;font-size:16px}#progBox{min-width:170px}#timeBox{min-width:160px}.topbtns{top:calc(118px + env(safe-area-inset-top))}.tgroup{gap:8px}#timeBox{min-width:158px}#timeBox .t{font-size:23px}#gear{font-size:34px}#speed{font-size:30px}}
 @media (max-height:500px){.topbtns button{padding:5px 8px;font-size:12px}#timeBox{min-width:150px;padding:5px 9px}
  #progBox{min-width:175px;padding:5px 9px}#progBox .t{font-size:24px!important}#dash{width:235px;padding:5px 10px}
- #gear{font-size:40px}#speed{font-size:34px}.tbtn{width:72px;height:72px}.tbtn.gas,.tbtn.brake{width:82px;height:82px}}
+ #gear{font-size:40px}#speed{font-size:34px}#joy{width:118px;height:118px}#joyKnob{width:52px;height:52px}.tbtn{width:72px;height:72px}.tbtn.gas,.tbtn.brake{width:82px;height:82px}}
 #err{position:fixed;left:8px;bottom:8px;z-index:50;color:#ff8a7a;font-size:12px;max-width:90vw;white-space:pre-wrap}
 #testout{position:fixed;inset:auto 8px 8px 8px;z-index:60;background:#000;color:#7dffb0;font:12px monospace;padding:8px;display:none;white-space:pre-wrap;max-height:60vh;overflow:auto}
 </style></head><body>
@@ -102,13 +111,13 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div id="boostRow"><span>BOOST</span><div id="boostBar"><div id="boostFill"></div></div><span id="boostTxt">65%</span></div></div>
 </div>
 <div id="touch">
- <div class="tgroup"><div class="tbtn" id="btnLeft">◀</div><div class="tbtn" id="btnRight">▶</div></div>
+ <div class="tgroup"><div id="joy" aria-label="轉向 joystick"><div id="joyArc"></div><div id="joyRing"></div><div id="joyKnob"></div></div></div>
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v3</div>
- <div class="desc"><b>suzuka-v3 圓滑精細版</b>：座艙鏡頭升高、halo 改幼唔遮路、高解像貼圖、圓滑車身同大量場地細節。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台銀黑薄荷綠方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
- <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 手機觸控按鈕，或開傾斜轉向拎住手機當軚盤</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v4</div>
+ <div class="desc"><b>suzuka-v4 賽車精雕版</b>：雕塑化銀黑薄荷綠車身、拉花貼花、輪蓋煞車碟、頭盔軚盤細節，左下改用類比 joystick 轉向。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台銀黑薄荷綠方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向</div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
  <div id="tiltStatus"></div>
@@ -832,6 +841,145 @@ car.traverse(o=>{if(o.isMesh)o.castShadow=true;});
   new THREE.MeshBasicMaterial({map:labTex,transparent:true,side:THREE.DoubleSide}));
  lab.position.set(0,0.17,-0.03);lab.rotation.y=Math.PI;wheelGrp.add(lab);
 })();
+
+// ---- v4 car sculpting: livery, decals, aero, wheels, driver, lights ----
+const brakeGlowMats=[],ledMats=[];let drsFlapV4=null;
+(function(){
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ function ell(rx,ry,rz,mat,x,y,z,rxr,ryr){const m=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),mat);
+  m.scale.set(rx,ry,rz);m.position.set(x,y,z);m.rotation.set(rxr||0,ryr||0,0);m.castShadow=true;car.add(m);return m;}
+ function tube(a,b,r,mat,parent){const d=new THREE.Vector3().subVectors(b,a),len=d.length();
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.86,len,14),mat);
+  m.position.copy(a).addScaledVector(d,0.5);
+  m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;(parent||car).add(m);return m;}
+ function latheBody(profile,mat,x,y,z,sx,sy){ // profile: [radius, along] nose->tail, axis becomes Z
+  const pts=profile.map(q=>new THREE.Vector2(Math.max(0.001,q[0]),q[1]));
+  const m=new THREE.Mesh(new THREE.LatheGeometry(pts,44),mat);
+  m.rotation.x=Math.PI/2;m.scale.set(sx||1,sy||1,1);m.position.set(x,y,z);m.castShadow=true;car.add(m);return m;}
+ function decal(w,h,draw,x,y,z,ry,rx){const tex=canvasTex(512,256,draw,1,1);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
+   new THREE.MeshPhysicalMaterial({map:tex,transparent:true,roughness:.32,metalness:.35,clearcoat:1,polygonOffset:true,polygonOffsetFactor:-2}));
+  m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);car.add(m);return m;}
+ // dominant silver/black sculpted shells (mint becomes accent, not body colour)
+ latheBody([[0.02,1.55],[0.13,1.25],[0.19,0.7],[0.27,0.05],[0.34,-0.65],[0.36,-1.25],[0.3,-1.75],[0.12,-2.05]],paint,0,0.5,0.62,0.92,0.78);
+ latheBody([[0.015,1.35],[0.09,1.05],[0.13,0.45],[0.17,-0.25],[0.2,-0.95]],paint,0,0.43,2.28,0.78,0.72); // tapered nose
+ ell(0.1,0.075,0.42,paintDark,0,0.36,3.18,-0.08);
+ for(const sx of[-1,1]){
+  const pod=new THREE.Mesh(new THREE.CapsuleGeometry(0.29,1.05,10,28),paint);
+  pod.rotation.x=Math.PI/2;pod.scale.set(1.05,1,0.82);pod.position.set(sx*0.63,0.45,-0.55);pod.castShadow=true;car.add(pod);
+  ell(0.3,0.13,0.62,paintDark,sx*0.66,0.65,-0.72,0.08);           // sidepod shoulder black
+  ell(0.2,0.16,0.34,carbon,sx*0.58,0.42,0.18);                    // inlet surround
+  ell(0.13,0.1,0.2,new THREE.MeshStandardMaterial({color:0x04070a,roughness:.95}),sx*0.58,0.44,0.3);
+  // flowing mint livery sweep + black slash on sidepod
+  decal(1.45,0.42,(g,w,h)=>{g.clearRect(0,0,w,h);
+    g.fillStyle='#10161e';g.beginPath();g.moveTo(20,150);g.quadraticCurveTo(250,40,492,92);g.lineTo(492,150);g.quadraticCurveTo(250,112,20,205);g.closePath();g.fill();
+    g.fillStyle='#2fe8b8';g.beginPath();g.moveTo(20,178);g.quadraticCurveTo(260,82,492,122);g.lineTo(492,148);g.quadraticCurveTo(260,122,20,218);g.closePath();g.fill();
+    g.fillStyle='#fff';g.font='italic 900 54px system-ui,sans-serif';g.textAlign='center';g.fillText('KAZE',256,105);
+    g.fillStyle='#5ff2c8';g.font='900 30px system-ui,sans-serif';g.fillText('SK-24',256,205);},
+   sx*0.945,0.5,-0.55,sx*Math.PI/2);
+  // number roundel on engine cover
+  decal(0.5,0.5,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#0d1218';g.beginPath();g.arc(256,128,112,0,7);g.fill();
+    g.lineWidth=14;g.strokeStyle='#2fe8b8';g.stroke();g.fillStyle='#fff';g.font='900 150px system-ui,sans-serif';
+    g.textAlign='center';g.fillText('24',256,182);},sx*0.34,0.62,-1.05,sx*Math.PI/2);
+ }
+ // shark fin with gradient decal + airbox intake lip
+ decal(1.25,0.5,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#2fe8b8');gr.addColorStop(.55,'#10161e');gr.addColorStop(1,'#05080c');
+   g.fillStyle=gr;g.beginPath();g.moveTo(10,230);g.quadraticCurveTo(180,30,502,70);g.lineTo(502,230);g.closePath();g.fill();
+   g.fillStyle='#fff';g.font='italic 900 72px system-ui,sans-serif';g.fillText('24',330,180);},
+  0.085,0.82,-1.08,Math.PI/2);
+ decal(1.25,0.5,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#05080c');gr.addColorStop(.45,'#10161e');gr.addColorStop(1,'#2fe8b8');
+   g.fillStyle=gr;g.beginPath();g.moveTo(10,70);g.quadraticCurveTo(330,30,502,230);g.lineTo(10,230);g.closePath();g.fill();
+   g.fillStyle='#fff';g.font='italic 900 72px system-ui,sans-serif';g.fillText('24',110,180);},
+  -0.085,0.82,-1.08,-Math.PI/2);
+ const lip=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.035,14,36),mint);
+ lip.scale.set(1,0.78,1);lip.position.set(0,0.92,0.3);car.add(lip);
+ ell(0.15,0.11,0.05,new THREE.MeshStandardMaterial({color:0x030507,roughness:1}),0,0.92,0.31);
+ // nose top livery stripe + number
+ decal(0.34,1.5,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#10161e';g.fillRect(176,0,160,h);
+   g.fillStyle='#2fe8b8';g.fillRect(196,0,26,h);g.fillRect(290,0,26,h);
+   g.fillStyle='#fff';g.font='900 120px system-ui,sans-serif';g.textAlign='center';g.fillText('24',256,150);},
+  0,0.585,2.35,0,-Math.PI/2+0.1);
+ // curved multi-element front wing (segmented sweep) + endplate louvers
+ for(let flap=0;flap<4;flap++)for(let seg=-4;seg<=4;seg++){
+  const x=seg*0.22,curve=Math.abs(seg)*0.035;
+  box(0.23,0.028,0.34-flap*0.045,flap===3?mint:carbon,x,0.1+flap*0.075+curve,3.42-flap*0.1,-0.18-flap*0.16,seg*0.035,seg*0.02);}
+ for(const sx of[-1,1]){
+  const ep=ell(0.035,0.2,0.42,paintDark,sx*1.02,0.27,3.34);
+  for(let lv=0;lv<4;lv++)box(0.025,0.03,0.46,mint,sx*1.06,0.16+lv*0.09,3.34,0.12);
+  tube(V(sx*0.08,0.34,3.05),V(sx*0.16,0.16,3.34),0.028,carbon); // nose pillars
+  // turning vanes + bargeboard cascade
+  for(let vn=0;vn<3;vn++)box(0.03,0.3-vn*0.05,0.42,carbon,sx*(0.48+vn*0.13),0.3,1.28-vn*0.16,0,sx*(0.5-vn*0.16),sx*0.12);
+ }
+ // rear wing: curved main + beam wing + DRS flap (animated) + louvers
+ for(let seg=-3;seg<=3;seg++)box(0.17,0.04,0.42,carbon,seg*0.16,1.0+Math.abs(seg)*0.012,-2.22,0.34,seg*0.03,seg*0.015);
+ box(0.92,0.045,0.3,carbon,0,0.72,-2.34,0.42);
+ drsFlapV4=box(1.02,0.035,0.34,carbon,0,1.16,-2.34,0.52);box(1.02,0.02,0.05,mint,0,1.22,-2.46,0.52);
+ decal(0.95,0.2,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#03251b';g.font='italic 900 92px system-ui,sans-serif';
+   g.textAlign='center';g.fillText('SUZUKA',256,105);},0,1.2,-2.52,Math.PI,0.5);
+ for(const sx of[-1,1]){ell(0.035,0.34,0.4,paintDark,sx*0.56,0.9,-2.24);
+  for(let lv=0;lv<4;lv++)box(0.025,0.03,0.5,mint,sx*0.6,0.72+lv*0.13,-2.24,0.15);}
+ // floor edge, diffuser strakes, panel gaps, rivets
+ for(const sx of[-1,1]){box(0.05,0.025,2.7,mint,sx*0.79,0.18,-0.55);
+  for(let st=0;st<5;st++)box(0.025,0.24,0.5,carbon,sx*(0.12+st*0.13),0.22,-2.36,0.42,0,sx*st*0.05);}
+ for(let rv=0;rv<26;rv++){const a=rv/26*Math.PI*2;
+  const riv=new THREE.Mesh(new THREE.SphereGeometry(0.012,8,6),
+   new THREE.MeshStandardMaterial({color:0xd7dde5,metalness:.9,roughness:.25}));
+  riv.position.set(Math.sin(a)*0.34,0.72,0.58+Math.cos(a)*0.56);car.add(riv);}
+ // wheel covers, brake glow discs, valve stems, detailed suspension
+ const coverTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#141a21';g.fillRect(0,0,w,h);
+  for(let i=0;i<10;i++){g.save();g.translate(128,128);g.rotate(i/10*Math.PI*2);
+   g.fillStyle=i%2?'#2fe8b8':'#39434f';g.beginPath();g.moveTo(18,-13);g.lineTo(112,-30);g.lineTo(112,18);g.lineTo(18,13);g.closePath();g.fill();g.restore();}
+  g.fillStyle='#0a0e13';g.beginPath();g.arc(128,128,42,0,7);g.fill();
+  g.fillStyle='#fff';g.font='900 44px system-ui,sans-serif';g.textAlign='center';g.fillText('24',128,144);},1,1);
+ wheels.forEach((w,wi)=>{const sx=w.g.position.x>0?1:-1,front=w.front;
+  const cover=new THREE.Mesh(new THREE.CircleGeometry(0.205,44),
+   new THREE.MeshPhysicalMaterial({map:coverTex,roughness:.3,metalness:.55,clearcoat:1}));
+  cover.position.x=sx*0.235;cover.rotation.y=sx>0?Math.PI/2:-Math.PI/2;w.spin.add(cover);
+  const glowMat=new THREE.MeshBasicMaterial({color:0x2a0d08});brakeGlowMats.push(glowMat);
+  const disc=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.035,12,40),glowMat);
+  disc.rotation.y=Math.PI/2;disc.position.x=-sx*0.16;w.spin.add(disc);
+  const valve=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.07,8),
+   new THREE.MeshStandardMaterial({color:0xffd76a,metalness:.8,roughness:.3}));
+  valve.position.set(sx*0.24,0.24,0.1);valve.rotation.z=Math.PI/2;w.spin.add(valve);
+  // wishbones / track rod / pushrod to chassis
+  const zc=front?1.85:-1.55;
+  tube(V(sx*0.28,0.58,zc-0.42),V(sx*0.84,0.46,zc),0.022,carbon);
+  tube(V(sx*0.28,0.58,zc+0.42),V(sx*0.84,0.46,zc),0.022,carbon);
+  tube(V(sx*0.3,0.3,zc-0.4),V(sx*0.84,0.26,zc),0.02,carbon);
+  tube(V(sx*0.3,0.3,zc+0.4),V(sx*0.84,0.26,zc),0.02,carbon);
+  tube(V(sx*0.22,0.72,zc+(front?-0.55:0.5)),V(sx*0.84,0.4,zc),0.018,mint);
+ });
+ // helmet design + visor + suit shoulders/sleeves (visible roof/tail)
+ const helmetTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#e8edf2';g.fillRect(0,0,w,h);
+  g.fillStyle='#10161e';g.fillRect(0,150,w,106);g.fillStyle='#2fe8b8';
+  g.beginPath();g.moveTo(0,150);g.quadraticCurveTo(256,60,512,150);g.lineTo(512,190);g.quadraticCurveTo(256,105,0,190);g.closePath();g.fill();
+  g.fillStyle='#10161e';g.font='italic 900 64px system-ui,sans-serif';g.textAlign='center';g.fillText('24',256,92);},1,1);
+ helmet.material=new THREE.MeshPhysicalMaterial({map:helmetTex,metalness:.35,roughness:.14,clearcoat:1,envMapIntensity:1.6});
+ const visorShell=new THREE.Mesh(new THREE.SphereGeometry(0.215,36,20,Math.PI*0.18,Math.PI*0.64,Math.PI*0.36,Math.PI*0.24),
+  new THREE.MeshPhysicalMaterial({color:0x0a1a28,metalness:.9,roughness:.05,clearcoat:1,envMapIntensity:2.2,side:THREE.DoubleSide}));
+ visorShell.position.copy(helmet.position);visorShell.rotation.y=Math.PI/2;car.add(visorShell);
+ (window.__v4dp=window.__v4dp||[]).push(visorShell);
+ for(const sx of[-1,1]){ell(0.17,0.14,0.2,suit,sx*0.27,0.8,0.34);
+  tube(V(sx*0.3,0.78,0.38),V(sx*0.29,0.72,0.92),0.075,suit);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.08,0.025,10,24),mint);
+  cuff.position.set(sx*0.29,0.72,0.9);car.add(cuff);(window.__v4dp=window.__v4dp||[]).push(cuff);}
+ // halo fairing pads + mirror housings
+ for(const sx of[-1,1]){ell(0.045,0.04,0.2,carbon,sx*0.62,1.0,0.55);
+  ell(0.1,0.055,0.04,paint,sx*0.58,0.88,0.99);}
+ // steering LED strip + paddles
+ for(let li=0;li<9;li++){const lm=new THREE.MeshBasicMaterial({color:0x22303c});ledMats.push(lm);
+  const led=new THREE.Mesh(new THREE.BoxGeometry(0.028,0.014,0.01),lm);
+  led.position.set((li-4)*0.04,0.155,-0.035);wheelGrp.add(led);}
+ for(const sx of[-1,1])box(0.16,0.05,0.02,carbon,sx*0.2,0.08,0.07,0,0,sx*0.25,wheelGrp);
+ // contact shadow blob
+ const shadowTex=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,10,128,128,126);
+  gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.65,'rgba(0,0,0,.28)');gr.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);},1,1);
+ const blob=new THREE.Mesh(new THREE.PlaneGeometry(2.7,7.4),
+  new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false}));
+ blob.rotation.x=-Math.PI/2;blob.position.y=0.025;blob.renderOrder=2;car.add(blob);
+ car.traverse(o=>{if(o.isMesh&&o!==blob)o.castShadow=true;});
+})();
 // ---- Audio: synthesized engine/brake/shift + original music ----
 const AudioSys={ctx:null,on:true,started:false,
  init(){if(this.ctx)return;try{const C=new(window.AudioContext||window.webkitAudioContext)();this.ctx=C;
@@ -882,20 +1030,44 @@ const AudioSys={ctx:null,on:true,started:false,
     this.nextNote+=spb;this.step++;}}
   else this.nextNote=Math.max(this.nextNote,t+0.05);}};
 // ---- Input ----
-const input={gas:0,brake:0,left:0,right:0};
+const input={gas:0,brake:0};
+const joy={value:0,smooth:0,active:false,id:null};
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
  if(e.code==='KeyC')cycleCam();if(e.code==='KeyR')resetToTrack();
  if(e.code==='KeyP'||e.code==='Escape')togglePause();});
 addEventListener('keyup',e=>keys[e.code]=false);
-function bindBtn(id,prop){const el=$(id);
- const on=e=>{e.preventDefault();input[prop]=1;el.classList.add('on');};
- const off=e=>{e.preventDefault();input[prop]=0;el.classList.remove('on');};
+function bindBtn(id,prop){const el=$(id);let pid=null;
+ const on=e=>{e.preventDefault();pid=e.pointerId;input[prop]=1;el.classList.add('on');
+  try{el.setPointerCapture(e.pointerId);}catch(err){}};
+ const off=e=>{if(pid!==null&&e.pointerId!==pid)return;e.preventDefault();pid=null;input[prop]=0;el.classList.remove('on');};
  el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);
- el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);
+ el.addEventListener('pointercancel',off);
  el.addEventListener('contextmenu',e=>e.preventDefault());}
-bindBtn('btnGas','gas');bindBtn('btnBrake','brake');bindBtn('btnLeft','left');bindBtn('btnRight','right');
+bindBtn('btnGas','gas');bindBtn('btnBrake','brake');
+// ---- Analog joystick steering (replaces left/right buttons) ----
+(function(){const el=$('joy'),knob=$('joyKnob');
+ function setJoy(v,knobX){joy.value=clamp(v,-1,1);
+  knob.style.transform='translate(calc(-50% + '+(knobX||0)+'px),-50%)';
+  el.style.setProperty('--joyArc',Math.abs(joy.value)*130+'deg');
+  el.style.setProperty('--joyDir',joy.value>0?-1:1);}
+ function move(e){if(!joy.active||e.pointerId!==joy.id)return;e.preventDefault();
+  const r=el.getBoundingClientRect(),cx=r.left+r.width/2;
+  const max=r.width/2-14;let dx=clamp(e.clientX-cx,-max,max);
+  let a=dx/max;const dead=0.08;
+  a=Math.abs(a)<dead?0:Math.sign(a)*(Math.abs(a)-dead)/(1-dead);
+  setJoy(-a,dx);} // drag right => steer right (game + = left)
+ el.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.id=e.pointerId;
+  el.classList.add('active');el.classList.remove('centering');
+  try{el.setPointerCapture(e.pointerId);}catch(err){}move(e);});
+ el.addEventListener('pointermove',move);
+ const end=e=>{if(e.pointerId!==joy.id)return;e.preventDefault();
+  joy.active=false;joy.id=null;el.classList.remove('active');el.classList.add('centering');setJoy(0,0);};
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('contextmenu',e=>e.preventDefault());
+ window.__setJoy=function(v){joy.active=Math.abs(v)>0.001;setJoy(v,-v*42);};})();
+
 // ---- Tilt steering (like Akina v2) ----
 const tilt={enabled:false,listening:false,neutral:null,lastRaw:null,pendingCal:false,value:0,target:0,gotEvent:false,timer:0};
 function tiltRaw(e){const o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
@@ -914,17 +1086,17 @@ function setTiltUI(){$('tiltBtn').textContent='📱 傾斜轉向：'+(tilt.enabl
  $('tiltBar').classList.toggle('show',tilt.enabled);
  document.body.classList.toggle('tilt-on',tilt.enabled);}
 async function toggleTilt(){if(tilt.enabled){tilt.enabled=false;tilt.target=0;setTiltUI();
-  $('tiltStatus').textContent='傾斜轉向已關，用左右按鈕。';return;}
+  $('tiltStatus').textContent='傾斜轉向已關，用 joystick。';return;}
  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){
    const r=await DeviceOrientationEvent.requestPermission();
-   if(r!=='granted'){$('tiltStatus').textContent='未獲感應權限，可以用左右按鈕轉向。';return;}}
- }catch(e){$('tiltStatus').textContent='感應器權限被拒，可以用左右按鈕。';return;}
+   if(r!=='granted'){$('tiltStatus').textContent='未獲感應權限，可以用 joystick轉向。';return;}}
+ }catch(e){$('tiltStatus').textContent='感應器權限被拒，可以用 joystick。';return;}
  if(!tilt.listening){addEventListener('deviceorientation',onTilt);tilt.listening=true;}
  tilt.enabled=true;tilt.pendingCal=true;tilt.neutral=null;tilt.gotEvent=false;setTiltUI();
  $('tiltStatus').textContent='傾斜轉向開咗：拎穩手機做中位，左右傾嚟轉彎。';
  clearTimeout(tilt.timer);tilt.timer=setTimeout(()=>{if(tilt.enabled&&!tilt.gotEvent){
    tilt.enabled=false;tilt.target=0;setTiltUI();
-   $('tiltStatus').textContent='收唔到傾斜感應訊號，已切返左右按鈕。';}},2500);}
+   $('tiltStatus').textContent='收唔到傾斜感應訊號，已切返 joystick。';}},2500);}
 function calibrateTilt(){tilt.pendingCal=true;if(tilt.lastRaw!=null){tilt.neutral=tilt.lastRaw;tilt.pendingCal=false;}
  $('tiltStatus').textContent='已校準中心。';}
 $('tiltBtn').onclick=toggleTilt;$('tiltHudBtn').onclick=toggleTilt;
@@ -933,7 +1105,7 @@ addEventListener('orientationchange',()=>{if(tilt.enabled)setTimeout(calibrateTi
 try{if(localStorage.getItem('suzukaTiltPref')==='1')$('tiltStatus').textContent='上次用過傾斜轉向：撳上面掣再啟用（手機可能要再俾權限）。';}catch(e){}
 setInterval(()=>{try{localStorage.setItem('suzukaTiltPref',tilt.enabled?'1':'0');}catch(e){}},2000);
 
-const driverParts=[torso,helmet,visor,hStripe]; // halo stays visible in cockpit
+const driverParts=[torso,helmet,visor,hStripe].concat(window.__v4dp||[]); // halo stays visible in cockpit
 // ---- Game state / physics ----
 const GEARS=[0,26,38,52,67,82,95,108]; // m/s top of gear 1..7 (8th to vmax)
 const VMAX=96; // ~346 km/h arcade
@@ -979,8 +1151,10 @@ function autopilotInput(){const look=SAMP[(S.idx+Math.floor((14+Math.abs(S.speed
 function readInput(){if(S.auto)return autopilotInput();
  const gas=(keys.ArrowUp||keys.KeyW||input.gas)?1:0;
  const brake=(keys.ArrowDown||keys.KeyS||input.brake)?1:0;
- let steer=0;const L=(keys.ArrowLeft||keys.KeyA||input.left)?1:0,R=(keys.ArrowRight||keys.KeyD||input.right)?1:0;
- if(L||R)steer=L-R;
+ joy.smooth+=(joy.value-joy.smooth)*0.35;
+ let steer=0;const L=(keys.ArrowLeft||keys.KeyA)?1:0,R=(keys.ArrowRight||keys.KeyD)?1:0;
+ if(joy.active)steer=joy.smooth;
+ else if(L||R)steer=L-R;
  else if(tilt.enabled)steer=tilt.value;
  return{steer,gas,brake};}
 const SECTOR_U=[0.36,0.68];
@@ -1120,6 +1294,10 @@ function poseCar(dt){car.position.copy(S.pos);
   if(w.front)w.g.rotation.y=S.steerVis*0.42;}
  wheelGrp.rotation.z=-S.steerVis*1.9;
  rainLight.material.color.setHex(S.inp&&S.inp.brake?0xff2213:0x7a0f08);
+ const glow=(S.inp&&S.inp.brake&&Math.abs(S.speed)>22)?0xff5a1e:0x2a0d08;
+ for(const m of brakeGlowMats)m.color.setHex(glow);
+ ledMats.forEach((m,i)=>m.color.setHex(S.rpm>5200+i*950?(i<5?0x2fe8b8:(i<7?0xffd76a:0xff3b30)):0x22303c));
+ if(drsFlapV4)drsFlapV4.rotation.x=lerp(drsFlapV4.rotation.x,(S.inp&&S.inp.gas&&Math.abs(S.speed)>55)?0.12:0.52,dt*6);
  const fx=Math.sin(S.heading),fz=Math.cos(S.heading);
  let want,look,lag;
  for(const d of driverParts)if(d)d.visible=camMode!=='cockpit';
@@ -1128,11 +1306,11 @@ function poseCar(dt){car.position.copy(S.pos);
   // halo sits low at frame edges, central view is clear road.
   want=new THREE.Vector3(S.pos.x-fx*0.88+(Math.random()-0.5)*vib,S.pos.y+1.72+(Math.random()-0.5)*vib,S.pos.z-fz*0.88+(Math.random()-0.5)*vib);
   look=new THREE.Vector3(S.pos.x+fx*34,S.pos.y-1.25,S.pos.z+fz*34);lag=1;}
- else if(camMode==='roof'){want=new THREE.Vector3(S.pos.x-fx*5.4,S.pos.y+3.5,S.pos.z-fz*5.4);
-  look=new THREE.Vector3(S.pos.x+fx*16,S.pos.y+0.1,S.pos.z+fz*16);lag=0.35;}
- else{const back=innerWidth<560?14.5:12;
-  want=new THREE.Vector3(S.pos.x-fx*back,S.pos.y+5.1,S.pos.z-fz*back);
-  look=new THREE.Vector3(S.pos.x+fx*15,S.pos.y+0.8,S.pos.z+fz*15);lag=0.12;}
+ else if(camMode==='roof'){want=new THREE.Vector3(S.pos.x-fx*4.3,S.pos.y+2.9,S.pos.z-fz*4.3);
+  look=new THREE.Vector3(S.pos.x+fx*14,S.pos.y+0.1,S.pos.z+fz*14);lag=0.35;}
+ else{const back=innerWidth<560?10.5:8.6;
+  want=new THREE.Vector3(S.pos.x-fx*back,S.pos.y+3.4,S.pos.z-fz*back);
+  look=new THREE.Vector3(S.pos.x+fx*13,S.pos.y+0.7,S.pos.z+fz*13);lag=0.12;}
  if(S.shake>0){want.x+=(Math.random()-0.5)*S.shake*0.7;want.y+=(Math.random()-0.5)*S.shake*0.5;
   S.shake=Math.max(0,S.shake-dt*2.2);}
  if(camPos.distanceTo(want)>30)camPos.copy(want);else camPos.lerp(want,lag>=1?1:1-Math.pow(1-lag,dt*60));
@@ -1161,8 +1339,8 @@ placeAt(0.985,0);S.inp={gas:0,brake:0,steer:0};
 // menu orbit camera
 let menuT=0;
 function menuCam(dt){menuT+=dt;const a=menuT*0.16;
- camPos.set(S.pos.x+Math.sin(a)*13,S.pos.y+4.2,S.pos.z+Math.cos(a)*13);
- camera.position.copy(camPos);camera.lookAt(S.pos.x,S.pos.y+0.7,S.pos.z);
+ camPos.set(S.pos.x+Math.sin(a)*9.5,S.pos.y+2.7,S.pos.z+Math.cos(a)*9.5);
+ camera.position.copy(camPos);camera.lookAt(S.pos.x,S.pos.y+0.55,S.pos.z);
  car.position.copy(S.pos);car.rotation.set(0,S.heading+Math.sin(menuT*0.3)*0.06,0);
  ferrisWheel.rotation.z+=dt*0.05;
  sun.position.set(S.pos.x+SUN_DIR.x*260,SUN_DIR.y*260,S.pos.z+SUN_DIR.z*260);
@@ -1196,7 +1374,7 @@ requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
 // ---- Test hooks (hidden; used for headless verification) ----
-window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,
+window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,
  setAuto(v){S.auto=!!v;},setCam(m){camMode=m;$('camBtn').textContent=CAM_NAMES[m];},
  state(){return{mode:S.mode,u:+S.u.toFixed(4),speed:+S.speed.toFixed(1),kmh:Math.round(Math.abs(S.speed)*3.6),
   lapState:S.lapState,lapTime:+S.lapTime.toFixed(3),lapCount:S.lapCount,sector:S.sector,
@@ -1205,6 +1383,7 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,
   trackLen:Math.round(TRACK_LEN),corner:cornerName(S.u)};}};
 (function(){const q=new URLSearchParams(location.search);
  if(q.get('touch'))document.body.classList.add('force-touch');
+ if(q.get('joy')&&window.__setJoy)window.__setJoy(parseFloat(q.get('joy')));
  if(q.get('cam')){camMode=q.get('cam');$('camBtn').textContent=CAM_NAMES[camMode]||camMode;}
  if(q.get('shot')){startGame();S.auto=true;const u=parseFloat(q.get('u')||'0.985');
   placeAt(u,parseFloat(q.get('spd')||'42'));S.lapState='timing';S.lapCount=1;S.lapTime=16.781;
@@ -1240,6 +1419,22 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,
   onTilt({gamma:20,beta:0});out.tiltRight=+tilt.target.toFixed(2);
   onTilt({gamma:-20,beta:0});out.tiltLeft=+tilt.target.toFixed(2);
   onTilt({gamma:2,beta:0});out.tiltDead=tilt.target;
+  // joystick synthetic drag: right / left / release + multitouch gas
+  document.body.classList.add('force-touch');$('touch').classList.add('playing');
+  const jr=$('joy').getBoundingClientRect(),jcx=jr.left+jr.width/2,jcy=jr.top+jr.height/2;
+  const pev=(t,x,y,id)=>new PointerEvent(t,{pointerId:id,clientX:x,clientY:y,bubbles:true,pointerType:'touch',isPrimary:id===7});
+  $('joy').dispatchEvent(pev('pointerdown',jcx,jcy,7));
+  $('joy').dispatchEvent(pev('pointermove',jcx+jr.width*0.32,jcy,7));
+  out.joyRight=+joy.value.toFixed(2);out.joyActive=joy.active;
+  $('btnGas').dispatchEvent(pev('pointerdown',innerWidth-60,innerHeight-60,8));
+  out.joyGasMulti=input.gas===1&&joy.active;
+  $('btnGas').dispatchEvent(pev('pointerup',innerWidth-60,innerHeight-60,8));
+  $('joy').dispatchEvent(pev('pointermove',jcx-jr.width*0.32,jcy,7));
+  out.joyLeft=+joy.value.toFixed(2);
+  $('joy').dispatchEvent(pev('pointermove',jcx+3,jcy,7));
+  out.joyDead=+joy.value.toFixed(2);
+  $('joy').dispatchEvent(pev('pointerup',jcx,jcy,7));
+  out.joyReleased=joy.value===0&&!joy.active;
   out.state=window.__suzuka.state();
   const el=$('testout');el.style.display='block';el.textContent=JSON.stringify(out,null,1);
   document.title='AUTOTEST '+JSON.stringify(out);}
