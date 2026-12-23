@@ -247,7 +247,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v19 全部判定字</p>
+      <p class="version">版本 v20 每音符轉字</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -861,7 +861,6 @@ function beginRun(track,buffer,countIdx){
   $("hudTitle").textContent=track.title+" · "+sel.diff.toUpperCase()+" Lv."+track.levels[sel.diff];
   var cb0=$("comboBox"); cb0.className=""; cb0.id="comboBox"; cb0.style.opacity=0;
   ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);je._judgeToken=(je._judgeToken||0)+1;if(je._judgeTimer)clearTimeout(je._judgeTimer);je.style.opacity=0;je.textContent="";});
-  judgeHoldUntil=0;judgePendingMiss=false;if(judgePendingTimer){clearTimeout(judgePendingTimer);judgePendingTimer=null;}
   resize(); updateHUD();
   var begin=function(){
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
@@ -972,23 +971,15 @@ function hideJudgeEl(el){
   el.style.opacity=0;
   el.textContent="";
 }
-/* v19 judge-word priority: Lam saw only MISS. The word element itself
-   renders on his phone (countdown test + MISS both showed); the likely
-   cause is a PERFECT/GOOD/BAD word being overwritten by the next
-   note's MISS within a beat, while MISS repeats constantly. So a hit
-   word (PERFECT/GOOD/BAD) holds the spot for at least 800ms: a MISS
-   judged in that window still counts (counts/combo/HP/sfx happen in
-   applyJudge/breakHold as before) but does not replace the word; it
-   is queued and shown at 800ms only if no newer hit arrived. A new
-   hit always replaces immediately and restarts the hold. The
-   outside-window timing pop likewise cannot overwrite a held hit. */
-var judgeHoldUntil=0,judgePendingMiss=false,judgePendingTimer=null;
-var JUDGE_HIT_HOLD=800,JUDGE_HIT_SHOW=1400,JUDGE_MISS_SHOW=1200;
-function displayJudgeWord(word,dt){
-  judgePendingMiss=false;
-  if(judgePendingTimer){clearTimeout(judgePendingTimer);judgePendingTimer=null;}
+/* v20: NO hold time (Lam: 不要計停留時間，每個音符經過都要轉字).
+   Every judged note immediately replaces the judgement word with its
+   own result — PERFECT/GOOD/BAD/MISS in note order, no minimum
+   display, no queue, no delay. The word stays visible until the next
+   judgement replaces it, fading only after 1.4s with no judgement
+   (showJudgeEl timer, superseded by every new judgement). */
+var JUDGE_SHOW=1400;
+function showJudge(word,dt){
   var now=performance.now();
-  judgeHoldUntil=(word==="MISS")?0:now+JUDGE_HIT_HOLD;
   G.timingPop=null;
   G.judgePop={word:word,at:now,dt:(typeof dt==="number"?dt:null)};
   G.edgeFlash={at:now,color:JUDGES[word].color,
@@ -997,42 +988,16 @@ function displayJudgeWord(word,dt){
   el.textContent=word;
   el.className=word.toLowerCase();
   el.style.color="";
-  showJudgeEl(el,word==="MISS"?JUDGE_MISS_SHOW:JUDGE_HIT_SHOW);
+  showJudgeEl(el,JUDGE_SHOW);
   /* Sekai FAST/SLOW under the word */
   var fs=$("judgeFastSlow");
   if(word!=="MISS"&&typeof dt==="number"&&Math.abs(dt)>=0.015){
     fs.textContent=(dt<0?"FAST ":"SLOW ")+Math.round(Math.abs(dt)*1000)+"ms";
     fs.className=dt<0?"fast":"slow";
-    showJudgeEl(fs,JUDGE_HIT_SHOW);
+    showJudgeEl(fs,JUDGE_SHOW);
   }else{
     hideJudgeEl(fs);
   }
-}
-function showJudge(word,dt){
-  var now=performance.now();
-  if(word==="MISS"&&now<judgeHoldUntil){
-    /* defer only the word; the judgement itself already counted */
-    judgePendingMiss=true;
-    if(judgePendingTimer)clearTimeout(judgePendingTimer);
-    var holdUntil=judgeHoldUntil;
-    judgePendingTimer=setTimeout(function(){
-      judgePendingTimer=null;
-      if(judgePendingMiss&&judgeHoldUntil===holdUntil&&G&&G.state==="playing")
-        displayJudgeWord("MISS");
-    },Math.max(0,holdUntil-now));
-    return;
-  }
-  displayJudgeWord(word,dt);
-}
-/* tap outside window: grey 太早/太遲 in the same DOM judge spot,
-   but never over a hit word still inside its 800ms hold */
-function showTimingPop(dt){
-  if(performance.now()<judgeHoldUntil)return;
-  var el=$("judgeWord");
-  el.textContent=(dt<0?"太早 ":"太遲 ")+Math.round(Math.abs(dt)*1000)+" ms";
-  el.className="timing";el.style.color="";
-  showJudgeEl(el);
-  hideJudgeEl($("judgeFastSlow"));
 }
 function burst(lane,judge,small){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
@@ -1211,12 +1176,13 @@ function pressLane(lane,source,family,x,y){
   /* full assist: nearest pending note in any lane, any type */
   var hit=nearestAnyNote(lane,null);
   if(!hit){
-    /* outside the window: grey 太早/太遲 centre text, combo untouched;
-       v11: count it and feed auto-calibration with the true offset */
+    /* outside the window: no judgement, so the word does NOT change
+       (v20: only judged notes change the word); combo untouched.
+       Count it and feed auto-calibration with the true offset. */
     G.diag.outside++;
     var dt=nearestChartDt();
     if(dt===null)dt=nearestPendingDt();
-    if(dt!==null){showTimingPop(dt);
+    if(dt!==null){
       G.diag.last=(dt<0?"太早":"太遲")+" dt="+(dt<0?"":"+")+Math.round(dt*1000)+"ms";
       recordCalibSample(dt);}
     else G.diag.last="冇音符";
@@ -1782,7 +1748,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v19｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v20｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜P"+G.counts.PERFECT+" G"+G.counts.GOOD+" B"+G.counts.BAD+" M"+G.counts.MISS+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
