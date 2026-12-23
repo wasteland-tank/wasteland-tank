@@ -173,7 +173,7 @@
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
 
-    <h2 class="sec">揀歌<small>3 首原創純音樂，即時合成</small></h2>
+    <h2 class="sec">揀歌<small>3 首日文人聲歌 + 3 首原創純音樂</small></h2>
     <div id="songList"></div>
 
     <h2 class="sec">難度</h2>
@@ -268,6 +268,18 @@ var KEYS=["S","D","F","J","K","L"];
 /* Chords: root = bass midi, tones = pad midi notes.
    Melody phrases: 16 eighth-note slots (2 bars), value = scale degree or -1 rest. */
 var TRACKS=[
+ { id:"neon-heartbeat-vocal", title:"ネオン・ハートビート", en:"Neon Heartbeat", style:"日文偶像 J-Pop", bpm:150,
+   vocal:true, audio:"songs/neon-heartbeat.mp3", durationSec:90, offset:0.25, seed:1501,
+   color:"linear-gradient(140deg,#ff2e88,#ff9d2e)", glyph:"♪",
+   levels:{easy:4,normal:7,hard:10} },
+ { id:"midnight-circuit-vocal", title:"真夜中サーキット", en:"Midnight Circuit", style:"日文電子舞曲", bpm:160,
+   vocal:true, audio:"songs/midnight-circuit.mp3", durationSec:90, offset:0.37, seed:1602,
+   color:"linear-gradient(140deg,#1b2a8f,#00c2ff 65%,#ff2e88)", glyph:"夜",
+   levels:{easy:5,normal:8,hard:11} },
+ { id:"eki-no-yukaze", title:"駅の夕風", en:"Eki no Yukaze", style:"日文 City Pop", bpm:110,
+   vocal:true, audio:"songs/eki-no-yukaze.mp3", durationSec:100, offset:0.545, seed:1103,
+   color:"linear-gradient(140deg,#ff7a3d,#c94dff 70%,#2fb9ff)", glyph:"駅",
+   levels:{easy:3,normal:6,hard:9} },
  { id:"neon-heart", title:"霓虹心跳", en:"Neon Heartbeat", style:"甜美流行 Pop", bpm:128, bars:32,
    color:"linear-gradient(140deg,#ff4fa3,#b04dff)", glyph:"心",
    levels:{easy:3,normal:6,hard:9}, melodyBase:69, scale:[0,2,4,7,9,12,14,16],
@@ -356,7 +368,7 @@ $("members").innerHTML=MEMBERS.map(function(m,i){
   $("sticks").innerHTML=html;
 })();
 
-function trackDuration(t){return t.bars*4*60/t.bpm;}
+function trackDuration(t){return t.durationSec?t.durationSec:t.bars*4*60/t.bpm;}
 function fmtDur(sec){var m=Math.floor(sec/60),s=Math.round(sec%60);return m+":"+(s<10?"0":"")+s;}
 function renderSongs(){
   $("songList").innerHTML=TRACKS.map(function(t,i){
@@ -364,13 +376,13 @@ function renderSongs(){
     return '<button class="song" data-song="'+i+'" aria-pressed="'+(sel.song===i)+'">'
       +'<span class="cover" style="background:'+t.color+'">'+t.glyph+'</span>'
       +'<span class="meta"><span class="t">'+t.title+'</span> <span class="en">'+t.en+'</span>'
-      +'<span class="facts"><span>'+t.style+'</span><span>BPM '+t.bpm+'</span><span>長度 '+fmtDur(trackDuration(t))+'</span></span>'
+      +'<span class="facts"><span>'+(t.vocal?'🎤 日文人聲':'🎹 純音樂')+'</span><span>'+t.style+'</span><span>BPM '+t.bpm+'</span><span>長度 '+fmtDur(trackDuration(t))+'</span></span>'
       +(b?'<span class="best">最佳 '+b.score.toLocaleString()+' 分 · 評級 '+b.rank+'</span>'
          :'<span class="best none">未有最佳成績（'+sel.diff.toUpperCase()+'）</span>')
       +'</span></button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll(".song"),function(el){
-    el.addEventListener("click",function(){ sel.song=+el.getAttribute("data-song"); renderSongs(); renderDiffs(); });
+    el.addEventListener("click",function(){ sel.song=+el.getAttribute("data-song"); renderSongs(); renderDiffs(); preloadVocal(TRACKS[sel.song]); });
   });
 }
 function renderDiffs(){
@@ -431,6 +443,7 @@ function melodyEvents(t){
 function laneForDeg(deg,scaleLen){return Math.max(0,Math.min(5,Math.round(deg*5/Math.max(1,scaleLen-1))));}
 
 function buildChart(t,diff){
+  if(t.vocal)return buildVocalChart(t,diff);
   var secPerBeat=60/t.bpm, mel=melodyEvents(t), notes=[], reserved=[[],[],[],[],[],[]];
   function laneFree(lane,startBeat,endBeat){
     for(var i=0;i<reserved[lane].length;i++){
@@ -511,6 +524,89 @@ function buildChart(t,diff){
       [3.25,3.75].forEach(function(off,i){
         add(bar*4+off,Math.min(5,base+i*2),"tap",0);
       });
+    }
+  }
+  notes.sort(function(a,b){return a.time-b.time||a.lane-b.lane;});
+  return notes;
+}
+
+
+/* Charts for recorded vocal songs: aligned to measured beat grid (t.offset + beat*spb). */
+function buildVocalChart(t,diff){
+  var spb=60/t.bpm, offset=t.offset||0, dur=trackDuration(t);
+  var totalBeats=Math.floor((dur-2.0-offset)/spb);
+  var notes=[], reserved=[[],[],[],[],[],[]], lastLaneTime=[-9,-9,-9,-9,-9,-9];
+  var seed=t.seed+(diff==="easy"?11:diff==="normal"?23:37);
+  function rnd(){ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; }
+  function laneFree(lane,startBeat,endBeat){
+    for(var i=0;i<reserved[lane].length;i++){
+      var r=reserved[lane][i];
+      if(startBeat<r[1]+0.24&&endBeat>r[0]-0.24)return false;
+    }
+    return true;
+  }
+  function add(beat,lane,type,durBeats){
+    durBeats=durBeats||0;
+    var time=offset+beat*spb;
+    if(time<0.8||time>dur-1.2)return null;
+    if(!laneFree(lane,beat,beat+durBeats))return null;
+    if(type!=="hold"&&time-lastLaneTime[lane]<spb*0.45)return null;
+    var n={beat:beat,time:time,lane:lane,type:type,
+           dur:durBeats*spb,end:time+durBeats*spb,
+           state:"pending",headJudge:null,auto:false};
+    notes.push(n); lastLaneTime[lane]=time;
+    if(type==="hold")reserved[lane].push([beat,beat+durBeats]);
+    return n;
+  }
+  var lane=2, holdUntilBeat=-1;
+  function nextLane(){
+    var step=[-2,-1,-1,1,1,2][Math.floor(rnd()*6)];
+    lane=Math.max(0,Math.min(5,lane+step));
+    return lane;
+  }
+  for(var beat=4;beat<totalBeats;beat++){
+    var bar=Math.floor(beat/4), inBar=beat%4;
+    var frac=beat/totalBeats;
+    var chorus=(frac>=0.35&&frac<0.62)||frac>=0.78;
+    var intro=frac<0.12;
+    if(diff==="easy"&&beat<holdUntilBeat)continue;
+    var want=false;
+    if(diff==="easy"){
+      want=(inBar===0||inBar===2)&&!(intro&&inBar===2);
+      if(chorus&&inBar===3&&bar%2===1)want=true;
+    }else if(diff==="normal"){
+      want=intro?(inBar===0||inBar===2):true;
+      if(!chorus&&inBar===3&&bar%2===0)want=false;
+    }else{
+      want=true;
+    }
+    if(!want)continue;
+    var type="tap",durB=0;
+    if(inBar===0&&bar%4===3&&!intro&&(diff!=="hard"||bar%8===3)){
+      type="hold"; durB=diff==="easy"?2:1.5;
+    }else if(inBar===3&&bar%4===1&&diff!=="easy"){
+      type="flick";
+    }else if(inBar===2&&bar%4===1&&diff==="easy"&&!intro){
+      type="flick";
+    }
+    var n=add(beat,nextLane(),type,durB);
+    if(!n)n=add(beat,(lane+3)%6,"tap",0);
+    if(n&&n.type==="hold")holdUntilBeat=beat+durB;
+    /* offbeat eighths */
+    if(diff==="normal"&&chorus&&inBar!==3&&beat>=holdUntilBeat){
+      if((beat%2)===0)add(beat+0.5,nextLane(),"tap",0);
+    }
+    if(diff==="hard"&&!intro&&beat>=holdUntilBeat){
+      if(chorus||inBar===3)add(beat+0.5,nextLane(),"tap",0);
+      /* sixteenth fill at end of some chorus bars */
+      if(chorus&&inBar===3&&bar%4===2){
+        add(beat+0.25,nextLane(),"tap",0);
+        add(beat+0.75,nextLane(),"tap",0);
+      }
+    }
+    /* doubles on chorus downbeats (Normal/Hard, never during a hold) */
+    if(n&&diff!=="easy"&&chorus&&inBar===0&&type==="tap"&&beat>=holdUntilBeat){
+      if(diff==="hard"||bar%2===0)add(beat,n.lane<=2?n.lane+3:n.lane-3,"tap",0);
     }
   }
   notes.sort(function(a,b){return a.time-b.time||a.lane-b.lane;});
@@ -664,7 +760,7 @@ function newRun(track,diff){
     accSum:0,judged:0,
     laneFlash:[0,0,0,0,0,0],laneHeld:[false,false,false,false,false,false],
     particles:[],judgePop:null,failed:false,
-    audioEvents:buildAudioEvents(track),schedIdx:0,schedTimer:null,runGain:null,
+    audioEvents:track.vocal?[]:buildAudioEvents(track),schedIdx:0,schedTimer:null,runGain:null,buffer:null,source:null,
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
 }
@@ -678,11 +774,54 @@ function rawNow(){
   return G.virtual?(performance.now()-G.virtualStart)/1000:(AC?AC.currentTime-G.startCtx:0);
 }
 
+var vocalCache={id:null,buffer:null,promise:null};
+function loadVocalBuffer(track){
+  ensureAudio();
+  if(vocalCache.id===track.id&&vocalCache.buffer)return Promise.resolve(vocalCache.buffer);
+  if(vocalCache.id===track.id&&vocalCache.promise)return vocalCache.promise;
+  vocalCache={id:track.id,buffer:null,promise:null};
+  vocalCache.promise=fetch(track.audio).then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.arrayBuffer();
+  }).then(function(ab){
+    return new Promise(function(resolve,reject){
+      var p=AC.decodeAudioData(ab,resolve,reject);
+      if(p&&p.then)p.then(resolve,reject);
+    });
+  }).then(function(buf){
+    vocalCache.buffer=buf; vocalCache.promise=null;
+    return buf;
+  }).catch(function(err){
+    vocalCache.promise=null;
+    throw err;
+  });
+  return vocalCache.promise;
+}
+function preloadVocal(track){
+  if(!track||!track.vocal)return;
+  try{ loadVocalBuffer(track).catch(function(){}); }catch(e){}
+}
 function startGame(){
   ensureAudio();
   var track=TRACKS[sel.song];
+  if(track.vocal){
+    var btn=$("startBtn"), orig=btn.innerHTML;
+    btn.disabled=true; btn.textContent="⏳ 載入歌曲中…";
+    loadVocalBuffer(track).then(function(buf){
+      btn.disabled=false; btn.innerHTML=orig;
+      beginRun(track,buf);
+    }).catch(function(err){
+      btn.disabled=false; btn.textContent="⚠ 歌曲載入失敗，撳多次試吓";
+      setTimeout(function(){btn.innerHTML=orig;},2600);
+    });
+    return;
+  }
+  beginRun(track,null);
+}
+function beginRun(track,buffer){
   stopRunAudio();
   G=newRun(track,sel.diff);
+  G.buffer=buffer||null;
   $("homeScreen").style.display="none";
   $("gameScreen").classList.add("on");
   $("pauseOverlay").classList.remove("on");
@@ -695,7 +834,17 @@ function startGame(){
     G.virtual=demoMode&&AC.state!=="running";
     if(G.virtual)G.virtualStart=performance.now()+1800;
     G.schedIdx=0;
-    if(!G.virtual){
+    if(track.vocal&&G.buffer&&!G.virtual){
+      var src=AC.createBufferSource();
+      src.buffer=G.buffer;
+      src.connect(G.runGain);
+      src.onended=function(){
+        if(G&&G.state==="playing"&&rawNow()>G.duration-1.0)endRun(true);
+      };
+      src.start(G.startCtx);
+      G.source=src;
+    }
+    if(!G.virtual&&!track.vocal){
       G.schedTimer=setInterval(schedulerTick,25);
       schedulerTick();
     }
@@ -722,6 +871,11 @@ function schedulerTick(){
 function stopRunAudio(){
   if(!G)return;
   if(G.schedTimer){clearInterval(G.schedTimer);G.schedTimer=null;}
+  if(G.source){
+    try{G.source.onended=null;G.source.stop();}catch(e){}
+    try{G.source.disconnect();}catch(e){}
+    G.source=null;
+  }
   if(G.runGain){
     try{
       var g=G.runGain;
@@ -1270,7 +1424,7 @@ renderSongs(); renderDiffs(); bindSettings();
 /* demo / screenshot mode: ?demo=1&song=0&diff=normal autoplays */
 if(demoMode){
   var q=new URLSearchParams(location.search);
-  if(q.get("song")!==null)sel.song=Math.max(0,Math.min(2,+q.get("song")||0));
+  if(q.get("song")!==null)sel.song=Math.max(0,Math.min(TRACKS.length-1,+q.get("song")||0));
   if(["easy","normal","hard"].indexOf(q.get("diff"))>=0)sel.diff=q.get("diff");
   renderSongs();renderDiffs();
   setTimeout(startGame,500);
