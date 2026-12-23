@@ -154,45 +154,49 @@
   #hpTrack{flex:1;height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;border:1px solid rgba(255,255,255,.25)}
   #hpBar{height:100%;width:100%;border-radius:6px;background:linear-gradient(90deg,#19d67c,var(--mint));transition:width .18s}
   #hpBar.low{background:linear-gradient(90deg,#ff2e4d,var(--danger))}
-  #comboBox{position:absolute;right:12px;top:34%;text-align:center;pointer-events:none;z-index:6;
-    transition:opacity .15s;will-change:transform,opacity}
+  /* v16: combo/judge live directly under #gameScreen (not inside #hud),
+     z-index 4: above canvas(0)/dancers(1)/hud(2), below overlays(5). */
+  #comboBox{position:absolute;right:12px;top:34%;text-align:center;pointer-events:none;z-index:4;
+    transition:opacity .15s}
   #comboNum{font-size:60px;color:#fff;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
     text-shadow:0 0 22px rgba(255,79,163,.75),0 3px 0 rgba(0,0,0,.35)}
   #comboWord{font-size:15px;font-weight:900;letter-spacing:.42em;text-indent:.42em;color:var(--yellow);
     text-shadow:0 2px 6px rgba(0,0,0,.6)}
-  #comboBox.pop{animation:comboPop .18s ease-out}
-  @keyframes comboPop{0%{transform:scale(1.32)}100%{transform:scale(1)}}
-  #comboBox.mileflash{animation:comboMile .45s ease-out}
-  @keyframes comboMile{0%{transform:scale(1.65)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
-  #comboBox.break{animation:comboBreak .45s ease-in forwards}
   #comboBox.break #comboNum{color:#9a93b8;text-shadow:0 0 14px rgba(255,84,112,.8),0 3px 0 rgba(0,0,0,.35)}
   #comboBox.break #comboWord{color:#ff5470}
-  @keyframes comboBreak{0%{transform:scale(1.15) rotate(-2deg);opacity:1}
-    60%{transform:scale(.92) translateY(8px) rotate(2deg);opacity:.75}
-    100%{transform:scale(.8) translateY(18px);opacity:0}}
   #comboBox.m50 #comboNum{color:#35e0ff;text-shadow:0 0 24px rgba(53,224,255,.9),0 3px 0 rgba(0,0,0,.35)}
   #comboBox.m100 #comboNum{color:#ffd84d;text-shadow:0 0 26px rgba(255,216,77,.95),0 3px 0 rgba(0,0,0,.35)}
   #comboBox.m200 #comboNum{color:#ff8ac2;text-shadow:0 0 26px rgba(255,79,163,.95),0 0 44px rgba(255,216,77,.7),0 3px 0 rgba(0,0,0,.35)}
-  /* v14: DOM judgement word is primary (Sekai style). Canvas word could
-     expire between slow frames on Lam's phone; DOM + WAAPI cannot. */
-  #judgeWord{position:absolute;left:0;right:0;top:67%;text-align:center;
-    font-size:46px;font-style:italic;font-weight:900;letter-spacing:.06em;
-    z-index:7;pointer-events:none;opacity:0;will-change:transform,opacity;
-    text-shadow:0 0 18px currentColor,-2px 0 0 rgba(0,0,0,.55),2px 0 0 rgba(0,0,0,.55),
-      0 -2px 0 rgba(0,0,0,.55),0 3px 0 rgba(0,0,0,.55)}
-  #judgeWord.perfect{background:linear-gradient(90deg,#ff4fa3,#ffd84d,#3dffb0,#35e0ff,#b04dff);
-    -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;
-    filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,216,77,.65))}
+  /* v16: DOM judgement word, SOLID colours only. v14 PERFECT used
+     clip-to-text + transparent colour + filter drop-shadow; if
+     Lam's Android WebView mishandles clip, PERFECT is literally
+     transparent while solid GOOD/MISS show. No clip, no transparent
+     colour, no filter, no WAAPI: plain opacity/transform + CSS
+     transition, hidden by a setTimeout token after 1200ms. Dark pill
+     backdrop so the word reads over any background. */
+  #judgeWrap{position:absolute;left:0;right:0;top:64%;text-align:center;
+    z-index:4;pointer-events:none}
+  #judgeWord{display:inline-block;padding:4px 30px 9px;border-radius:999px;
+    background:rgba(10,5,34,.55);border:2px solid rgba(255,255,255,.28);
+    font-size:52px;font-style:italic;font-weight:900;letter-spacing:.06em;line-height:1.15;
+    opacity:0;transform:scale(.85);
+    transition:opacity .18s ease,transform .2s ease-out;
+    text-shadow:0 0 18px currentColor,-2px 0 0 rgba(0,0,0,.7),2px 0 0 rgba(0,0,0,.7),
+      0 -2px 0 rgba(0,0,0,.7),0 3px 0 rgba(0,0,0,.7),
+      -2px -2px 0 rgba(0,0,0,.7),2px -2px 0 rgba(0,0,0,.7),
+      -2px 2px 0 rgba(0,0,0,.7),2px 2px 0 rgba(0,0,0,.7)}
+  #judgeWord.perfect{color:#ffd84d}
   #judgeWord.good{color:#3dffb0}
   #judgeWord.bad{color:#b18cff}
   #judgeWord.miss{color:#ff5470}
   #judgeWord.timing{color:#cfc8e8;font-size:32px}
-  #judgeFastSlow{position:absolute;left:0;right:0;top:calc(67% + 56px);text-align:center;
+  #judgeFastSlow{margin-top:6px;text-align:center;
     font-size:17px;font-style:italic;font-weight:900;letter-spacing:.18em;
-    z-index:7;pointer-events:none;opacity:0;will-change:opacity;
-    text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 12px currentColor}
+    opacity:0;transition:opacity .18s ease;
+    text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 12px currentColor}
   #judgeFastSlow.fast{color:#35e0ff}
   #judgeFastSlow.slow{color:#ff8a5c}
+  #judgeFastSlow.test{color:#ffffff;font-style:normal;letter-spacing:.3em}
   #readyWord{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:40px;font-weight:900;letter-spacing:.1em;
     text-shadow:0 0 24px rgba(53,224,255,.8)}
 
@@ -243,7 +247,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v15 歌曲預聽</p>
+      <p class="version">版本 v16 PERFECT判定</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -265,7 +269,7 @@
       <div class="row"><div class="noteicon hold"></div><div><strong>長按</strong>：撳住音符頭，唔好放手，直至尾巴完結先放。</div></div>
       <div class="row"><div class="noteicon flick">↑↑</div><div><strong>上滑</strong>：喺嗰條軌道向上快速一撥。</div></div>
       <div class="row"><div style="flex:0 0 64px;text-align:center;font-size:20px">💗</div>
-        <div>判定分 <strong>PERFECT</strong>／<strong>GOOD</strong>／<strong>BAD</strong>：PERFECT 同 GOOD 都會累積 Combo，連續 Combo 會一直顯示喺右邊直至斷為止；BAD 同 MISS 會斷 Combo 兼扣 HP，HP 跌到 0 就演出失敗。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
+        <div>判定分 <strong>PERFECT</strong>（±140ms）／<strong>GOOD</strong>（±280ms）／<strong>BAD</strong>（±800ms）：PERFECT 同 GOOD 都會累積 Combo，連續 Combo 會一直顯示喺右邊直至斷為止；BAD 同 MISS 會斷 Combo 兼扣 HP，HP 跌到 0 就演出失敗。電腦可以用鍵盤 <kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 對應六條軌道。</div></div>
     </div>
 
     <h2 class="sec">設定</h2>
@@ -300,11 +304,10 @@
       <button id="pauseBtn" aria-label="暫停">❚❚</button>
     </div>
     <div id="hpWrap"><span class="hpLabel">HP</span><div id="hpTrack"><div id="hpBar"></div></div></div>
-    <div id="comboBox" style="opacity:0"><div id="comboNum">0</div><div id="comboWord">COMBO</div></div>
-    <div id="judgeWord"></div>
-    <div id="judgeFastSlow"></div>
     <div id="readyWord"></div>
   </div>
+  <div id="comboBox" style="opacity:0"><div id="comboNum">0</div><div id="comboWord">COMBO</div></div>
+  <div id="judgeWrap"><div id="judgeWord"></div><div id="judgeFastSlow"></div></div>
 
   <div class="overlay" id="pauseOverlay">
     <div class="sheet">
@@ -384,8 +387,8 @@ var TRACKS=[
 ];
 var DIFFS=[["easy","Easy 簡單"],["normal","Normal 普通"],["hard","Hard 困難"]];
 var JUDGES={
-  PERFECT:{win:0.100,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
-  GOOD:   {win:0.200,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
+  PERFECT:{win:0.140,score:1000,acc:1,  hp:1.2, color:"#ffd84d"},
+  GOOD:   {win:0.280,score:600, acc:0.6,hp:0.6, color:"#3dffb0"},
   BAD:    {win:0.800,score:100, acc:0.2,hp:-2,  color:"#b18cff"},
   MISS:   {win:Infinity,score:0,acc:0,  hp:-3,  color:"#ff5470"}
 };
@@ -857,9 +860,10 @@ function beginRun(track,buffer,countIdx){
   $("resultOverlay").classList.remove("on");
   $("hudTitle").textContent=track.title+" · "+sel.diff.toUpperCase()+" Lv."+track.levels[sel.diff];
   var cb0=$("comboBox"); cb0.className=""; cb0.id="comboBox"; cb0.style.opacity=0;
-  ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);if(je.getAnimations)je.getAnimations().forEach(function(a){a.cancel();});je.style.opacity=0;je.textContent="";});
+  ["judgeWord","judgeFastSlow"].forEach(function(id){var je=$(id);je._judgeToken=(je._judgeToken||0)+1;if(je._judgeTimer)clearTimeout(je._judgeTimer);je.style.opacity=0;je.textContent="";});
   resize(); updateHUD();
   var begin=function(){
+    showJudgeTest(); /* v16: flash PERFECT at READY so Lam sees the word renders before any note */
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
     /* v12 lead-in 3.4s: countdown voice (2.4-2.84s) at +0.3s fits
        before the song starts at rawNow()=0 */
@@ -944,18 +948,39 @@ function judgeFor(dt){
   if(a<=JUDGES.BAD.win)return"BAD";
   return null;
 }
-/* v14 Sekai-style DOM judgement: updated synchronously in the input
-   handler and animated by WAAPI, so it shows even if the next canvas
-   frame is late. Pop 1.35->1, hold, fade after ~650ms, total ~950ms. */
-function animateJudgeEl(el){
-  if(el.getAnimations)el.getAnimations().forEach(function(a){a.cancel();});
+/* v16 Sekai-style DOM judgement: updated synchronously in the input
+   handler. Plain style opacity + transform scale via CSS transition
+   (no WAAPI, nothing can hold opacity at 0); a setTimeout token hides
+   it after 1200ms, and a newer judgement supersedes the old timer. */
+function showJudgeEl(el){
+  var token=(el._judgeToken||0)+1;
+  el._judgeToken=token;
+  if(el._judgeTimer)clearTimeout(el._judgeTimer);
+  el.style.transition="none";
   el.style.opacity=1;
-  if(el.animate)el.animate([
-    {transform:"scale(1.35)",opacity:1},
-    {transform:"scale(1)",opacity:1,offset:0.16},
-    {transform:"scale(1)",opacity:1,offset:0.68},
-    {transform:"scale(1)",opacity:0}
-  ],{duration:950,easing:"ease-out",fill:"forwards"});
+  el.style.transform="scale(1.28)";
+  void el.offsetWidth; /* commit the pop start before transitioning */
+  el.style.transition="";
+  el.style.transform="scale(1)";
+  el._judgeTimer=setTimeout(function(){
+    if(el._judgeToken===token)el.style.opacity=0;
+  },1200);
+}
+function hideJudgeEl(el){
+  el._judgeToken=(el._judgeToken||0)+1;
+  if(el._judgeTimer)clearTimeout(el._judgeTimer);
+  el.style.opacity=0;
+  el.textContent="";
+}
+/* v16 self-test: flash PERFECT once during the countdown lead-in so
+   Lam immediately sees the judgement word renders on his phone;
+   replaced by the first real judgement. */
+function showJudgeTest(){
+  showJudge("PERFECT",0);
+  var fs=$("judgeFastSlow");
+  fs.textContent="判定顯示測試";
+  fs.className="test";
+  showJudgeEl(fs);
 }
 function showJudge(word,dt){
   G.timingPop=null;
@@ -966,16 +991,15 @@ function showJudge(word,dt){
   el.textContent=word;
   el.className=word.toLowerCase();
   el.style.color="";
-  animateJudgeEl(el);
+  showJudgeEl(el);
   /* Sekai FAST/SLOW under the word */
   var fs=$("judgeFastSlow");
   if(word!=="MISS"&&typeof dt==="number"&&Math.abs(dt)>=0.015){
     fs.textContent=(dt<0?"FAST ":"SLOW ")+Math.round(Math.abs(dt)*1000)+"ms";
     fs.className=dt<0?"fast":"slow";
-    animateJudgeEl(fs);
+    showJudgeEl(fs);
   }else{
-    if(fs.getAnimations)fs.getAnimations().forEach(function(a){a.cancel();});
-    fs.style.opacity=0;fs.textContent="";
+    hideJudgeEl(fs);
   }
 }
 /* tap outside window: grey 太早/太遲 in the same DOM judge spot */
@@ -983,10 +1007,8 @@ function showTimingPop(dt){
   var el=$("judgeWord");
   el.textContent=(dt<0?"太早 ":"太遲 ")+Math.round(Math.abs(dt)*1000)+" ms";
   el.className="timing";el.style.color="";
-  animateJudgeEl(el);
-  var fs=$("judgeFastSlow");
-  if(fs.getAnimations)fs.getAnimations().forEach(function(a){a.cancel();});
-  fs.style.opacity=0;fs.textContent="";
+  showJudgeEl(el);
+  hideJudgeEl($("judgeFastSlow"));
 }
 function burst(lane,judge,small){
   var geo=laneGeometry(),x=geo.center(lane,geo.judgeY),y=geo.judgeY;
@@ -1333,16 +1355,10 @@ function updateHUD(){
     cb.classList.toggle("m200",G.combo>=200);
     $("comboNum").textContent=G.combo;
     cb.style.opacity=1;
-    if(G.combo>prev){
-      var mile=(G.combo===50||G.combo===100||G.combo===200);
-      cb.classList.remove("pop","mileflash"); void cb.offsetWidth;
-      cb.classList.add(mile?"mileflash":"pop");
-    }
   }else if(prev>=2&&G.combo===0){
-    /* combo broke: show the lost number shattering/fading, then hide */
+    /* combo broke: show the lost number briefly (opacity only), then hide */
     $("comboNum").textContent=prev;
-    cb.classList.remove("pop","mileflash","m50","m100","m200","break");
-    void cb.offsetWidth;
+    cb.classList.remove("m50","m100","m200","break");
     cb.style.opacity=1; cb.classList.add("break");
     var runRef=G;
     setTimeout(function(){ if(G===runRef&&G.combo<2){cb.style.opacity=0;cb.classList.remove("break");} },470);
@@ -1731,7 +1747,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v15｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v16｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
