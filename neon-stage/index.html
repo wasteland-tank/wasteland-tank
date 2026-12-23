@@ -198,6 +198,14 @@
   .rdiag{margin-top:12px;padding:9px 10px;border-radius:12px;background:rgba(53,224,255,.08);
     border:1px solid rgba(53,224,255,.28);color:#cfeeff;font-size:12.5px;font-weight:700;
     line-height:1.55;word-break:break-all}
+  .charsel{display:flex;gap:8px}
+  .charcard{flex:1;min-width:0;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.14);
+    border-radius:16px;padding:8px 2px 7px;cursor:pointer;color:#fff;font:inherit;text-align:center;
+    transition:border-color .15s,box-shadow .15s,background .15s}
+  .charcard img{width:100%;height:clamp(64px,17vw,92px);object-fit:contain;object-position:50% 100%;display:block}
+  .charcard .cn{font-size:14px;font-weight:900;margin-top:3px}
+  .charcard .cr{font-size:11px;color:var(--muted);font-weight:700}
+  .charcard.sel{background:rgba(255,255,255,.12)}
   .version{text-align:center;color:var(--muted);font-size:12px;font-weight:700;margin:10px 0 2px;letter-spacing:.06em}
   @media (min-width:700px){ .wrap{padding-top:26px} }
 </style>
@@ -211,7 +219,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v11 判定校準</p>
+      <p class="version">版本 v13 音符顏色</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -221,6 +229,9 @@
 
     <h2 class="sec">難度</h2>
     <div class="diffs" id="diffRow" role="group" aria-label="難度"></div>
+
+    <h2 class="sec">揀角色<small>開場配音＋cut-in 由佢做，撳吓試聽</small></h2>
+    <div class="charsel" id="charSel" role="group" aria-label="揀角色"></div>
 
     <button class="startbtn" id="startBtn">▶&nbsp; 開始演出</button>
 
@@ -245,6 +256,8 @@
         <input type="range" id="setSfx" min="0" max="100" step="5"><span class="val" id="valSfx"></span></div>
       <div class="setrow"><label>震動</label>
         <button class="toggle" id="setVibrate" aria-pressed="true">開</button></div>
+      <div class="setrow"><label>角色配音</label>
+        <button class="toggle" id="setVoice" aria-pressed="true">開</button></div>
       <p class="hint">判定偏移：如果覺得成日撳得太早／太遲先中，可以微調 ±100ms。設定同最佳成績會儲存喺呢部裝置。</p>
     </div>
   </div>
@@ -302,11 +315,11 @@
 "use strict";
 /* ============================== data ============================== */
 var MEMBERS=[
-  {name:"小霓",role:"主唱",color:"#ff4fa3",img:"characters/xiaoni.png"},
-  {name:"星澄",role:"舞蹈",color:"#35e0ff",img:"characters/xingcheng.png"},
-  {name:"洛兒",role:"Rap",color:"#9b6bff",img:"characters/luoer.png"},
-  {name:"米菈",role:"鍵盤",color:"#ffd84d",img:"characters/mila.png"},
-  {name:"晴音",role:"結他",color:"#3dffb0",img:"characters/qingyin.png"}
+  {name:"小霓",role:"主唱",color:"#ff4fa3",img:"characters/xiaoni.png",voice:"xiaoni"},
+  {name:"星澄",role:"舞蹈",color:"#35e0ff",img:"characters/xingcheng.png",voice:"xingcheng"},
+  {name:"洛兒",role:"Rap",color:"#9b6bff",img:"characters/luoer.png",voice:"luoer"},
+  {name:"米菈",role:"鍵盤",color:"#ffd84d",img:"characters/mila.png",voice:"mila"},
+  {name:"晴音",role:"結他",color:"#3dffb0",img:"characters/qingyin.png",voice:"qingyin"}
 ];
 var LANE_COLORS=["#ff4fa3","#ff9d2e","#ffd84d","#3dffb0","#35e0ff","#9b6bff"];
 var KEYS=["S","D","F","J","K","L"];
@@ -353,7 +366,7 @@ var JUDGES={
 };
 
 /* ============================== settings / best ============================== */
-var settings={speed:6.5,offset:0,music:80,sfx:80,vibrate:true};
+var settings={speed:6.5,offset:0,music:80,sfx:80,vibrate:true,voice:true,char:0};
 var best={};
 try{
   var s=JSON.parse(localStorage.getItem("neon-stage-settings")||"null");
@@ -419,6 +432,31 @@ function renderDiffs(){
     el.addEventListener("click",function(){ sel.diff=el.getAttribute("data-diff"); renderSongs(); renderDiffs(); });
   });
 }
+function selectedChar(){
+  var i=+settings.char;
+  return (i>=0&&i<MEMBERS.length)?i:0;
+}
+function renderCharSel(){
+  var selI=selectedChar();
+  $("charSel").innerHTML=MEMBERS.map(function(m,i){
+    var on=i===selI;
+    return '<button class="charcard'+(on?" sel":"")+'" data-char="'+i+'" aria-pressed="'+on+'"'
+      +(on?' style="border-color:'+m.color+';box-shadow:0 0 0 2px '+m.color+',0 0 18px '+m.color+'"':"")
+      +'><img src="'+m.img+'" alt="'+m.name+'" onerror="this.style.display=\'none\'">'
+      +'<div class="cn" style="color:'+m.color+'">'+m.name+(on?" ★":"")+'</div>'
+      +'<div class="cr">'+m.role+'</div></button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".charcard"),function(el){
+    el.addEventListener("click",function(){
+      settings.char=+el.getAttribute("data-char");
+      saveSettings(); renderCharSel();
+      /* preview her skill voice (user gesture: safe to resume audio) */
+      ensureAudio();
+      if(AC.state==="suspended")AC.resume();
+      loadVoice("skill",settings.char).then(function(){ playVoice("skill",settings.char); });
+    });
+  });
+}
 function bindSettings(){
   function sync(){
     $("setSpeed").value=settings.speed; $("valSpeed").textContent=(+settings.speed).toFixed(1);
@@ -427,6 +465,8 @@ function bindSettings(){
     $("setSfx").value=settings.sfx; $("valSfx").textContent=settings.sfx+"%";
     $("setVibrate").setAttribute("aria-pressed",settings.vibrate);
     $("setVibrate").textContent=settings.vibrate?"開":"關";
+    $("setVoice").setAttribute("aria-pressed",settings.voice);
+    $("setVoice").textContent=settings.voice?"開":"關";
   }
   $("setSpeed").addEventListener("input",function(e){settings.speed=+e.target.value;saveSettings();sync();});
   $("setOffset").addEventListener("input",function(e){settings.offset=+e.target.value;saveSettings();sync();});
@@ -435,6 +475,9 @@ function bindSettings(){
   $("setVibrate").addEventListener("click",function(){
     settings.vibrate=!settings.vibrate;saveSettings();sync();
     if(settings.vibrate&&navigator.vibrate)navigator.vibrate(30);
+  });
+  $("setVoice").addEventListener("click",function(){
+    settings.voice=!settings.voice;saveSettings();sync();
   });
   sync();
 }
@@ -567,6 +610,51 @@ function sfxHit(lane,judge){
 }
 function sfxFlick(){ if(AC&&AC.state==="running")noise(sfxGain,AC.currentTime,0.14,0.14,"bandpass",2600); }
 
+/* v12 character Japanese voices (voices/count-*.mp3 さん、に、いち、スタート
+   + voices/skill-*.mp3 skill shouts, one distinct voice per member).
+   Buffers fetch+decode cached; any failure is silent. */
+var voiceBufs={count:[null,null,null,null,null],skill:[null,null,null,null,null]};
+var voiceLoads={};
+function loadVoice(kind,idx){
+  if(voiceBufs[kind][idx])return Promise.resolve(voiceBufs[kind][idx]);
+  var key=kind+":"+idx;
+  if(voiceLoads[key])return voiceLoads[key];
+  ensureAudio();
+  voiceLoads[key]=fetch("voices/"+kind+"-"+MEMBERS[idx].voice+".mp3").then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.arrayBuffer();
+  }).then(function(ab){
+    return new Promise(function(resolve,reject){
+      var p=AC.decodeAudioData(ab,resolve,reject);
+      if(p&&p.then)p.then(resolve,reject);
+    });
+  }).then(function(buf){
+    voiceBufs[kind][idx]=buf; delete voiceLoads[key];
+    return buf;
+  }).catch(function(){ delete voiceLoads[key]; return null; });
+  return voiceLoads[key];
+}
+function preloadVoices(){
+  for(var i=0;i<MEMBERS.length;i++){ loadVoice("count",i); loadVoice("skill",i); }
+}
+/* play a decoded voice through sfxGain (follows 音效音量); when=AC time */
+function playVoice(kind,idx,when){
+  if(!settings.voice||demoMode||!AC||AC.state!=="running")return;
+  var buf=voiceBufs[kind][idx];
+  if(!buf){ loadVoice(kind,idx); return; } /* not ready: warm cache, skip */
+  try{
+    var src=AC.createBufferSource(); src.buffer=buf;
+    var g=AC.createGain(); g.gain.value=0.95;
+    src.connect(g); g.connect(sfxGain);
+    src.start(when||AC.currentTime);
+    if(G){ G.voiceSources.push(src);
+      src.onended=function(){ try{src.disconnect();g.disconnect();}catch(e){} }; }
+  }catch(e){}
+}
+/* countdown + opening cut-in character = home-screen selection
+   (default 小霓); milestone cut-in cycle also starts from her */
+function nextCountIdx(){ return selectedChar(); }
+
 /* ============================== game state ============================== */
 var demoMode=/[?&]demo=1/.test(location.search);
 var G=null;
@@ -594,7 +682,7 @@ function newRun(track,diff){
     laneFlash:[0,0,0,0,0,0],hitFlash:[null,null,null,null,null,null],laneHeld:[false,false,false,false,false,false],
     particles:[],rings:[],missMarks:[],tapMarks:[],edgeFlash:null,judgePop:null,timingPop:null,failed:false,
     diag:{raw:0,accepted:0,outside:0,last:"未撳"},calib:0,calibSamples:[],calibPop:null,
-    runGain:null,buffer:null,source:null,missFreezeUntil:0,
+    runGain:null,buffer:null,source:null,missFreezeUntil:0,countIdx:0,voiceSources:[],
     approach:Math.max(0.85,2.6-settings.speed*0.16)
   };
 }
@@ -650,18 +738,24 @@ function startGame(){
   var track=TRACKS[sel.song];
   var btn=$("startBtn"), orig=btn.innerHTML;
   btn.disabled=true; btn.textContent="⏳ 載入歌曲中…";
-  loadVocalBuffer(track).then(function(buf){
+  var countIdx=nextCountIdx();
+  preloadVoices(); /* skill shouts ready long before combo 30 */
+  var voiceReady=Promise.race([loadVoice("count",countIdx),
+    new Promise(function(res){ setTimeout(res,2500); })]);
+  Promise.all([loadVocalBuffer(track),voiceReady]).then(function(res){
+    var buf=res[0];
     btn.disabled=false; btn.innerHTML=orig;
-    beginRun(track,buf);
+    beginRun(track,buf,countIdx);
   }).catch(function(err){
     btn.disabled=false; btn.textContent="⚠ 歌曲載入失敗，撳多次試吓";
     setTimeout(function(){btn.innerHTML=orig;},2600);
   });
 }
-function beginRun(track,buffer){
+function beginRun(track,buffer,countIdx){
   stopRunAudio();
   G=newRun(track,sel.diff);
   G.buffer=buffer||null;
+  G.countIdx=(typeof countIdx==="number")?countIdx:0;
   $("homeScreen").style.display="none";
   $("gameScreen").classList.add("on");
   $("pauseOverlay").classList.remove("on");
@@ -671,9 +765,12 @@ function beginRun(track,buffer){
   resize(); updateHUD();
   var begin=function(){
     G.runGain=AC.createGain(); G.runGain.gain.value=1; G.runGain.connect(musicGain);
-    G.startCtx=AC.currentTime+1.8;
+    /* v12 lead-in 3.4s: countdown voice (2.4-2.84s) at +0.3s fits
+       before the song starts at rawNow()=0 */
+    G.startCtx=AC.currentTime+3.4;
     G.virtual=demoMode&&AC.state!=="running";
-    if(G.virtual)G.virtualStart=performance.now()+1800;
+    if(G.virtual)G.virtualStart=performance.now()+3400;
+    if(!G.virtual)playVoice("count",G.countIdx,AC.currentTime+0.3);
     if(G.buffer&&!G.virtual){
       var src=AC.createBufferSource();
       src.buffer=G.buffer;
@@ -695,6 +792,11 @@ function beginRun(track,buffer){
 }
 function stopRunAudio(){
   if(!G)return;
+  (G.voiceSources||[]).forEach(function(src){
+    try{src.onended=null;src.stop();}catch(e){}
+    try{src.disconnect();}catch(e){}
+  });
+  G.voiceSources=[];
   if(G.source){
     try{G.source.onended=null;G.source.stop();}catch(e){}
     try{G.source.disconnect();}catch(e){}
@@ -1283,7 +1385,7 @@ function drawLanes(geo,now){
     var pop=hfPop?1+0.4*Math.max(0,1-(tNow-hfPop.at)/200):1;
     roundRect(x-lw*0.42*pop,geo.judgeY-13*pop,lw*0.84*pop,26*pop,13*pop);
     c.fillStyle=held?hexA(LANE_COLORS[l2],0.85):"rgba(255,255,255,0.10)";c.fill();
-    c.strokeStyle=LANE_COLORS[l2];c.lineWidth=2.4;c.stroke();
+    c.strokeStyle=held?LANE_COLORS[l2]:"rgba(160,240,255,0.75)";c.lineWidth=held?2.6:1.8;c.shadowColor=held?LANE_COLORS[l2]:"#35e0ff";c.shadowBlur=held?12:6;c.stroke();c.shadowBlur=0;
     var hf2=G.hitFlash[l2];
     if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/480);
       if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.3+(1-ha)*lw*0.55,0,Math.PI*2);
@@ -1315,13 +1417,13 @@ function drawNotes(geo,now){
     var wH=geo.laneW(yHead)*0.52,wE=geo.laneW(Math.max(yEnd,geo.topY))*0.52;
     c.beginPath();
     c.moveTo(xE-wE/2,yEnd);c.lineTo(xE+wE/2,yEnd);c.lineTo(xH+wH/2,yHead);c.lineTo(xH-wH/2,yHead);c.closePath();
-    c.fillStyle=hexA(LANE_COLORS[n.lane],n.state==="holding"?0.75:0.42);c.fill();
-    c.strokeStyle=hexA(LANE_COLORS[n.lane],0.9);c.lineWidth=2;c.stroke();
+    c.fillStyle=n.state==="holding"?"rgba(61,255,176,0.72)":"rgba(61,255,176,0.40)";c.shadowColor="#3dffb0";c.shadowBlur=n.state==="holding"?16:8;c.fill();c.shadowBlur=0;
+    c.strokeStyle="rgba(140,255,210,0.9)";c.lineWidth=2;c.stroke();
     /* end cap */
     if(dtEnd>0){
       var lwE=geo.laneW(Math.max(yEnd,geo.topY));
       roundRect(xE-lwE*0.4,yEnd-9,lwE*0.8,18,9);
-      c.fillStyle="#fff";c.fill();c.strokeStyle=LANE_COLORS[n.lane];c.lineWidth=3;c.stroke();
+      c.fillStyle="#eafff5";c.shadowColor="#3dffb0";c.shadowBlur=12;c.fill();c.shadowBlur=0;c.strokeStyle="#1fd98a";c.lineWidth=3;c.stroke();
     }
   });
   /* heads */
@@ -1332,22 +1434,42 @@ function drawNotes(geo,now){
     if(dt>G.approach||dt<-(JUDGES.BAD.win+0.05))return;
     var y=noteY(geo,dt),x=geo.center(n.lane,y),lw=geo.laneW(y);
     var w=lw*0.86,hgt=Math.max(17,Math.min(30,lw*0.42));
-    var col=LANE_COLORS[n.lane];
-    c.shadowColor=col;c.shadowBlur=15;
+    /* v13 Sekai palette: tap pale cyan/white, hold green, flick gold */
+    var isFlick=n.type==="flick", isHold=n.type==="hold";
+    var glowCol=isFlick?"#ffd93b":isHold?"#3dffb0":"#35e0ff";
+    c.shadowColor=glowCol;c.shadowBlur=isFlick?22:15;
     roundRect(x-w/2,y-hgt/2,w,hgt,hgt/2);
     var g=c.createLinearGradient(0,y-hgt/2,0,y+hgt/2);
-    if(n.type==="flick"){g.addColorStop(0,"#fff6cf");g.addColorStop(1,"#ffd84d");}
-    else{g.addColorStop(0,"#ffffff");g.addColorStop(0.45,"#ffe9f4");g.addColorStop(1,col);}
+    if(isFlick){g.addColorStop(0,"#fffbe8");g.addColorStop(0.35,"#ffe95c");g.addColorStop(1,"#ffb52e");}
+    else if(isHold){g.addColorStop(0,"#ffffff");g.addColorStop(0.4,"#baffdf");g.addColorStop(1,"#1fd98a");}
+    else{g.addColorStop(0,"#ffffff");g.addColorStop(0.45,"#d8f7ff");g.addColorStop(1,"#7fe3ff");}
     c.fillStyle=g;c.fill();
+    /* white core stripe */
     c.shadowBlur=0;
-    c.strokeStyle=n.type==="flick"?"#ff9d2e":col;c.lineWidth=3.4;c.stroke();
-    if(n.type==="flick"){
-      c.fillStyle="#8a5200";c.font="900 "+Math.round(hgt*0.85)+"px system-ui,sans-serif";
-      c.textAlign="center";c.textBaseline="middle";
-      c.fillText("↑",x,y+1);
-    }else{
-      c.fillStyle=col;
-      c.beginPath();c.arc(x,y,Math.max(3.4,hgt*0.17),0,6.29);c.fill();
+    roundRect(x-w*0.36,y-hgt*0.16,w*0.72,hgt*0.32,hgt*0.16);
+    c.fillStyle="rgba(255,255,255,0.9)";c.fill();
+    c.strokeStyle=isFlick?"#ff9d2e":isHold?"#1fd98a":"#35c8e8";c.lineWidth=3.4;
+    roundRect(x-w/2,y-hgt/2,w,hgt,hgt/2);c.stroke();
+    if(isFlick){
+      /* big gold upward chevron floating above the bar, like the
+         reference screenshot; bobs/pulses, grows as it approaches */
+      var tNow=performance.now();
+      var near=Math.max(0,Math.min(1,1-dt/G.approach));
+      var bob=Math.sin(tNow/160+n.lane)*3;
+      var cw=w*(0.62+0.18*near), ch=cw*0.52, thick=Math.max(6,ch*0.34);
+      var cy=y-hgt/2-ch*0.55+bob;
+      c.beginPath();
+      c.moveTo(x-cw/2,cy+ch/2);
+      c.lineTo(x,cy-ch/2);
+      c.lineTo(x+cw/2,cy+ch/2);
+      c.strokeStyle="#ffd93b";c.lineWidth=thick;
+      c.lineCap="round";c.lineJoin="round";
+      c.shadowColor="#ffb52e";c.shadowBlur=18+10*near;
+      c.stroke();
+      c.shadowBlur=0;
+      c.beginPath();
+      c.moveTo(x-cw/2,cy+ch/2);c.lineTo(x,cy-ch/2);c.lineTo(x+cw/2,cy+ch/2);
+      c.strokeStyle="rgba(255,251,220,0.95)";c.lineWidth=Math.max(2,thick*0.36);c.stroke();
     }
   });
 }
@@ -1403,7 +1525,8 @@ function frame(ts){
   if(G){
     $("progressBar").style.width=Math.max(0,Math.min(100,raw/G.duration*100))+"%";
     var rw=$("readyWord");
-    if(raw<-0.05&&G.state==="playing")rw.textContent=raw<-1.2?"READY…":raw<-0.6?"3 · 2 · 1":"GO!";
+    if(G.state==="playing"&&raw<0.45)
+      rw.textContent=raw<-3.1?"READY…":raw<-2.3?"3":raw<-1.5?"2":raw<-0.7?"1":"スタート！";
     else rw.textContent="";
     if(G.judgePop){
       var age=(performance.now()-G.judgePop.at)/1000;
@@ -1483,7 +1606,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v11｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v13｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜上次："+G.diag.last+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
@@ -1511,15 +1634,17 @@ var CUTIN_SKILLS=["舞台閃耀","星光回復","節拍爆發","夢幻和聲","�
 var CUTIN_MILES=[30,50,100,150,200];
 var cutinImgs=MEMBERS.map(function(m){var im=new Image();im.src=m.img;return im;});
 var cutIn={run:null,idx:-1,at:-1e9,next:0,shown:{},started:false};
-function triggerCutIn(nowMs){
+function triggerCutIn(nowMs,opening){
   cutIn.idx=cutIn.next%MEMBERS.length; cutIn.next++;
   cutIn.at=nowMs;
+  /* milestone cut-in shouts the skill; opening already has countdown voice */
+  if(!opening)playVoice("skill",cutIn.idx);
 }
 function drawCutIn(){
   if(!G||G.state!=="playing")return;
   var c=ctx2d,w=view.w,h=view.h,nowMs=performance.now();
-  if(cutIn.run!==G)cutIn={run:G,idx:-1,at:-1e9,next:0,shown:{},started:false};
-  if(!cutIn.started&&rawNow()>=-0.05){cutIn.started=true;triggerCutIn(nowMs);}
+  if(cutIn.run!==G)cutIn={run:G,idx:-1,at:-1e9,next:(G.countIdx||0),shown:{},started:false};
+  if(!cutIn.started&&rawNow()>=-0.05){cutIn.started=true;triggerCutIn(nowMs,true);}
   for(var i=0;i<CUTIN_MILES.length;i++){
     var m=CUTIN_MILES[i];
     if(G.combo>=m&&!cutIn.shown[m]){cutIn.shown[m]=true;triggerCutIn(nowMs);}
@@ -1710,7 +1835,7 @@ $("quitBtn").addEventListener("click",quitToHome);
 $("retryBtn").addEventListener("click",startGame);
 $("backBtn").addEventListener("click",quitToHome);
 
-renderSongs(); renderDiffs(); bindSettings();
+renderSongs(); renderDiffs(); renderCharSel(); bindSettings();
 
 /* demo / screenshot mode: ?demo=1&song=0&diff=normal autoplays */
 if(demoMode){
