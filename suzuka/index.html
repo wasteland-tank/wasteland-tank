@@ -81,6 +81,17 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
 @media (max-height:500px){.topbtns button{padding:5px 8px;font-size:12px}#timeBox{min-width:150px;padding:5px 9px}
  #progBox{min-width:175px;padding:5px 9px}#progBox .t{font-size:24px!important}#dash{width:235px;padding:5px 10px}
  #gear{font-size:40px}#speed{font-size:34px}#joy{width:118px;height:118px}#joyKnob{width:52px;height:52px}.tbtn{width:72px;height:72px}.tbtn.gas,.tbtn.brake{width:82px;height:82px}}
+#orientHint{display:none;color:#ffd76a;font-weight:800}
+@media (orientation:portrait) and (max-width:600px){
+ #orientHint{display:inline}
+ #timeBox{left:8px;min-width:0;width:43vw;padding:6px 9px}#timeBox .brand{font-size:14px}#timeBox .row{font-size:11px;gap:6px}
+ #progBox{right:8px;min-width:0;width:47vw;padding:6px 9px}#progBox .t{font-size:24px!important}#cornerDist{font-size:11px}
+ .topbtns{top:calc(112px + env(safe-area-inset-top));max-width:94vw;gap:5px}
+ .topbtns button{padding:6px 9px;font-size:12px}
+ #msg{top:23%;font-size:30px}#warn{top:19.5%;font-size:17px}
+ #dash{right:8px;width:47vw;padding:6px 10px}#speed{font-size:30px}#gear{font-size:34px}
+ #minimap{left:8px;width:104px;height:82px}
+}
 #err{position:fixed;left:8px;bottom:8px;z-index:50;color:#ff8a7a;font-size:12px;max-width:90vw;white-space:pre-wrap}
 #testout{position:fixed;inset:auto 8px 8px 8px;z-index:60;background:#000;color:#7dffb0;font:12px monospace;padding:8px;display:none;white-space:pre-wrap;max-height:60vh;overflow:auto}
 </style></head><body>
@@ -115,9 +126,9 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v4</div>
- <div class="desc"><b>suzuka-v4 賽車精雕版</b>：雕塑化銀黑薄荷綠車身、拉花貼花、輪蓋煞車碟、頭盔軚盤細節，左下改用類比 joystick 轉向。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台銀黑薄荷綠方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
- <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v5</div>
+ <div class="desc"><b>suzuka-v5 賽道淨空版</b>：修正維修站大樓橫跨賽道、龍門柱搬出護欄外，直屏座艙鏡頭同 HUD 重新排版，路面唔再被建築擋住。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台銀黑薄荷綠方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
  <div id="tiltStatus"></div>
@@ -171,11 +182,11 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xb4d2e8,850,3400);
+scene.fog=new THREE.Fog(0x9fc4e2,1050,3900);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,6000);
 // sky dome gradient + sun glow via canvas equirect (also environment for paint reflections)
 function makeSkyTex(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');
- const gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'#174a8a');gr.addColorStop(0.3,'#3f7fbf');gr.addColorStop(0.46,'#8fc0e4');gr.addColorStop(0.52,'#d9ecf7');gr.addColorStop(0.56,'#a8bf92');gr.addColorStop(1,'#5d7a4a');
+ const gr=g.createLinearGradient(0,0,0,1024);gr.addColorStop(0,'#174a8a');gr.addColorStop(0.3,'#3f7fbf');gr.addColorStop(0.42,'#6fa8d8');gr.addColorStop(0.5,'#b9d9ee');gr.addColorStop(0.535,'#e6f2f8');gr.addColorStop(0.56,'#a8bf92');gr.addColorStop(1,'#5d7a4a');
  g.fillStyle=gr;g.fillRect(0,0,2048,1024);
  const sg=g.createRadialGradient(1480,300,8,1480,300,210);sg.addColorStop(0,'rgba(255,252,230,1)');sg.addColorStop(0.1,'rgba(255,240,190,.95)');sg.addColorStop(1,'rgba(255,240,190,0)');
  g.fillStyle=sg;g.fillRect(0,0,2048,1024);
@@ -405,9 +416,9 @@ function grandstand(u,side,dist,len){const i=Math.floor(u*N)%N,p=SAMP[i],n=NOR[i
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.5),
    new THREE.MeshStandardMaterial({color:flagCols[fi%4],side:THREE.DoubleSide,roughness:.9}));
   fl.position.set(fx2+1.3,20.6,-19);fl.rotation.y=0.35;grp.add(fl);}
- scene.add(grp);}
+ grp.name='grandstand';scene.add(grp);}
 function mintRoofMat(){return new THREE.MeshStandardMaterial({color:0x1d6b57,roughness:.5,metalness:.3});}
-grandstand(0.004,-1,36,150);grandstand(0.12,1,42,100);grandstand(0.055,-1,38,110);grandstand(0.46,-1,36,95);
+grandstand(0.004,-1,36,150);grandstand(0.12,1,54,70);grandstand(0.055,-1,38,110);grandstand(0.46,1,46,72);
 grandstand(0.645,1,40,105);grandstand(0.93,-1,36,95);grandstand(0.20,1,38,95);grandstand(0.985,1,38,110);
 (function(){const pos=new Float32Array(crowdPts.length*3),col=new Float32Array(crowdPts.length*3),c=new THREE.Color();
  crowdPts.forEach((p,i)=>{pos.set([p.x,p.y,p.z],i*3);c.setHSL(Math.random(),0.65,0.45+Math.random()*0.3);col.set([c.r,c.g,c.b],i*3);});
@@ -416,22 +427,23 @@ grandstand(0.645,1,40,105);grandstand(0.93,-1,36,95);grandstand(0.20,1,38,95);gr
  if(crowdPts.length)scene.add(new THREE.Points(geo,new THREE.PointsMaterial({size:1.15,vertexColors:true})));})();
 // pit building + start gantry
 (function(){const i=10,p=SAMP[i],n=NOR[i],t=TAN[i];
- const pit=new THREE.Group();pit.position.copy(p).addScaledVector(n,-30);pit.position.y=p.y;
- pit.rotation.y=Math.atan2(t.x,t.z)+Math.PI;
+ const pit=new THREE.Group();pit.name='pitBuilding';pit.position.copy(p).addScaledVector(n,-34);pit.position.y=p.y;
+ pit.rotation.y=Math.atan2(t.x,t.z)-Math.PI/2; // v5: 150m length along main straight, front face (+Z local) toward track, nearest face 24m from centreline
  const body=new THREE.Mesh(new THREE.BoxGeometry(150,13,20),new THREE.MeshStandardMaterial({color:0xe8ebee,roughness:.8}));
  body.position.y=6.5;body.castShadow=body.receiveShadow=true;pit.add(body);
  const glass=new THREE.Mesh(new THREE.BoxGeometry(150,4.5,0.6),new THREE.MeshStandardMaterial({color:0x18344a,roughness:.15,metalness:.7}));
  glass.position.set(0,9,10.2);pit.add(glass);
  const sign=new THREE.Mesh(new THREE.PlaneGeometry(90,5),new THREE.MeshStandardMaterial({map:bannerTex('鈴鹿計時 SUZUKA','#101418','#5ff2c8')}));
- sign.position.set(0,13.8,10.2);pit.add(sign);scene.add(pit);
- const g0=SAMP[0],gn=NOR[0],gt=TAN[0],gantry=new THREE.Group();
+ sign.position.set(0,13.8,10.2);sign.scale.x=-1;pit.add(sign);scene.add(pit);
+ const g0=SAMP[0],gn=NOR[0],gt=TAN[0],gantry=new THREE.Group();gantry.name='startGantry';
  gantry.position.copy(g0);gantry.rotation.y=Math.atan2(gt.x,gt.z);
  const steel=new THREE.MeshStandardMaterial({color:0x39424c,roughness:.5,metalness:.6});
- for(const sx of[-11,11]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.8,9,0.8),steel);
-  post.position.set(sx,4.5,0);post.castShadow=true;gantry.add(post);}
- const beam=new THREE.Mesh(new THREE.BoxGeometry(23,2.6,0.7),
+ for(const sx of[-18.5,18.5]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.8,10.5,0.8),steel);
+  post.position.set(sx,5.25,0);post.castShadow=true;gantry.add(post);}
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(38,2.4,0.7),
   new THREE.MeshStandardMaterial({map:bannerTex('🏁 SUZUKA TIME TRIAL','#0b2e2a','#ffffff'),roughness:.6}));
- beam.position.y=8.6;beam.castShadow=true;gantry.add(beam);scene.add(gantry);})();
+ beam.position.y=9.6; // underside 8.4m clearance
+ beam.castShadow=true;gantry.add(beam);scene.add(gantry);})();
 // Ferris wheel (Suzuka landmark, generic)
 const ferris=new THREE.Group();let ferrisWheel;
 (function(){const i=Math.floor(0.965*N),p=SAMP[i],n=NOR[i];
@@ -555,8 +567,8 @@ const DETAIL_OBJECTS=[];
   scene.add(g);DETAIL_OBJECTS.push(g);}
  // pit building garage doors + window grid (aligned with pit group transform)
  {const i=10,p=SAMP[i],n=NOR[i],t=TAN[i];
-  const g=new THREE.Group();g.position.copy(p).addScaledVector(n,-30);g.position.y=p.y;
-  g.rotation.y=Math.atan2(t.x,t.z)+Math.PI;
+  const g=new THREE.Group();g.name='pitDetail';g.position.copy(p).addScaledVector(n,-34);g.position.y=p.y;
+  g.rotation.y=Math.atan2(t.x,t.z)-Math.PI/2;
   const doorM=new THREE.MeshStandardMaterial({color:0x2b3644,metalness:.55,roughness:.45});
   const doorG=new THREE.PlaneGeometry(6.4,4.6);
   for(let d=0;d<10;d++){const door=new THREE.Mesh(doorG,doorM);
@@ -639,8 +651,8 @@ box(0.5,0.06,0.34,carbon,0,0.2,-2.32,0.5);               // diffuser
 for(let fk=-2;fk<=2;fk++)box(0.04,0.22,0.4,carbon,fk*0.18,0.24,-2.3,0.4);
 box(0.3,0.07,0.5,mint,0,1.18,-2.28,0.5);                 // DRS flap accent
 box(0.1,0.12,0.3,paintDark,0,1.06,0.02);                 // T-cam
-const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.55,5),carbon);
-antenna.position.set(0.18,1.05,1.2);antenna.rotation.x=-0.25;car.add(antenna);
+const antenna=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.26,5),carbon);
+antenna.position.set(0.18,0.92,1.2);antenna.rotation.x=-0.25;car.add(antenna);
 box(0.2,0.13,0.9,mint,0,0.3,3.05,-0.08);                 // nose tip
 box(2.0,0.07,0.62,carbon,0,0.13,3.35);                   // front wing main
 box(2.0,0.06,0.4,carbon,0,0.26,3.18,-0.35);              // front flap
@@ -831,8 +843,8 @@ car.traverse(o=>{if(o.isMesh)o.castShadow=true;});
  }
  // pitot tube + extra antennae
  tubeBetween(V(0,0.52,3.28),V(0,0.78,3.42),0.012,carbon);
- tubeBetween(V(-0.16,1.0,0.3),V(-0.22,1.42,0.16),0.009,carbon);
- tubeBetween(V(0.16,1.0,0.3),V(0.24,1.36,0.18),0.009,carbon);
+ tubeBetween(V(-0.16,1.0,0.3),V(-0.2,1.14,0.2),0.006,carbon);
+ tubeBetween(V(0.16,1.0,0.3),V(0.22,1.1,0.22),0.006,carbon);
  // steering wheel labels
  const labTex=canvasTex(256,64,(g,w,h)=>{g.clearRect(0,0,w,h);
   g.fillStyle='#cfe6ff';g.font='900 30px system-ui,sans-serif';g.textAlign='center';
@@ -1301,22 +1313,25 @@ function poseCar(dt){car.position.copy(S.pos);
  const fx=Math.sin(S.heading),fz=Math.cos(S.heading);
  let want,look,lag;
  for(const d of driverParts)if(d)d.visible=camMode!=='cockpit';
- if(camMode==='cockpit'){const vib=clamp(Math.abs(S.speed)/VMAX,0,1)*0.008;
-  // v3: high cockpit camera (1.78m, 0.95m back) looking down over the nose;
-  // halo sits low at frame edges, central view is clear road.
-  want=new THREE.Vector3(S.pos.x-fx*0.88+(Math.random()-0.5)*vib,S.pos.y+1.72+(Math.random()-0.5)*vib,S.pos.z-fz*0.88+(Math.random()-0.5)*vib);
-  look=new THREE.Vector3(S.pos.x+fx*34,S.pos.y-1.25,S.pos.z+fz*34);lag=1;}
- else if(camMode==='roof'){want=new THREE.Vector3(S.pos.x-fx*4.3,S.pos.y+2.9,S.pos.z-fz*4.3);
-  look=new THREE.Vector3(S.pos.x+fx*14,S.pos.y+0.1,S.pos.z+fz*14);lag=0.35;}
- else{const back=innerWidth<560?10.5:8.6;
-  want=new THREE.Vector3(S.pos.x-fx*back,S.pos.y+3.4,S.pos.z-fz*back);
-  look=new THREE.Vector3(S.pos.x+fx*13,S.pos.y+0.7,S.pos.z+fz*13);lag=0.12;}
+ const portrait=innerHeight>innerWidth;
+  if(camMode==='cockpit'){const vib=clamp(Math.abs(S.speed)/VMAX,0,1)*0.008;
+   // v5 aspect-aware: portrait camera higher/further back, pitched down more,
+   // so horizon sits upper-middle and road+venue fill the frame (car lower third).
+   const bk=portrait?1.25:0.88,ht=portrait?2.05:1.72,la=portrait?26:34,ly=portrait?-2.4:-1.25;
+   want=new THREE.Vector3(S.pos.x-fx*bk+(Math.random()-0.5)*vib,S.pos.y+ht+(Math.random()-0.5)*vib,S.pos.z-fz*bk+(Math.random()-0.5)*vib);
+   look=new THREE.Vector3(S.pos.x+fx*la,S.pos.y+ly,S.pos.z+fz*la);lag=1;}
+  else if(camMode==='roof'){const bk=portrait?5.6:4.3,ht=portrait?3.9:2.9;
+   want=new THREE.Vector3(S.pos.x-fx*bk,S.pos.y+ht,S.pos.z-fz*bk);
+   look=new THREE.Vector3(S.pos.x+fx*(portrait?18:14),S.pos.y+(portrait?-0.6:0.1),S.pos.z+fz*(portrait?18:14));lag=0.35;}
+  else{const back=portrait?12.5:(innerWidth<560?10.5:8.6);
+   want=new THREE.Vector3(S.pos.x-fx*back,S.pos.y+(portrait?4.4:3.4),S.pos.z-fz*back);
+   look=new THREE.Vector3(S.pos.x+fx*13,S.pos.y+(portrait?0.2:0.7),S.pos.z+fz*13);lag=0.12;}
  if(S.shake>0){want.x+=(Math.random()-0.5)*S.shake*0.7;want.y+=(Math.random()-0.5)*S.shake*0.5;
   S.shake=Math.max(0,S.shake-dt*2.2);}
  if(camPos.distanceTo(want)>30)camPos.copy(want);else camPos.lerp(want,lag>=1?1:1-Math.pow(1-lag,dt*60));
  if(camLook.distanceTo(look)>60)camLook.copy(look);else camLook.lerp(look,lag>=1?1:1-Math.pow(0.55,dt*60));
  camera.position.copy(camPos);camera.lookAt(camLook);
- camera.fov=lerp(camera.fov,(camMode==='cockpit'?57:62)+clamp(Math.abs(S.speed)/VMAX,0,1)*12,dt*3);
+ camera.fov=lerp(camera.fov,((innerHeight>innerWidth)?(camMode==='cockpit'?70:68):(camMode==='cockpit'?57:62))+clamp(Math.abs(S.speed)/VMAX,0,1)*10,dt*3);
  camera.updateProjectionMatrix();
  // sun shadow follows car (snapped to reduce shimmer)
  const snap=4,sx=Math.round(S.pos.x/snap)*snap,sz=Math.round(S.pos.z/snap)*snap;
@@ -1374,7 +1389,21 @@ requestAnimationFrame(frame);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);});
 // ---- Test hooks (hidden; used for headless verification) ----
-window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,
+window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,renderer,
+  auditStructures(){scene.updateMatrixWorld(true);const names=new Set(['pitBuilding','pitDetail','startGantry','grandstand']);
+   const roots=[];scene.traverse(o=>{if(names.has(o.name))roots.push(o);});
+   const out=[];const box=new THREE.Box3();
+   for(const r of roots)r.traverse(m=>{if(!m.isMesh)return;box.setFromObject(m);
+    m.geometry.computeBoundingBox();const lb=m.geometry.boundingBox;
+    let minD=1e9,minYrel=1e9,nearI=0;
+    for(let gx=0;gx<=8;gx++)for(let gz=0;gz<=8;gz++){
+     const v=new THREE.Vector3(lerp(lb.min.x,lb.max.x,gx/8),lb.min.y,lerp(lb.min.z,lb.max.z,gz/8)).applyMatrix4(m.matrixWorld);
+     const x=v.x,z=v.z;
+     for(let i=0;i<N;i+=3){const dx=SAMP[i].x-x,dz=SAMP[i].z-z,d=Math.hypot(dx,dz);
+      if(d<minD){minD=d;minYrel=box.min.y-SAMP[i].y;nearI=i;}}}
+    out.push({root:r.name,rootPos:[r.position.x,r.position.z].map(v=>Math.round(v)),nearU:+(CUM[nearI]/TRACK_LEN).toFixed(3),minDist:+minD.toFixed(1),minYrel:+minYrel.toFixed(1),
+     size:[box.max.x-box.min.x,box.max.y-box.min.y,box.max.z-box.min.z].map(v=>+v.toFixed(1))});});
+   out.sort((a,b)=>a.minDist-b.minDist);return out.slice(0,14);},
  setAuto(v){S.auto=!!v;},setCam(m){camMode=m;$('camBtn').textContent=CAM_NAMES[m];},
  state(){return{mode:S.mode,u:+S.u.toFixed(4),speed:+S.speed.toFixed(1),kmh:Math.round(Math.abs(S.speed)*3.6),
   lapState:S.lapState,lapTime:+S.lapTime.toFixed(3),lapCount:S.lapCount,sector:S.sector,
