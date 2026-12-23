@@ -364,9 +364,10 @@ var VEHICLES=[
   {id:'hachiware',name:'小八',   price:2000,  kind:'hachiware',color:0xffffff,accent:0x7fa8c9,css:'#ffffff'},
   {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'},
   {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'},
-  {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'}
+  {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'},
+  {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'}
 ];
-var APP_VERSION='3d-v24-frozen-boss';
+var APP_VERSION='3d-v24-pusheen';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -399,7 +400,8 @@ var CAR_COMBAT={
   hachiware:{weapon:'🎵 音符炮',wdesc:'音樂音符彈，邊唱邊打',skill:'歌聲應援',icon:'🎤',type:'buff',cd:24,color:0x7fa8c9,sdesc:'全隊攻擊力同速度提升 30%，維持 8 秒'},
   umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'},
   yoyo:{weapon:'🍎 蘋果風車炮',wdesc:'紅蘋果同黃風車輪住射，轉住飛向敵人',skill:'風車旋風',icon:'🌪️',type:'pinwheelTornado',cd:15,color:0xffb703,sdesc:'捲起 4 秒風車旋風跟住自己，持續傷害、減速並吸住周圍敵人'},
-  yoyoLamp:{weapon:'🔦 手電筒光炮',wdesc:'藍手電筒射出黃色光彈，照亮聖誕夜',skill:'強光照射',icon:'💡',type:'flashBlind',cd:14,color:0xffd60a,sdesc:'手電筒爆發強光，範圍傷害並令敵人致盲硬直'}
+  yoyoLamp:{weapon:'🔦 手電筒光炮',wdesc:'藍手電筒射出黃色光彈，照亮聖誕夜',skill:'強光照射',icon:'💡',type:'flashBlind',cd:14,color:0xffd60a,sdesc:'手電筒爆發強光，範圍傷害並令敵人致盲硬直'},
+  pusheen:{weapon:'🐟 小魚乾炮',wdesc:'射出香脆小魚乾，貓貓最愛',skill:'甜甜圈衝擊',icon:'🍩',type:'donutShock',cd:13,color:0xff8fab,sdesc:'爆發甜甜圈衝擊波，範圍傷害、震退並減速周圍敵人'}
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
@@ -468,73 +470,6 @@ function playMenuMp3(){
     }
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
-}
-/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
-var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
-function ensureBossMusic(){
-  if(bossMusicFailed) return null;
-  try{
-    if(!bossMusic){
-      bossMusic=new Audio('mission.mp3');
-      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.82;
-      bossMusic.addEventListener('error',function(){
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-    return bossMusic;
-  }catch(e){ bossMusicFailed=true; return null; }
-}
-function startBossMusic(){
-  if(!save.musicOn||bossMusicFailed) return;
-  var a=ensureBossMusic(); if(!a) return;
-  stopMusic(true); /* 停原本聖誕戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
-  bossMusicActive=true;
-  try{
-    a.currentTime=0; a.volume=0.82;
-    var pr=a.play();
-    if(pr&&typeof pr.catch==='function'){
-      pr.catch(function(err){
-        if(err&&err.name==='NotAllowedError') return;
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-  }catch(e){
-    bossMusicFailed=true; bossMusicActive=false;
-    if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-  }
-}
-function stopBossMusic(){
-  bossMusicActive=false;
-  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
-}
-function syncBossMusic(){
-  var inBattle=(gameState==='playing'||gameState==='paused');
-  if(inBattle&&boss&&save.musicOn){
-    if(!bossMusicActive) startBossMusic();
-    if(bossMusicActive&&bossMusic){
-      try{
-        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
-        else if(bossMusic.paused){
-          var pr=bossMusic.play();
-          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
-        }
-      }catch(e){}
-    }
-    return;
-  }
-  if(bossMusicActive){
-    stopBossMusic();
-    /* Boss 被擊敗而戰鬥未完：恢復原本聖誕戰鬥音樂 */
-    if(save.musicOn&&gameState==='playing'&&!boss){ setMusicDuck(false); playMusic('xmas'); }
-  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -674,6 +609,9 @@ var TRACKS={
   yoyoLamp:{bpm:112,wave:'sine',vol:0.125,drum:'cute',box:true,bell:true,
     mel:[74,0,78,81,0,78,74,0, 76,0,79,83,81,79,76,0, 74,0,78,81,86,81,78,76, 74,76,78,0,74,0,0,0],
     bass:[50,0,57,0,52,0,57,0, 50,0,57,0,54,0,57,0]},
+  pusheen:{bpm:96,wave:'sine',vol:0.125,drum:'soft',box:true,bell:true,
+    mel:[72,0,76,79,0,76,72,0, 74,0,77,81,79,77,74,0, 72,0,76,79,84,79,76,74, 76,74,72,0,72,0,0,0],
+    bass:[48,0,0,55,0,0,53,0, 48,0,0,55,0,0,43,0]},
   /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
   xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
     mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
@@ -795,14 +733,8 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){
-    ensureAudio();
-    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
-    if(desiredTrack) playMusic(desiredTrack);
-  }else{
-    stopBossMusic();
-    stopMusic(true);
-  }
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -1445,6 +1377,78 @@ function buildYoyoLamp(v){
   });
   return finishCartoon(g,0x2f7fd0);
 }
+function buildPusheen(v){
+  /* 跟多角度參考圖：胖吉貓 Pusheen 灰色蛋形胖身、尖耳、三條額紋、
+     圓點眼、w 嘴、鬍鬚、側面/背部啡色橫紋、條紋尾巴捲側邊、小腳仔 */
+  var g=cartoonBase(0xb8ada3,0x8a7a6d), t=g.userData.turret;
+  var GREY=0xb8ada3, GREY_L=0xc9beb2, BROWN=0x8a7a6d, DARK=0x5c4a3d;
+  function smoothCat(color,rough){
+    return new THREE.MeshPhysicalMaterial({color:color,roughness:rough===undefined?0.38:rough,
+      metalness:0.01,clearcoat:0.45,clearcoatRoughness:0.4});
+  }
+  var ch=new THREE.Group(); ch.position.set(0,0.18,-0.15); t.add(ch);
+  /* 胖蛋身：上窄下闊 */
+  var body=ball(0.98,GREY,0,0.62,0,0.98,1.22,0.92); body.material=smoothCat(GREY,0.42); ch.add(body);
+  var belly=ball(0.82,GREY_L,0,0.18,0.28,1.02,1.05,0.72); belly.material=smoothCat(GREY_L,0.45); ch.add(belly);
+  var crown=ball(0.72,GREY,0,1.42,-0.05,0.92,0.85,0.88); crown.material=smoothCat(GREY,0.42); ch.add(crown);
+  /* 尖耳 */
+  [-1,1].forEach(function(sd){
+    var ear=cone(0.34,0.72,GREY,sd*0.52,1.98,-0.05); ear.scale.z=0.62; ear.rotation.z=-sd*0.14;
+    ear.material=smoothCat(GREY,0.42); ch.add(ear);
+    var inner=cone(0.18,0.42,0xd8c8bc,sd*0.52,1.92,0.12); inner.scale.z=0.4; inner.rotation.z=-sd*0.14; ch.add(inner);
+  });
+  /* 三條額紋 */
+  [-0.2,0,0.2].forEach(function(x){
+    var stripe=box(0.09,0.3,0.06,BROWN,x,1.78,0.62); stripe.rotation.x=-0.28; ch.add(stripe);
+  });
+  /* 圓點眼 */
+  [-1,1].forEach(function(sd){
+    ch.add(ball(0.095,DARK,sd*0.34,1.28,0.82,1,1.1,0.55));
+    ch.add(ball(0.028,0xffffff,sd*0.34+0.03,1.34,0.9));
+  });
+  /* w 嘴 */
+  [-1,1].forEach(function(sd){
+    var m=torus(0.1,0.028,DARK,sd*0.1,1.12,0.88,Math.PI); m.rotation.z=Math.PI; ch.add(m);
+  });
+  ch.add(ball(0.045,0x9a7b6d,0,1.2,0.9,1.2,0.75,0.55));
+  /* 鬍鬚：每邊兩條 */
+  [-1,1].forEach(function(sd){
+    [1.3,1.14].forEach(function(y,i){
+      var w=cyl(0.028,0.028,0.52,DARK,sd*0.82,y,0.72,8);
+      w.rotation.z=Math.PI/2+(i?-0.14:0.1)*sd; w.rotation.y=sd*0.35; ch.add(w);
+    });
+  });
+  /* 側面啡色橫紋 */
+  [-1,1].forEach(function(sd){
+    [0.78,0.34].forEach(function(y){
+      var sideStripe=ball(0.3,BROWN,sd*0.9,y,-0.12,0.42,0.52,1.15); ch.add(sideStripe);
+    });
+    /* 小手仔 */
+    var paw=ball(0.2,GREY,sd*0.88,0.18,0.48,0.75,1.05,0.85); paw.material=smoothCat(GREY,0.42); ch.add(paw);
+    /* 小腳仔 */
+    var foot=ball(0.2,GREY_L,sd*0.34,-0.52,0.62,1.05,0.62,1.25); foot.material=smoothCat(GREY_L,0.45); ch.add(foot);
+  });
+  /* 背部兩條粗橫紋（背面睇得清） */
+  [0.95,0.42].forEach(function(y){
+    var backStripe=ball(0.62,BROWN,0,y,-0.78,1.18,0.34,0.42); ch.add(backStripe);
+  });
+  /* 條紋尾巴捲喺右側地面：分段圓球弧形 */
+  var tailPts=[[0.55,-0.42,-0.78],[0.92,-0.5,-0.55],[1.08,-0.52,-0.08],[1.05,-0.52,0.42],[0.82,-0.5,0.78]];
+  tailPts.forEach(function(p,i){
+    var seg=ball(0.19,i%2?GREY_L:BROWN,p[0],p[1],p[2],1,0.82,1);
+    seg.material=smoothCat(i%2?GREY_L:BROWN,0.42); ch.add(seg);
+  });
+  /* 車身配件：兩側小魚乾＋甜甜圈 */
+  [-1,1].forEach(function(sd){
+    var fish=new THREE.Group(); fish.position.set(sd*0.95,1.12,0.92); fish.rotation.y=sd*0.25; g.add(fish);
+    var fb=ball(0.2,0xd9a05b,0,0,0,1.45,0.72,0.5); fish.add(fb);
+    var ft=cone(0.17,0.34,0xc98a45,-0.36,0,0); ft.rotation.z=Math.PI/2; ft.scale.z=0.45; fish.add(ft);
+    fish.add(ball(0.04,DARK,0.16,0.05,0.1));
+    var donut=torus(0.3,0.15,0xe8b07a,sd*0.92,1.16,-0.9); donut.rotation.x=0.25; g.add(donut);
+    var icing=torus(0.3,0.1,0xff8fab,sd*0.92,1.24,-0.9); icing.rotation.x=0.25; g.add(icing);
+  });
+  return finishCartoon(g,0x8a7a6d);
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
@@ -1459,6 +1463,7 @@ function buildVehicle(v){
   if(v.kind==='umaru') return buildUmaru(v);
   if(v.kind==='yoyo') return buildYoyo(v);
   if(v.kind==='yoyoLamp') return buildYoyoLamp(v);
+  if(v.kind==='pusheen') return buildPusheen(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -2692,6 +2697,26 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
     shotBeam.rotation.x=Math.PI/2; shotBeam.position.z=1.15; lampShot.add(shotBeam);
     mesh.add(lampShot);
   }
+  if(opts.fish){
+    /* 胖吉貓小魚乾炮：金黃小魚乾彈，飛行時輕輕搖尾 */
+    mesh.material.color.setHex(0xd9a05b);
+    var fishShot=new THREE.Group();
+    var fishBody=new THREE.Mesh(new THREE.SphereGeometry(0.34,18,14),
+      new THREE.MeshBasicMaterial({color:0xd9a05b}));
+    fishBody.scale.set(0.72,0.62,1.5); fishShot.add(fishBody);
+    var fishTail=new THREE.Mesh(new THREE.ConeGeometry(0.3,0.5,14),
+      new THREE.MeshBasicMaterial({color:0xc98a45}));
+    fishTail.rotation.x=-Math.PI/2; fishTail.scale.x=0.45; fishTail.position.z=-0.62; fishShot.add(fishTail);
+    var fishFin=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.34,10),
+      new THREE.MeshBasicMaterial({color:0xe8b07a}));
+    fishFin.scale.x=0.4; fishFin.position.set(0,0.3,-0.05); fishShot.add(fishFin);
+    [-1,1].forEach(function(sd){
+      var fishEye=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8),
+        new THREE.MeshBasicMaterial({color:0x5c4a3d}));
+      fishEye.position.set(sd*0.2,0.08,0.38); fishShot.add(fishEye);
+    });
+    mesh.add(fishShot); spinMesh=fishShot;
+  }
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
@@ -2699,13 +2724,13 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
     homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
-    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,spinMesh:spinMesh});
+    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish,spinMesh:spinMesh});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
       speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0,
-      snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp},exceptSlot);
+      snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish},exceptSlot);
   }
 }
 function explode(pos,color,count){
@@ -3003,6 +3028,7 @@ function skillRangeFor(type){
   if(type==='snackRain') return {shape:'circle',r:20};
   if(type==='pinwheelTornado') return {shape:'circle',r:18};
   if(type==='flashBlind') return {shape:'circle',r:18};
+  if(type==='donutShock') return {shape:'circle',r:18};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -3335,7 +3361,18 @@ function skillVisual(type,x,z,color,yaw,slot){
     return;
   }
   var c=new THREE.Vector3(x,1.6,z);
-  if(type==='flashBlind'){
+  if(type==='donutShock'){
+    explode(c,0xff8fab,26); explode(c,0xe8b07a,20); explode(c,0xffffff,12);
+    for(var di=0;di<10;di++){
+      var da=di/10*Math.PI*2;
+      var donutFx=new THREE.Mesh(new THREE.TorusGeometry(0.85,0.38,10,22),
+        new THREE.MeshBasicMaterial({color:di%2?0xff8fab:0xe8b07a,transparent:true,opacity:0.95}));
+      donutFx.position.set(x+Math.cos(da)*3.2,2.1,z+Math.sin(da)*3.2);
+      donutFx.rotation.set(Math.random()*0.8,da,0);
+      scene.add(donutFx);
+      fxRings.push({mesh:donutFx,life:0.75,maxLife:0.75,kind:'telegraph'});
+    }
+  }else if(type==='flashBlind'){
     explode(c,0xfff3b0,34); explode(c,0xffd60a,22); explode(c,0xffffff,18);
     var flash=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),
       new THREE.MeshBasicMaterial({color:0xfff6c9,transparent:true,opacity:0.55,
@@ -3648,6 +3685,21 @@ function executeSkill(slot,carId,x,z,yaw){
       if(!en.isBoss) knockEnemy(en,en.mesh.position.x-x,en.mesh.position.z-z,8,2.4);
       damageEnemyObj(en,120,{color:'#fff3b0',particleColor:0xffd60a,particles:14});
       spawnFloatingText(en.mesh.position.clone().add(new THREE.Vector3(0,en.isBoss?8.4:5,0)),'💡 致盲','#fff3b0',3.4);
+    });
+  }else if(cb.type==='donutShock'){
+    list=enemiesInRadius(x,z,18);
+    list.slice().forEach(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      var d=Math.max(1,Math.sqrt(dx*dx+dz*dz));
+      if(en.isBoss){
+        en.kbX=(en.kbX||0)+dx/d*5; en.kbZ=(en.kbZ||0)+dz/d*5;
+        en.slowT=Math.max(en.slowT||0,1.6);
+      }else{
+        knockEnemy(en,dx,dz,22,0.65);
+        en.slowT=Math.max(en.slowT||0,3);
+      }
+      damageEnemyObj(en,120,{color:'#ff8fab',particleColor:0xff8fab,particles:12});
+      spawnFloatingText(en.mesh.position.clone().add(new THREE.Vector3(0,en.isBoss?8.4:5,0)),'🍩 甜甜圈','#ffb3c9',3.4);
     });
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
@@ -3987,7 +4039,8 @@ function playerShoot(){
   var opts={homing:upg.homing*0.9,freeze:upg.freeze,pierce:upg.laser,
     snack:(save.equipped==='umaru'&&upg.laser<=0),
     apple:(save.equipped==='yoyo'&&upg.laser<=0),
-    lamp:(save.equipped==='yoyoLamp'&&upg.laser<=0)};
+    lamp:(save.equipped==='yoyoLamp'&&upg.laser<=0),
+    fish:(save.equipped==='pusheen'&&upg.laser<=0)};
   var color=upg.laser>0?0x7df9ff:cb.color;
   /* 雙管：平行多發；散射：左右角度 */
   var shots=[];
@@ -4112,7 +4165,6 @@ function clearField(){
   enemyHazards=[]; enemyWaves=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
-  stopBossMusic();
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -4150,7 +4202,6 @@ function beginRun(isMP){
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
-  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 戰音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -4172,7 +4223,6 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
-  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -4188,7 +4238,6 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
-  stopBossMusic();
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
@@ -4843,6 +4892,7 @@ function updateBullets(dt){
     b.mesh.position.addScaledVector(b.vel,dt);
     if(b.snack){ b.mesh.rotation.x+=dt*14; b.mesh.rotation.z+=dt*9; }
     if(b.apple&&b.spinMesh){ b.spinMesh.rotation.z-=dt*17; b.spinMesh.rotation.y+=dt*7; }
+    if(b.fish&&b.spinMesh){ b.spinMesh.rotation.y=Math.sin((2.2-b.life)*26)*0.38; }
     b.trailT-=dt;
     if(b.trailT<=0){ b.trailT=b.friendly?0.035:0.06; spawnTrailParticle(b.mesh.position,b.color); }
     var dead=b.life<=0||b.mesh.position.y<0.05;
@@ -5064,7 +5114,6 @@ function animate(){
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
-  syncBossMusic();
   renderer.render(scene,camera);
 }
 
@@ -5389,7 +5438,7 @@ function mpHostOnGuestMsg(msg){
     var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
       freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
       pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6),
-      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo'),lamp:(entry2.carId==='yoyoLamp')};
+      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo'),lamp:(entry2.carId==='yoyoLamp'),fish:(entry2.carId==='pusheen')};
     var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
     var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
       :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
@@ -5523,7 +5572,7 @@ function mpGuestOnData(msg){
     mpApplySnapshot(msg);
   }else if(msg.t==='bullet'){
     fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
-      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp});
+      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp,fish:!!msg.fish});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='enemyFx'){
