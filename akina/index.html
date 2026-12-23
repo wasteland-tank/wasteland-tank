@@ -43,6 +43,19 @@ h1{margin:0;font-size:clamp(34px,8vw,58px);letter-spacing:.06em;text-shadow:0 0 
 .tbtn.on{background:rgba(255,215,106,.85);color:#231400}
 @media (pointer:coarse){#touch.playing{display:flex}}
 @media (max-width:520px){.tbtn{width:60px;height:60px;font-size:24px}.tbtn.small{width:54px;height:54px}.tbtn.gas,.tbtn.brake{width:62px;height:88px;font-size:19px}.tgroup{gap:8px}#speedBox{bottom:calc(104px + env(safe-area-inset-bottom));min-width:88px}#speed{font-size:32px}}
+.tiltrow{display:flex;gap:10px;justify-content:center;align-items:center;margin:12px 0 4px;flex-wrap:wrap}
+.tiltbtn{background:rgba(20,50,90,.85);color:#fff;border:1px solid rgba(140,190,255,.55);border-radius:999px;padding:11px 20px;font-size:16px;font-weight:800;cursor:pointer}
+.tiltbtn.on{background:linear-gradient(180deg,#8fe3ff,#3d9bd6);color:#04263f}
+.tiltbtn.cal{display:none;padding:11px 16px;font-size:14px}
+.tiltbtn.cal.show{display:inline-block}
+#tiltStatus{color:#ffd76a;font-size:13px;min-height:18px;margin-top:6px}
+#tiltBar{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom));width:170px;height:26px;border-radius:999px;background:rgba(5,10,24,.55);border:1px solid rgba(140,190,255,.4);display:none;align-items:center;justify-content:center;color:#9fb8d8;font-size:12px;font-weight:800}
+#tiltBar.show{display:flex}
+#tiltTrack{position:relative;width:104px;height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin:0 7px}
+#tiltTrack:before{content:'';position:absolute;left:50%;top:-3px;width:2px;height:14px;background:rgba(255,255,255,.65)}
+#tiltDot{position:absolute;left:50%;top:50%;width:16px;height:16px;border-radius:50%;background:#ffd76a;transform:translate(-50%,-50%);box-shadow:0 0 10px rgba(255,215,106,.9)}
+body.tilt-on #btnLeft,body.tilt-on #btnRight{opacity:.42}
+@media (max-width:520px){#tiltBar{bottom:calc(102px + env(safe-area-inset-bottom))}.topbtns{flex-wrap:wrap;justify-content:flex-end;max-width:78vw}}
 #err{position:fixed;left:8px;bottom:8px;z-index:50;color:#ff8a7a;font-size:12px;max-width:90vw;white-space:pre-wrap}
 </style>
 </head>
@@ -56,8 +69,11 @@ h1{margin:0;font-size:clamp(34px,8vw,58px);letter-spacing:.06em;text-shadow:0 0 
     <button id="soundBtn" title="聲音">🔊</button>
     <button id="resetBtn" title="回賽道 R">↺ 回賽道</button>
     <button id="pauseBtn" title="暫停 P">⏸</button>
+    <button id="tiltHudBtn" title="傾斜轉向">📱 傾斜：關</button>
+    <button id="tiltCalHudBtn" title="校準傾斜中心" style="display:none">校準</button>
   </div>
   <div id="sector"></div><div id="warn"></div><div id="msg"></div>
+  <div id="tiltBar"><span>◀</span><div id="tiltTrack"><div id="tiltDot"></div></div><span>▶</span></div>
   <div class="hudbox" id="speedBox"><div id="speed">0</div><small>km/h</small></div>
 </div>
 <div id="touch">
@@ -77,7 +93,9 @@ h1{margin:0;font-size:clamp(34px,8vw,58px);letter-spacing:.06em;text-shadow:0 0 
     <h1>秋名山夜跑</h1>
     <div class="sub">AKINA NIGHT RUN</div>
     <div class="desc">深夜下坡計時賽。穿過 6 個檢查點、連續髮夾彎同護欄邊緣，衝落山腳——唔好撞，唔好衝出路面。</div>
-    <div class="controls">電腦：W/↑ 油門　S/↓ 煞車倒車　A D / ← → 轉向<br>Space / Shift 漂移　R 回賽道　C 鏡頭　P 暫停<br>手機：屏幕按鈕控制</div>
+    <div class="controls">電腦：W/↑ 油門　S/↓ 煞車倒車　A D / ← → 轉向<br>Space / Shift 漂移　R 回賽道　C 鏡頭　P 暫停<br>手機：屏幕按鈕控制，或開傾斜轉向拎住部機左右傾當軚盤</div>
+    <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
+    <div id="tiltStatus"></div>
     <button class="bigbtn" id="startBtn">🏁 開始下坡</button>
     <div class="best" id="menuBest"></div>
   </div>
@@ -115,7 +133,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 <script>
 (function(){
 'use strict';
-var VERSION='akina-v1';
+var VERSION='akina-v2';
 window.addEventListener('error',function(e){document.getElementById('err').textContent='Error: '+e.message;});
 
 // ---------- Track definition: downhill mountain pass with hairpins ----------
@@ -382,6 +400,88 @@ function bindBtn(id,key){
 }
 bindBtn('btnGas','gas');bindBtn('btnBrake','brake');bindBtn('btnLeft','left');bindBtn('btnRight','right');bindBtn('btnDrift','drift');
 
+// ---------- Tilt steering (phone as steering wheel) ----------
+// Raw axis mapping (delta>0 = phone tilted so screen-right edge goes down = steer right):
+// portrait gamma, landscape-primary (90) beta, upside-down -gamma, landscape-secondary (270) -beta.
+var tilt={enabled:false,listening:false,neutral:null,lastRaw:null,pendingCal:false,value:0,target:0,gotEvent:false,noSensorTimer:0,pref:false};
+try{tilt.pref=localStorage.getItem('akinaTilt')==='1';}catch(e){}
+function screenAngle(){
+ if(window.screen&&screen.orientation&&typeof screen.orientation.angle==='number')return ((screen.orientation.angle%360)+360)%360;
+ if(typeof window.orientation==='number')return ((window.orientation%360)+360)%360;
+ return innerWidth>innerHeight?90:0;
+}
+function tiltRaw(e){
+ if(e==null||e.gamma==null||e.beta==null)return null;
+ var a=screenAngle();
+ if(a===90)return e.beta;
+ if(a===180)return -e.gamma;
+ if(a===270)return -e.beta;
+ return e.gamma;
+}
+function wrapDeg(d){while(d>180)d-=360;while(d<-180)d+=360;return d;}
+function tiltStatus(msg){var el=document.getElementById('tiltStatus');if(el)el.textContent=msg||'';}
+function refreshTiltUI(){
+ var label=tilt.enabled?'📱 傾斜轉向：開':(tilt.pref?'📱 傾斜轉向：待啟用':'📱 傾斜轉向：關');
+ var b=document.getElementById('tiltBtn');b.textContent=label;b.classList.toggle('on',tilt.enabled);
+ var hb=document.getElementById('tiltHudBtn');hb.textContent=tilt.enabled?'📱 傾斜：開':'📱 傾斜：關';
+ document.getElementById('tiltCalBtn').classList.toggle('show',tilt.enabled);
+ document.getElementById('tiltCalHudBtn').style.display=tilt.enabled?'':'none';
+ document.getElementById('tiltBar').classList.toggle('show',tilt.enabled);
+ document.body.classList.toggle('tilt-on',tilt.enabled);
+}
+function onTilt(e){
+ var raw=tiltRaw(e);if(raw==null||!isFinite(raw))return;
+ tilt.lastRaw=raw;
+ if(!tilt.enabled)return;
+ if(!tilt.gotEvent){tilt.gotEvent=true;clearTimeout(tilt.noSensorTimer);tiltStatus('傾斜轉向已開：左右傾部機轉彎，油門煞車照用按鈕。');}
+ if(tilt.neutral==null||tilt.pendingCal){tilt.neutral=raw;tilt.pendingCal=false;tiltStatus('已校準：而家拎機姿勢係中心，左右傾轉彎。');}
+ var delta=wrapDeg(raw-tilt.neutral),ad=Math.abs(delta),mag=0;
+ if(ad>3)mag=Math.min(1,(ad-3)/25); // 3° dead zone, 28° full lock
+ tilt.target=-Math.sign(delta)*mag; // tilt right (delta>0) = steer right = -1 in game steer sign
+}
+function enableTilt(){
+ tilt.enabled=true;tilt.gotEvent=false;tilt.neutral=null;tilt.pendingCal=true;tilt.value=0;tilt.target=0;
+ if(!tilt.listening){addEventListener('deviceorientation',onTilt);tilt.listening=true;}
+ try{localStorage.setItem('akinaTilt','1');}catch(e){}
+ tilt.pref=true;refreshTiltUI();
+ tiltStatus('傾斜轉向開啟中…拎住部機舒服姿勢，感應到就會自動校準中心。');
+ clearTimeout(tilt.noSensorTimer);
+ tilt.noSensorTimer=setTimeout(function(){
+  if(tilt.enabled&&!tilt.gotEvent)tiltStatus('未感應到傾斜訊號：可能部機／瀏覽器唔支援，或未俾權限。可以用返左右按鈕轉向。');
+ },2500);
+}
+function disableTilt(){
+ tilt.enabled=false;tilt.value=0;tilt.target=0;tilt.neutral=null;tilt.pendingCal=false;
+ clearTimeout(tilt.noSensorTimer);
+ try{localStorage.setItem('akinaTilt','0');}catch(e){}
+ tilt.pref=false;refreshTiltUI();tiltStatus('傾斜轉向已關，用返左右按鈕／鍵盤轉向。');
+}
+function toggleTilt(){
+ if(tilt.enabled){disableTilt();return;}
+ if(typeof DeviceOrientationEvent==='undefined'){tiltStatus('呢部機／瀏覽器唔支援傾斜感應，請用左右按鈕轉向。');return;}
+ if(typeof DeviceOrientationEvent.requestPermission==='function'){
+  tiltStatus('請喺彈出視窗允許動作與方向感應…');
+  DeviceOrientationEvent.requestPermission().then(function(res){
+   if(res==='granted')enableTilt();
+   else{tiltStatus('未獲感應權限，傾斜轉向開唔到；可以用左右按鈕轉向。');refreshTiltUI();}
+  }).catch(function(){tiltStatus('感應權限請求失敗，請再撳一次，或用左右按鈕轉向。');});
+ }else enableTilt();
+}
+function calibrateTilt(){
+ if(!tilt.enabled)return;
+ if(tilt.lastRaw!=null&&tilt.gotEvent){tilt.neutral=tilt.lastRaw;tilt.pendingCal=false;tiltStatus('已校準：而家拎機姿勢係中心。');}
+ else{tilt.pendingCal=true;tiltStatus('校準中…感應到訊號就會定中心。');}
+}
+document.getElementById('tiltBtn').addEventListener('click',toggleTilt);
+document.getElementById('tiltHudBtn').addEventListener('click',toggleTilt);
+document.getElementById('tiltCalBtn').addEventListener('click',calibrateTilt);
+document.getElementById('tiltCalHudBtn').addEventListener('click',calibrateTilt);
+addEventListener('orientationchange',function(){
+ if(tilt.enabled){tilt.neutral=null;tilt.pendingCal=true;tilt.value=0;tilt.target=0;tiltStatus('方向已轉，重新校準中心…');}
+});
+if(tilt.pref)tiltStatus('上次開咗傾斜轉向：撳「待啟用」重新開啟（部分手機每次要再俾權限）。');
+refreshTiltUI();
+
 // ---------- Race state / physics ----------
 var state='menu'; // menu | countdown | racing | paused | finished
 var pos=new THREE.Vector3(),vel=new THREE.Vector3(),heading=0,steerVis=0,nearIdx=6,maxIdx=6;
@@ -470,7 +570,10 @@ function physics(dt){
  var right=new THREE.Vector3(fwd.z,0,-fwd.x);
  var vF=vel.dot(fwd),vR=vel.dot(right);
  var speed=vel.length();
- var steer=(input.left?1:0)-(input.right?1:0); // left = +heading turn
+ tilt.value+=(tilt.target-tilt.value)*Math.min(1,dt*10); // low-pass smoothing
+ var manual=(input.left?1:0)-(input.right?1:0);
+ var steer=manual!==0?manual:(tilt.enabled?tilt.value:0); // buttons/keyboard override tilt
+ steer=Math.max(-1,Math.min(1,steer)); // left = +heading turn
  steerVis+= (steer-steerVis)*Math.min(1,dt*9);
  var speedFactor=Math.min(1,Math.abs(vF)/9);
  var steerAuthority=(input.drift?1.45:1.0)*(1.05-Math.min(0.45,Math.abs(vF)/110));
@@ -577,6 +680,7 @@ function loop(){
    if(countdown>0.6){msg.textContent=c;if(c!==lastCount){lastCount=c;beep(440,0.14,0.16);}}
    else if(countdown>0){msg.textContent='GO!';if(lastCount!==0){lastCount=0;beep(880,0.4,0.2);}}
    else{msg.textContent='';state='racing';}
+   tilt.value+=(tilt.target-tilt.value)*Math.min(1,dt*10);
    syncCar(dt,null);updateCamera(dt);
  }
  else if(state==='racing'){
@@ -585,6 +689,7 @@ function loop(){
    syncCar(dt,phys);updateCamera(dt);
    document.getElementById('time').textContent=fmt(raceTime);
    document.getElementById('speed').textContent=Math.round(Math.abs(phys.vF)*3.6);
+   if(tilt.enabled)document.getElementById('tiltDot').style.transform='translate(calc(-50% + '+(-tilt.value*44).toFixed(1)+'px),-50%)';
    document.getElementById('progress').textContent=Math.min(100,Math.round(maxIdx/N*100))+'%';
    if(audio&&soundOn){
      var rpm=55+Math.abs(phys.vF)*4.6+(input.gas?26:0);
@@ -612,6 +717,8 @@ addEventListener('resize',function(){
 window.__akina={version:VERSION,state:function(){return state;},start:startRace,
  pos:function(){return{x:pos.x,y:pos.y,z:pos.z,heading:heading,idx:nearIdx,cp:nextCP,time:raceTime,speed:vel.length()};},
  setInput:function(k,v){input[k]=v;},
+ tilt:function(){return{enabled:tilt.enabled,value:tilt.value,target:tilt.target,neutral:tilt.neutral,lastRaw:tilt.lastRaw,gotEvent:tilt.gotEvent,steerVis:steerVis};},
+ toggleTilt:toggleTilt,calibrateTilt:calibrateTilt,
  teleport:function(frac){var idx=Math.floor(frac*N);maxIdx=Math.max(maxIdx,idx);placeAt(idx);},
  step:function(sec){if(state==='countdown'){state='racing';document.getElementById('msg').textContent='';}var n=Math.round(sec*60);for(var i=0;i<n&&state==='racing';i++){raceTime+=1/60;var ph=physics(1/60);syncCar(1/60,ph);}return this.pos();},
  trackLength:Math.round(trackLen)};
