@@ -367,7 +367,7 @@ var VEHICLES=[
   {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'},
   {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'}
 ];
-var APP_VERSION='3d-v24-pusheen';
+var APP_VERSION='3d-v25-pusheen-tail';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -1166,6 +1166,19 @@ function spinVehiclePinwheels(mesh,dt,speed){
   if(!mesh) return;
   mesh.traverse(function(o){ if(o.userData&&o.userData.isPinwheelRotor) o.rotation.z-=dt*(speed||2.6); });
 }
+function wagVehicleTails(mesh,t){
+  if(!mesh) return;
+  mesh.traverse(function(o){
+    if(o.userData&&o.userData.isPusheenTail){
+      o.rotation.y=Math.sin(t*3.4)*0.09;
+      o.rotation.z=Math.sin(t*3.4+0.7)*0.035;
+      o.children.forEach(function(seg){
+        if(seg.userData.tailAmp!==undefined)
+          seg.position.y=seg.userData.tailBaseY+Math.sin(t*3.4-seg.userData.tailAmp*2.2)*0.05*seg.userData.tailAmp;
+      });
+    }
+  });
+}
 function buildYoyo(v){
   /* 跟多角度參考圖：光澤紅蘋果頭＋啡果椗、圓臉豆豆眼雀斑、
      黃橙漸變星形披風裙（正面 YOYO 字）、黑靴、手持黃風車 */
@@ -1432,20 +1445,38 @@ function buildPusheen(v){
   [0.95,0.42].forEach(function(y){
     var backStripe=ball(0.62,BROWN,0,y,-0.78,1.18,0.34,0.42); ch.add(backStripe);
   });
-  /* 條紋尾巴捲喺右側地面：分段圓球弧形 */
-  var tailPts=[[0.55,-0.42,-0.78],[0.92,-0.5,-0.55],[1.08,-0.52,-0.08],[1.05,-0.52,0.42],[0.82,-0.5,0.78]];
-  tailPts.forEach(function(p,i){
-    var seg=ball(0.19,i%2?GREY_L:BROWN,p[0],p[1],p[2],1,0.82,1);
-    seg.material=smoothCat(i%2?GREY_L:BROWN,0.42); ch.add(seg);
-  });
+  /* 條紋尾巴（v25 加粗抬高）：由背部右下伸出，繞過車身右側捲到前方。
+     舊版 y=-0.5、x<=1.08 收喺車身底座（x 半闊 1.03、頂 y=1.6）同胖身下面，
+     只露一線；新版全程 x>=1.35（尾尖除外）、模型 y 約 1.4-1.85，
+     喺履帶（頂 y=0.78）同底座外側，正面 3/4、側面、背面都睇得清。 */
+  var tail=new THREE.Group(); tail.position.set(0.42,-0.28,-0.82);
+  tail.userData.isPusheenTail=true; ch.add(tail);
+  var tailCurve=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0,0,0),
+    new THREE.Vector3(0.55,0.02,-0.18),
+    new THREE.Vector3(0.98,0.10,0.18),
+    new THREE.Vector3(1.14,0.20,0.78),
+    new THREE.Vector3(1.08,0.32,1.38),
+    new THREE.Vector3(0.82,0.42,1.82),
+    new THREE.Vector3(0.48,0.48,2.02)
+  ]);
+  for(var ti=0;ti<=18;ti++){
+    var tt=ti/18, tp=tailCurve.getPoint(tt);
+    var band=Math.floor(ti/3)%2; /* 每 3 段轉色：淺灰／啡色間條，跟參考圖 */
+    var tcol=band?BROWN:GREY_L;
+    var seg=ball(0.30-tt*0.06,tcol,tp.x,tp.y,tp.z,1,0.88,1);
+    seg.material=smoothCat(tcol,0.42);
+    seg.userData.tailBaseY=tp.y; seg.userData.tailAmp=tt; /* 尾尖搖幅最大 */
+    tail.add(seg);
+  }
   /* 車身配件：兩側小魚乾＋甜甜圈 */
   [-1,1].forEach(function(sd){
     var fish=new THREE.Group(); fish.position.set(sd*0.95,1.12,0.92); fish.rotation.y=sd*0.25; g.add(fish);
     var fb=ball(0.2,0xd9a05b,0,0,0,1.45,0.72,0.5); fish.add(fb);
     var ft=cone(0.17,0.34,0xc98a45,-0.36,0,0); ft.rotation.z=Math.PI/2; ft.scale.z=0.45; fish.add(ft);
     fish.add(ball(0.04,DARK,0.16,0.05,0.1));
-    var donut=torus(0.3,0.15,0xe8b07a,sd*0.92,1.16,-0.9); donut.rotation.x=0.25; g.add(donut);
-    var icing=torus(0.3,0.1,0xff8fab,sd*0.92,1.24,-0.9); icing.rotation.x=0.25; g.add(icing);
+    var donut=torus(0.3,0.15,0xe8b07a,sd*1.02,1.02,-1.18); donut.rotation.x=0.25; g.add(donut);
+    var icing=torus(0.3,0.1,0xff8fab,sd*1.02,1.1,-1.18); icing.rotation.x=0.25; g.add(icing);
   });
   return finishCartoon(g,0x8a7a6d);
 }
@@ -5101,6 +5132,7 @@ function animate(){
   }else if(gameState==='garage'&&previewRenderer&&previewModel){
     previewModel.rotation.y+=dt*0.9;
     spinVehiclePinwheels(previewModel,dt,2.8);
+    wagVehicleTails(previewModel,clock.elapsedTime);
     previewRenderer.render(previewScene,previewCamera);
   }else if(gameState==='over'){
     updateBullets(dt);
@@ -5109,7 +5141,8 @@ function animate(){
     player.userData.turret.rotation.y=Math.sin(menuAngle*1.4)*0.35;
   }
   spinVehiclePinwheels(player,dt,gameState==='playing'?4.2:2.6);
-  if(mp.active) mpPlayerList().forEach(function(p){ if(p.mesh) spinVehiclePinwheels(p.mesh,dt,4.2); });
+  wagVehicleTails(player,clock.elapsedTime);
+  if(mp.active) mpPlayerList().forEach(function(p){ if(p.mesh){ spinVehiclePinwheels(p.mesh,dt,4.2); wagVehicleTails(p.mesh,clock.elapsedTime); } });
   updateSnowfall(dt,clock.elapsedTime);
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
