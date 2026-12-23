@@ -82,6 +82,17 @@
   .song .facts{margin-top:5px;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 12px}
   .song .best{margin-top:4px;font-size:13px;color:var(--yellow);font-weight:700}
   .song .best.none{color:var(--muted);font-weight:500}
+  /* v15 song preview: pulsing card + animated equalizer while previewing */
+  .song.previewing{border-color:var(--mint);animation:previewPulse 1.1s ease-in-out infinite}
+  @keyframes previewPulse{0%,100%{box-shadow:0 0 0 1px var(--mint),0 6px 20px rgba(61,255,176,.18)}
+    50%{box-shadow:0 0 0 2px var(--mint),0 8px 30px rgba(61,255,176,.45)}}
+  .song .previewTag{margin-top:5px;display:flex;align-items:center;gap:7px;color:var(--mint);
+    font-size:13px;font-weight:900}
+  .eq{display:inline-flex;align-items:flex-end;gap:2px;height:14px}
+  .eq i{width:3.5px;border-radius:2px;background:var(--mint);animation:eqBounce .7s ease-in-out infinite}
+  .eq i:nth-child(1){height:60%}.eq i:nth-child(2){height:100%;animation-delay:.18s}
+  .eq i:nth-child(3){height:45%;animation-delay:.36s}.eq i:nth-child(4){height:80%;animation-delay:.54s}
+  @keyframes eqBounce{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
 
   .diffs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
   .diff{padding:12px 6px;border-radius:16px;border:2px solid var(--line);background:var(--panel);font-weight:900;font-size:16px}
@@ -232,12 +243,12 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v14 世界計劃判定</p>
+      <p class="version">版本 v15 歌曲預聽</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
 
-    <h2 class="sec">揀歌<small>10 首日文人聲歌</small></h2>
+    <h2 class="sec">揀歌<small>10 首日文人聲歌 · 撳歌預聽中段</small></h2>
     <div id="songList"></div>
 
     <h2 class="sec">難度</h2>
@@ -421,19 +432,88 @@ var dancerEls=[];
 
 function trackDuration(t){return t.durationSec;}
 function fmtDur(sec){var m=Math.floor(sec/60),s=Math.round(sec%60);return m+":"+(s<10?"0":"")+s;}
+/* v15 song preview: dedicated HTMLAudio element (separate from the game
+   AudioContext, so no conflict with countdown voice/music). Plays the
+   middle ~10s (from 45% of duration, chorus area) on loop with fade-in,
+   until the card is tapped again, another song is chosen, the game starts,
+   settings are touched, or the page is hidden. */
+var preview={audio:null,song:-1,start:0,end:0,fadeTimer:0,token:0};
+function previewFadeTo(target,ms,done){
+  clearInterval(preview.fadeTimer);
+  var a=preview.audio; if(!a){if(done)done();return;}
+  var from=a.volume,t0=performance.now();
+  preview.fadeTimer=setInterval(function(){
+    var k=Math.min(1,(performance.now()-t0)/ms);
+    a.volume=Math.max(0,Math.min(1,from+(target-from)*k));
+    if(k>=1){clearInterval(preview.fadeTimer);if(done)done();}
+  },40);
+}
+function stopPreview(){
+  if(preview.song<0&&!preview.audio)return;
+  preview.token++; preview.song=-1;
+  var a=preview.audio;
+  if(a){ previewFadeTo(0,220,function(){ try{a.pause();a.removeAttribute("src");a.load();}catch(e){} }); }
+  renderSongs();
+}
+function startPreview(i){
+  var track=TRACKS[i]; if(!track)return;
+  stopPreviewSilent();
+  var token=++preview.token;
+  preview.song=i;
+  var a=preview.audio;
+  if(!a){
+    a=new Audio(); a.preload="none"; preview.audio=a;
+    a.addEventListener("timeupdate",function(){
+      if(preview.song>=0&&preview.end&&a.currentTime>=preview.end){
+        try{a.currentTime=preview.start;}catch(e){} /* loop the segment */
+      }
+    });
+    a.addEventListener("error",function(){ if(preview.song>=0)stopPreview(); });
+  }
+  a.volume=0;
+  a.src=track.audio;
+  var begin=function(){
+    if(token!==preview.token)return;
+    var dur=(isFinite(a.duration)&&a.duration>0)?a.duration:trackDuration(track);
+    preview.start=Math.max(0,dur*0.45);
+    preview.end=Math.min(dur-0.3,preview.start+10);
+    try{a.currentTime=preview.start;}catch(e){/* seek failed: play from wherever */}
+    var pr=a.play();
+    if(pr&&pr.catch)pr.catch(function(){ if(token===preview.token)stopPreview(); });
+    previewFadeTo(0.7,600);
+  };
+  if(a.readyState>=1)begin();
+  else{
+    a.addEventListener("loadedmetadata",function h(){
+      a.removeEventListener("loadedmetadata",h); begin();
+    });
+    a.load();
+  }
+  renderSongs();
+}
+function stopPreviewSilent(){
+  clearInterval(preview.fadeTimer);
+  if(preview.audio){ try{preview.audio.pause();}catch(e){} }
+}
 function renderSongs(){
   $("songList").innerHTML=TRACKS.map(function(t,i){
     var b=best[t.id+":"+sel.diff]; if(b&&typeof b.score!=="number")b=null;
-    return '<button class="song" data-song="'+i+'" aria-pressed="'+(sel.song===i)+'">'
+    var pv=preview.song===i;
+    return '<button class="song'+(pv?" previewing":"")+'" data-song="'+i+'" aria-pressed="'+(sel.song===i)+'">'
       +'<span class="cover" style="background:'+t.color+'">'+t.glyph+'</span>'
       +'<span class="meta"><span class="t">'+t.title+'</span>'
       +'<span class="facts"><span>🎤 日文人聲</span><span>'+t.style+'</span><span>BPM '+t.bpm+'</span><span>長度 '+fmtDur(trackDuration(t))+'</span></span>'
       +(b?'<span class="best">最佳 '+b.score.toLocaleString()+' 分 · 評級 '+b.rank+'</span>'
          :'<span class="best none">未有最佳成績（'+sel.diff.toUpperCase()+'）</span>')
+      +(pv?'<span class="previewTag"><span class="eq"><i></i><i></i><i></i><i></i></span>▶ 預聽中… 撳多次停止</span>':"")
       +'</span></button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll(".song"),function(el){
-    el.addEventListener("click",function(){ sel.song=+el.getAttribute("data-song"); renderSongs(); renderDiffs(); preloadVocal(TRACKS[sel.song]); });
+    el.addEventListener("click",function(){
+      var i=+el.getAttribute("data-song");
+      if(preview.song===i){ stopPreview(); return; } /* tap again: stop */
+      sel.song=i; renderDiffs(); preloadVocal(TRACKS[i]); startPreview(i);
+    });
   });
 }
 function renderDiffs(){
@@ -748,6 +828,7 @@ function preloadVocal(track){
   try{ loadVocalBuffer(track).catch(function(){}); }catch(e){}
 }
 function startGame(){
+  stopPreview(); /* preview must not overlap countdown voice / music */
   ensureAudio();
   var track=TRACKS[sel.song];
   var btn=$("startBtn"), orig=btn.innerHTML;
@@ -1650,7 +1731,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v14｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v15｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
@@ -1797,6 +1878,9 @@ $("retryBtn").addEventListener("click",startGame);
 $("backBtn").addEventListener("click",quitToHome);
 
 renderSongs(); renderDiffs(); renderCharSel(); bindSettings();
+/* v15: touching settings or hiding the page stops the song preview */
+$("settingsPanel").addEventListener("pointerdown",function(){ stopPreview(); });
+document.addEventListener("visibilitychange",function(){ if(document.hidden)stopPreview(); });
 
 /* demo / screenshot mode: ?demo=1&song=0&diff=normal autoplays */
 if(demoMode){
