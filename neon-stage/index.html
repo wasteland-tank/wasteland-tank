@@ -247,7 +247,7 @@
       <div class="logo-en">NEON STAGE</div>
       <h1 class="logo">霓虹舞台</h1>
       <p class="tagline">同五位原創偶像一齊，喺節奏入面閃耀登場！</p>
-      <p class="version">版本 v16 PERFECT判定</p>
+      <p class="version">版本 v17 短按壓效果</p>
       <div class="members" id="members"></div>
       <div class="sticks" id="sticks" aria-hidden="true"></div>
     </section>
@@ -1480,26 +1480,36 @@ function drawLanes(geo,now){
   c.fillStyle=g;c.fill();
   var tNow=performance.now();
   for(var lane=0;lane<6;lane++){
-    /* pressed / flash glow */
-    var flash=Math.max(0,1-(tNow-G.laneFlash[lane])/340);
+    /* v17: SHORT press/hit effect only (Lam: 按落去唔好有長條).
+       Glow segment is just the bottom ~15% of the lane above the
+       receptor, gradient-fading upward, gone in ~180ms. Holding
+       keeps only this short segment lit, never the full lane. */
+    var flash=Math.max(0,1-(tNow-G.laneFlash[lane])/180);
     var hf=G.hitFlash[lane];
-    var hitGlow=hf?Math.max(0,1-(tNow-hf.at)/480)*
+    var hitGlow=hf?Math.max(0,1-(tNow-hf.at)/200)*
       (hf.judge==="PERFECT"?0.9:hf.judge==="GOOD"?0.75:hf.judge==="BAD"?0.5:0.4):0;
-    var glow=Math.min(0.95,Math.max(G.laneHeld[lane]?0.4:0,flash*0.6,hitGlow));
+    var glow=Math.min(0.9,Math.max(G.laneHeld[lane]?0.38:0,flash*0.65,hitGlow));
     if(glow>0.01){
+      var segTop=geo.judgeY-(geo.judgeY-geo.topY)*0.15, segBot=geo.judgeY+16;
+      var lT=geo.center(lane,segTop)-geo.laneW(segTop)/2, rT=lT+geo.laneW(segTop);
+      var lB=geo.center(lane,segBot)-geo.laneW(segBot)/2, rB=lB+geo.laneW(segBot);
       c.beginPath();
-      var lT=geo.center(lane,geo.topY)-geo.laneW(geo.topY)/2, rT=lT+geo.laneW(geo.topY);
-      var lB=geo.center(lane,h)-geo.laneW(h)/2, rB=lB+geo.laneW(h);
-      c.moveTo(lT,geo.topY);c.lineTo(rT,geo.topY);c.lineTo(rB,h);c.lineTo(lB,h);c.closePath();
-      c.fillStyle=hexA(LANE_COLORS[lane],glow);c.fill();
-      /* bright white core beam so a press is unmistakable */
-      var core=Math.max(flash*0.5,hitGlow*0.55);
+      c.moveTo(lT,segTop);c.lineTo(rT,segTop);c.lineTo(rB,segBot);c.lineTo(lB,segBot);c.closePath();
+      var lg=c.createLinearGradient(0,segTop,0,geo.judgeY);
+      lg.addColorStop(0,hexA(LANE_COLORS[lane],0));
+      lg.addColorStop(1,hexA(LANE_COLORS[lane],glow));
+      c.fillStyle=lg;c.fill();
+      /* short white core, same segment only */
+      var core=Math.max(flash*0.45,hitGlow*0.5);
       if(core>0.02){
-        var clT=geo.center(lane,geo.topY)-geo.laneW(geo.topY)*0.18,crT=clT+geo.laneW(geo.topY)*0.36;
-        var clB=geo.center(lane,h)-geo.laneW(h)*0.18,crB=clB+geo.laneW(h)*0.36;
+        var clT=geo.center(lane,segTop)-geo.laneW(segTop)*0.18,crT=clT+geo.laneW(segTop)*0.36;
+        var clB=geo.center(lane,segBot)-geo.laneW(segBot)*0.18,crB=clB+geo.laneW(segBot)*0.36;
         c.beginPath();
-        c.moveTo(clT,geo.topY);c.lineTo(crT,geo.topY);c.lineTo(crB,h);c.lineTo(clB,h);c.closePath();
-        c.fillStyle="rgba(255,255,255,"+core.toFixed(3)+")";c.fill();
+        c.moveTo(clT,segTop);c.lineTo(crT,segTop);c.lineTo(crB,segBot);c.lineTo(clB,segBot);c.closePath();
+        var cg=c.createLinearGradient(0,segTop,0,geo.judgeY);
+        cg.addColorStop(0,"rgba(255,255,255,0)");
+        cg.addColorStop(1,"rgba(255,255,255,"+core.toFixed(3)+")");
+        c.fillStyle=cg;c.fill();
       }
     }
     /* divider */
@@ -1531,8 +1541,8 @@ function drawLanes(geo,now){
     c.fillStyle=held?hexA(LANE_COLORS[l2],0.85):"rgba(255,255,255,0.10)";c.fill();
     c.strokeStyle=held?LANE_COLORS[l2]:"rgba(160,240,255,0.75)";c.lineWidth=held?2.6:1.8;c.shadowColor=held?LANE_COLORS[l2]:"#35e0ff";c.shadowBlur=held?12:6;c.stroke();c.shadowBlur=0;
     var hf2=G.hitFlash[l2];
-    if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/480);
-      if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.3+(1-ha)*lw*0.55,0,Math.PI*2);
+    if(hf2){var ha=Math.max(0,1-(tNow-hf2.at)/260);
+      if(ha>0){c.beginPath();c.arc(x,geo.judgeY,lw*0.28+(1-ha)*lw*0.4,0,Math.PI*2);
         c.strokeStyle=hexA(JUDGES[hf2.judge].color,ha*0.95);
         c.lineWidth=5;c.shadowColor=c.strokeStyle;c.shadowBlur=12;c.stroke();c.shadowBlur=0;}}
     c.fillStyle=held?"#fff":"rgba(255,255,255,0.55)";
@@ -1698,22 +1708,22 @@ function frame(ts){
 function drawEffects(geo){
   if(!G)return;
   var c=ctx2d,w=view.w,h=view.h,nowMs=performance.now();
-  G.rings=G.rings.filter(function(r){return nowMs-r.at-r.delay<520;});
+  G.rings=G.rings.filter(function(r){return nowMs-r.at-r.delay<320;});
   G.rings.forEach(function(r){
-    var age=(nowMs-r.at-r.delay)/520; if(age<0)return;
+    var age=(nowMs-r.at-r.delay)/320; if(age<0)return;
     var x=geo.center(r.lane,geo.judgeY);
     c.beginPath();c.arc(x,geo.judgeY,8+age*r.maxR,0,Math.PI*2);
     c.strokeStyle=hexA(r.color==="#ffffff"?"#ffffff":r.color,(1-age)*0.95);
     c.lineWidth=6*(1-age)+1.5;c.shadowColor=r.color;c.shadowBlur=12;c.stroke();c.shadowBlur=0;
   });
   /* bright double ring at the exact tap point, every press */
-  G.tapMarks=G.tapMarks.filter(function(m){return nowMs-m.at<450;});
+  G.tapMarks=G.tapMarks.filter(function(m){return nowMs-m.at<260;});
   G.tapMarks.forEach(function(m){
-    var age=(nowMs-m.at)/450;
-    c.beginPath();c.arc(m.x,m.y,6+age*46,0,Math.PI*2);
+    var age=(nowMs-m.at)/260;
+    c.beginPath();c.arc(m.x,m.y,5+age*30,0,Math.PI*2);
     c.strokeStyle=hexA(m.color,(1-age)*0.95);c.lineWidth=5*(1-age)+1.5;
     c.shadowColor=m.color;c.shadowBlur=12;c.stroke();
-    c.beginPath();c.arc(m.x,m.y,3+age*26,0,Math.PI*2);
+    c.beginPath();c.arc(m.x,m.y,3+age*17,0,Math.PI*2);
     c.strokeStyle="rgba(255,255,255,"+((1-age)*0.95).toFixed(3)+")";
     c.lineWidth=3;c.shadowColor="#ffffff";c.stroke();c.shadowBlur=0;
     c.beginPath();c.arc(m.x,m.y,4,0,Math.PI*2);
@@ -1747,7 +1757,7 @@ function drawEffects(geo){
 function drawDiag(){
   if(!G||!G.diag)return;
   var c=ctx2d,w=view.w;
-  var text="v16｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
+  var text="v17｜收到 "+G.diag.raw+"｜判定 "+G.diag.accepted+"｜窗外 "+G.diag.outside+
     "｜上次："+G.diag.last+"｜FPS "+fpsValue+"｜時鐘 "+songNow().toFixed(1)+"s"+
     (G.calib?"｜校準 "+(G.calib>0?"+":"")+Math.round(G.calib*1000)+"ms":"");
   c.save();
