@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>小霓 3D 試版 v2｜霓虹舞台</title>
+<title>小霓 3D 試版 v3 全身跳舞｜霓虹舞台</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;font-family:"PingFang HK","Microsoft JhengHei",sans-serif;background:#1c0b38}
@@ -14,7 +14,7 @@ button.on{background:#ff4fa3;border-color:#ffb7dd}
 .credit{position:fixed;right:10px;bottom:118px;color:#ffffff99;font-size:10px;text-align:right;pointer-events:none}
 </style></head><body>
 <div id="app"></div>
-<div class="hud"><h1>小霓 3D 試版 v2</h1><p>免費 CC0 模型改色版 · 拖動旋轉 · 雙指縮放</p></div>
+<div class="hud"><h1>小霓 3D 試版 v3 全身跳舞</h1><p>全身舞步＋表情郁動 · 拖動旋轉 · 雙指縮放</p></div>
 <div id="loading">載入小霓中…</div>
 <div class="credit">Base model: Anime Idol Singer Girl, Mint (CC0 1.0)<br>Recoloured for Neon Stage</div>
 <div class="bar"><button id="face">近鏡面部</button><button id="full">全身</button><button id="dance">跟拍跳舞</button><a class="btn" href="procedural.html">程序版</a></div>
@@ -3926,12 +3926,61 @@ function mic(){
   head.position.y=.12;g.add(handle,head);
   const band=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,8,32),new THREE.MeshBasicMaterial({color:0xffd166}));
   band.position.y=.085;band.rotation.x=Math.PI/2;g.add(band);
-  g.position.set(-.13,.52,.30);g.rotation.z=.5;g.rotation.x=-.35;group.add(g);
+  g.position.set(-.13,.52,.30);window.__mic=g;g.rotation.z=.5;g.rotation.x=-.35;group.add(g);
 }
+
+const uni={uArmL:{value:0},uArmR:{value:0},uHeadZ:{value:0},uHeadX:{value:0},uHip:{value:0},uSkirt:{value:0},uLegL:{value:0},uLegR:{value:0},uBounce:{value:0}};
+function patchMat(mat){mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,uni);
+sh.vertexShader='uniform float uArmL,uArmR,uHeadZ,uHeadX,uHip,uSkirt,uLegL,uLegR,uBounce;\n'+
+'vec3 rotZ(vec3 p,vec2 c,float a){float co=cos(a),si=sin(a);vec2 d=p.xy-c;p.xy=c+vec2(d.x*co-d.y*si,d.x*si+d.y*co);return p;}\n'+
+'vec3 rotX(vec3 p,vec2 c,float a){float co=cos(a),si=sin(a);vec2 d=p.zy-c;p.zy=c+vec2(d.x*co-d.y*si,d.x*si+d.y*co);return p;}\n'+
+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+vec3 op=position;
+// legs step (below skirt)
+float legM=(1.0-smoothstep(-0.55,-0.38,op.y));
+float legA=op.x>0.0?uLegL:uLegR;
+transformed=mix(transformed,rotX(transformed,vec2(0.0,-0.42),legA),legM*0.9);
+// skirt sway/flare lag
+float skirtM=(1.0-smoothstep(-0.18,0.08,op.y))*smoothstep(-0.52,-0.34,op.y);
+transformed.x+=uSkirt*skirtM*(0.25+abs(op.x));
+transformed.y+=abs(uSkirt)*skirtM*0.35*abs(op.x);
+// hip/torso sway
+float hipM=smoothstep(-0.35,0.05,op.y)*(1.0-smoothstep(0.30,0.55,op.y));
+transformed.x+=uHip*hipM;
+transformed=rotZ(transformed,vec2(0.0,-0.05),uHip*0.55*hipM);
+// raised arm wave (x>0.15,y>0.42)
+float armLM=smoothstep(0.13,0.22,op.x)*smoothstep(0.40,0.52,op.y);
+transformed=mix(transformed,rotZ(transformed,vec2(0.16,0.47),uArmL),armLM);
+// mic arm bounce (front, z>0.16)
+float armRM=smoothstep(0.14,0.26,op.z)*smoothstep(0.24,0.36,op.y)*(1.0-smoothstep(0.52,0.62,op.y))*(1.0-smoothstep(-0.02,0.08,op.x));
+transformed=mix(transformed,rotZ(transformed,vec2(-0.15,0.45),uArmR),armRM);
+// head/hair tilt (exclude raised arm)
+float headM=smoothstep(0.40,0.52,op.y)*(1.0-armLM);
+transformed=mix(transformed,rotZ(transformed,vec2(0.0,0.44),uHeadZ),headM);
+transformed=mix(transformed,rotX(transformed,vec2(0.0,0.44),uHeadX),headM*0.85);
+// hair tips lag
+float hairM=headM*(1.0-smoothstep(0.42,0.62,op.y))*smoothstep(0.05,0.13,abs(op.x));
+transformed.x+=uSkirt*0.7*hairM*sign(op.x);
+transformed.y+=uBounce*smoothstep(-0.5,0.4,op.y);
+`);};}
+// facial overlays: eyelids + singing mouth (no morph targets in model)
+const faceG=new THREE.Group();faceG.position.y=.44;group.add(faceG);
+function lid(x){const m=new THREE.Mesh(new THREE.CircleGeometry(.032,24),new THREE.MeshBasicMaterial({color:0xffc9b8,transparent:true,opacity:.97}));
+m.scale.set(1.15,.12,1);m.position.set(x,.225,.135);faceG.add(m);
+const line=new THREE.Mesh(new THREE.TorusGeometry(.032,.007,8,24,Math.PI),new THREE.MeshBasicMaterial({color:0x662244}));
+line.position.set(x,.222,.14);line.rotation.z=Math.PI;line.scale.y=.55;line.visible=false;faceG.add(line);return{m,line};}
+const lidL=lid(-.055),lidR=lid(.055);
+const mouth=new THREE.Mesh(new THREE.CircleGeometry(.016,24),new THREE.MeshBasicMaterial({color:0x9e2a4a}));
+mouth.position.set(.035,.198,.13);mouth.scale.set(.8,.25,1);faceG.add(mouth);
+const tongue=new THREE.Mesh(new THREE.CircleGeometry(.012,20),new THREE.MeshBasicMaterial({color:0xff8fab}));
+tongue.position.set(.035,.19,.132);tongue.scale.set(1,.4,1);faceG.add(tongue);
+function setBlink(l,r){ // 0 open 1 closed
+ [[lidL,l],[lidR,r]].forEach(([o,v])=>{o.m.scale.y=.12+v*1.05;o.m.material.opacity=v*.97;o.m.visible=v>.04;o.line.visible=v>.55;});}
+
 new THREE.GLTFLoader().load('xiaoni.glb',g=>{
   model=g.scene;
   const box=new THREE.Box3().setFromObject(model),c=box.getCenter(new THREE.Vector3());
-  model.position.sub(c);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.side=THREE.DoubleSide;}});
+  model.position.sub(c);model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material.side=THREE.DoubleSide;patchMat(o.material);}});
   group.add(model);
   star(-.145,.86,.17,.028,.3);star(.145,.86,.17,.028,-.3);
   mic();
@@ -3960,8 +4009,43 @@ const clock=new THREE.Clock();
 (function loop(){
   requestAnimationFrame(loop);
   const t=clock.getElapsedTime();
-  if(dance){const beat=t*2.5;group.position.y=Math.abs(Math.sin(beat*Math.PI))*.09;group.rotation.y=Math.sin(beat*Math.PI*.5)*.35;group.rotation.z=Math.sin(beat*Math.PI)*.045;}
-  else{group.position.y=Math.sin(t*1.8)*.018;group.rotation.y=Math.sin(t*.55)*.07;group.rotation.z=Math.sin(t*1.1)*.012;}
+  const tt=q.get('t')!==null?parseFloat(q.get('t')):t;
+  if(dance){
+    const beat=tt*2.5, ph=beat%16, b=Math.floor(ph), f=ph-b, e=f*f*(3-2*f);
+    // 16-beat idol choreography keyframes: [armL,armR,headZ,hip]
+    const K=[[-.2,.1,-.12,-.03],[.55,-.25,.14,.035],[-.7,.3,-.16,-.04],[.6,-.3,.15,.04],
+             [-.25,.55,.1,-.035],[.75,-.15,-.18,.045],[-.85,.4,.12,-.045],[.35,-.5,-.1,.03],
+             [-.5,.2,.18,-.04],[.9,-.35,-.14,.05],[-.35,.6,.08,-.03],[.65,-.2,-.16,.04],
+             [0,0,0,0],[.8,-.4,.15,.04],[-.8,.45,-.15,-.04],[.25,-.1,.05,.02],[ -.2,.1,-.12,-.03]];
+    const A=K[b],B=K[b+1],L=i=>A[i]+(B[i]-A[i])*e;
+    uni.uArmL.value=L(0);uni.uArmR.value=L(1);uni.uHeadZ.value=L(2);uni.uHip.value=L(3);
+    uni.uHeadX.value=Math.sin(beat*Math.PI)*.07-.02;
+    uni.uSkirt.value=Math.sin((beat-.35)*Math.PI)*.11;
+    uni.uLegL.value=Math.max(0,Math.sin(beat*Math.PI))*.38;
+    uni.uLegR.value=Math.max(0,-Math.sin(beat*Math.PI))*.38;
+    uni.uBounce.value=Math.abs(Math.sin(beat*Math.PI))*.035;
+    group.position.y=Math.abs(Math.sin(beat*Math.PI))*.075+(b===13?Math.sin(f*Math.PI)*.14:0);
+    group.position.x=Math.sin(beat*Math.PI*.5)*.07;
+    // spin on beats 12-13
+    group.rotation.y=(ph>=12&&ph<14)?(ph-12)/2*Math.PI*2:Math.sin(beat*Math.PI*.5)*.28;
+    group.rotation.z=Math.sin(beat*Math.PI)*.04;
+    // face: blink every ~2.4s, wink beat 7 & 15, singing mouth on beats
+    const blinkPhase=tt%2.4, blink=blinkPhase<.16?Math.sin(blinkPhase/.16*Math.PI):0;
+    const wink=(b===7||b===15)?Math.sin(f*Math.PI):0;
+    setBlink(Math.max(blink,wink),blink);
+    const sing=.35+.65*Math.abs(Math.sin(beat*Math.PI*1.0));
+    mouth.scale.set(.75+sing*.35,.25+sing*1.05,1);tongue.scale.set(1,.3+sing*.7,1);
+    faceG.rotation.z=uni.uHeadZ.value*.92;faceG.position.x=uni.uHip.value*.7;
+    if(window.__mic){window.__mic.rotation.z=.5+uni.uArmR.value*.8;window.__mic.position.y=.52+Math.sin(beat*Math.PI)*.025;}
+  } else {
+    group.position.y=Math.sin(t*1.8)*.018;group.position.x=0;group.rotation.y=Math.sin(t*.55)*.07;group.rotation.z=Math.sin(t*1.1)*.012;
+    uni.uArmL.value=Math.sin(t*1.6)*.06;uni.uArmR.value=Math.sin(t*1.6+1)*.04;uni.uHeadZ.value=Math.sin(t*.8)*.045;
+    uni.uHeadX.value=Math.sin(t*1.1)*.02;uni.uHip.value=Math.sin(t*1.2)*.012;uni.uSkirt.value=Math.sin(t*1.4)*.02;
+    uni.uLegL.value=uni.uLegR.value=uni.uBounce.value=0;
+    const bp=t%3.1,blink=bp<.15?Math.sin(bp/.15*Math.PI):0;setBlink(blink,blink);
+    mouth.scale.set(.85,.45+Math.sin(t*2)*.08,1);
+    faceG.rotation.z=uni.uHeadZ.value*.92;faceG.position.x=0;
+  }
   ring.material.color.setHSL(.92,.85,.62+Math.sin(t*3)*.1);
   camera.position.set(Math.sin(theta)*Math.sin(phi)*dist,Math.cos(phi)*dist+targetY,Math.cos(theta)*Math.sin(phi)*dist);
   camera.lookAt(0,targetY,0);
