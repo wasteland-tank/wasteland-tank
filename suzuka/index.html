@@ -128,8 +128,8 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v18</div>
- <div class="desc"><b>suzuka-v18 新手引導＋分層防護版</b>：賽道加虛線賽車線（🟢綠＝加速 🟡黃＝收油 🔴紅＝煞車）連 150/100/50 煞車牌、apex 標記同即時轉彎建議，右上「🧭 賽車線」或 G 鍵可開關（預設開）；其他車顯示有問題，今版先全部取消，專心計時。防護圍欄按彎速同撞擊角度分層：高速彎末／重煞車區用 TecPro（HDPE＋泡棉）、長高速弧彎用 SAFER 軟牆（鋼管＋泡棉）、中低速彎外側輪胎牆、直道波形鋼護欄 Armco、看台／維修區上方高張力防碎片圍網；撞落吸能牆掉速同反彈都細過撞 Armco。保留 v17 背景質感、v13 金屬反光同 v9 天橋底通暢。右下儀表會顯示 FPS。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v19</div>
+ <div class="desc"><b>suzuka-v19 車載座艙質感版</b>：座艙視角改 T-cam 車載構圖——Halo 拱框住畫面、頭盔喺下方中央、鼻錐／懸掛／前胎入鏡，碳纖維光澤、虛構拉花（KAZE／SK-24 等，全部虛擬品牌）、太陽反光同輕微震動，貼近真 F1 車載鏡頭。保留 v18 虛線賽車線＋分層防護（TecPro／SAFER／輪胎牆／Armco／防碎片圍網）、無其他車、v17 背景質感。賽道加虛線賽車線（🟢綠＝加速 🟡黃＝收油 🔴紅＝煞車）連 150/100/50 煞車牌、apex 標記同即時轉彎建議，右上「🧭 賽車線」或 G 鍵可開關（預設開）；其他車顯示有問題，今版先全部取消，專心計時。防護圍欄按彎速同撞擊角度分層：高速彎末／重煞車區用 TecPro（HDPE＋泡棉）、長高速弧彎用 SAFER 軟牆（鋼管＋泡棉）、中低速彎外側輪胎牆、直道波形鋼護欄 Armco、看台／維修區上方高張力防碎片圍網；撞落吸能牆掉速同反彈都細過撞 Armco。保留 v17 背景質感、v13 金屬反光同 v9 天橋底通暢。右下儀表會顯示 FPS。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
  <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道　G：賽車線開關<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
@@ -2333,8 +2333,8 @@ const yellowPaint=paintMat(0xd99a00,0.32,0.58,1.1);
 const redPaint=paintMat(0xa80f1d,0.36,0.56,1.15);
 const paintDark=paintMat(0x090d14,0.6,0.5,1.3);
 const carbon=new THREE.MeshPhysicalMaterial({map:carbonTex,color:0x9aa6b2,metalness:0.4,
- roughness:0.38,bumpMap:carbonTex,bumpScale:0.25,clearcoat:1,clearcoatRoughness:0.16,
- envMap:paintEnvTex,envMapIntensity:1.0});
+ roughness:0.3,bumpMap:carbonTex,bumpScale:0.3,clearcoat:1,clearcoatRoughness:0.08,
+ envMap:paintEnvTex,envMapIntensity:1.45,specularIntensity:1.3});
 const blackMat=new THREE.MeshStandardMaterial({color:0x05070a,roughness:0.95});
 const brakeGlowMats=[],ledMats=[];let drsFlapV4=null;
 function box(w,h,d,mat,x,y,z,rx,ry,rz,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -2548,19 +2548,31 @@ const headrest=box(0.36,0.3,0.15,new THREE.MeshStandardMaterial({color:0x0a1f63,
 const suit=new THREE.MeshStandardMaterial({color:0x101c3f,roughness:0.85});
 const torso=new THREE.Mesh(new THREE.SphereGeometry(0.26,22,16),suit);
 torso.scale.set(0.95,1.02,0.78);torso.position.set(0,0.72,0.3);torso.castShadow=true;car.add(torso);
-const helmetTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#0a1f63';g.fillRect(0,0,w,h);
- g.fillStyle='#ffc400';g.beginPath();g.moveTo(0,96);g.quadraticCurveTo(256,10,512,96);
- g.lineTo(512,140);g.quadraticCurveTo(256,58,0,140);g.closePath();g.fill();
- g.fillStyle='#d90416';g.fillRect(0,150,w,34);
- g.fillStyle='#fff';g.font='italic 900 62px system-ui,sans-serif';g.textAlign='center';
- g.fillText('24',256,238);},1,1);
+const helmetTex=canvasTex(1024,512,(g,w,h)=>{g.fillStyle='#f2f0ea';g.fillRect(0,0,w,h);
+ const grd=g.createLinearGradient(0,0,0,h);grd.addColorStop(0,'#ffffff');grd.addColorStop(.55,'#f6e8dc');grd.addColorStop(1,'#d8d2c8');
+ g.fillStyle=grd;g.fillRect(0,0,w,h);
+ // bold orange/red flame swirls (fictional design)
+ for(const[cy,col,amp]of[[150,'#e83a08',70],[215,'#f06400',86],[285,'#c40f1d',64]]){
+  g.fillStyle=col;g.beginPath();g.moveTo(0,cy+amp);
+  for(let x=0;x<=w;x+=32)g.lineTo(x,cy+Math.sin(x/w*Math.PI*3+cy)*amp*0.55);
+  g.lineTo(w,cy+amp+46);g.lineTo(0,cy+amp+46);g.closePath();g.fill();}
+ g.fillStyle='#0a2450';g.fillRect(0,392,w,58);
+ g.fillStyle='#ffc400';g.fillRect(0,384,w,8);
+ g.fillStyle='#fff';g.font='italic 900 44px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('KAZE · SK-24',512,434);
+ g.fillStyle='#e83a08';g.beginPath();g.ellipse(512,86,330,74,0,0,7);g.fill();
+ g.fillStyle='#f06400';g.beginPath();g.ellipse(430,78,220,52,-0.25,0,7);g.fill();
+ g.fillStyle='#fff';g.beginPath();g.ellipse(512,82,120,34,0,0,7);g.fill();
+ g.fillStyle='#0a2450';g.font='italic 900 64px system-ui,sans-serif';
+ g.fillText('24',512,104);
+ for(let i=0;i<2600;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*0.16})`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}},1,1);
 helmetTex.wrapS=helmetTex.wrapT=THREE.ClampToEdgeWrapping;
-const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.19,30,22),
+const helmet=new THREE.Mesh(new THREE.SphereGeometry(0.205,36,26),
  new THREE.MeshPhysicalMaterial({map:helmetTex,metalness:0.5,roughness:0.16,clearcoat:1,clearcoatRoughness:0.04,envMap:paintEnvTex,envMapIntensity:2.0}));
-helmet.position.set(0,0.96,0.3);helmet.castShadow=true;car.add(helmet);
+helmet.scale.set(0.94,1.02,1.08);helmet.position.set(0,0.95,0.3);helmet.castShadow=true;car.add(helmet);
 const visor=ell(0.17,0.075,0.1,new THREE.MeshPhysicalMaterial({color:0x0a1a2e,metalness:0.95,roughness:0.05,clearcoat:1,envMap:paintEnvTex,envMapIntensity:2.9}),
  0,1.01,0.44);
-const hStripe=box(0.1,0.03,0.34,yellowPaint,0,1.18,0.28);
+const hStripe=box(0.055,0.012,0.3,yellowPaint,0,1.145,0.3,-0.12);
 for(const sx of[-1,1]){ell(0.16,0.13,0.19,suit,sx*0.26,0.8,0.32);
  tube(V3(sx*0.29,0.78,0.36),V3(sx*0.3,0.72,0.95),0.066,suit);
  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.024,10,24),redPaint);
@@ -2570,14 +2582,14 @@ for(const sx of[-1,1]){ell(0.16,0.13,0.19,suit,sx*0.26,0.8,0.32);
 const beltMeshes=[];for(const sx of[-1,1])beltMeshes.push(box(0.09,0.018,0.6,redPaint,sx*0.12,0.87,0.34,0.5,0,sx*0.2));
 const buckleMesh=box(0.13,0.045,0.13,new THREE.MeshStandardMaterial({color:0xc9ced4,metalness:0.88,roughness:0.28}),0,0.75,0.5);
 // ---- halo: navy, red top stripe, unblocked high cockpit view kept ----
-(function(){const haloMat=paintMat(0x0a2450,0.38,0.6,1.15);
+(function(){const haloMat=new THREE.MeshPhysicalMaterial({map:carbonTex,color:0x46536a,metalness:0.55,roughness:0.24,bumpMap:carbonTex,bumpScale:0.22,clearcoat:1,clearcoatRoughness:0.05,envMap:paintEnvTex,envMapIntensity:1.9,specularIntensity:1.4});
  const pts=[[-0.48,0.9,-0.18],[-0.61,0.96,0.32],[-0.58,1.0,0.9],[-0.37,1.03,1.36],
   [0,1.04,1.5],[0.37,1.03,1.36],[0.58,1.0,0.9],[0.61,0.96,0.32],[0.48,0.9,-0.18]]
   .map(p=>V3(p[0],p[1],p[2]));
- const ring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),90,0.026,14),haloMat);
+ const ring=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),110,0.037,18),haloMat);
  ring.name='haloRing';ring.castShadow=true;car.add(ring);
  const stripe=new THREE.Mesh(new THREE.TubeGeometry(
-  new THREE.CatmullRomCurve3(pts.map(p=>V3(p.x,p.y+0.031,p.z))),90,0.009,8),redPaint);
+  new THREE.CatmullRomCurve3(pts.map(p=>V3(p.x,p.y+0.04,p.z))),110,0.011,10),yellowPaint);
  car.add(stripe);
  const strut=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.024,0.9,12),haloMat);
  strut.name='haloStrut';strut.position.set(0,0.71,1.4);strut.rotation.x=0.66;strut.castShadow=true;car.add(strut);
@@ -2588,7 +2600,29 @@ const buckleMesh=box(0.13,0.045,0.13,new THREE.MeshStandardMaterial({color:0xc9c
  titleTex.wrapS=titleTex.wrapT=THREE.ClampToEdgeWrapping;
  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.042),
   new THREE.MeshBasicMaterial({map:titleTex,transparent:true,side:THREE.DoubleSide}));
- plate.position.set(0,1.07,1.48);plate.rotation.set(-0.55,Math.PI,0);car.add(plate);})();
+ plate.position.set(0,1.07,1.48);plate.rotation.set(-0.55,Math.PI,0);car.add(plate);
+ // fictional sponsor lettering on halo arch (all invented brands)
+ const haloWord=(txt,col,x,y,z,rz,w2)=>{const t=canvasTex(512,96,(g,w,h)=>{g.clearRect(0,0,w,h);
+   g.fillStyle=col;g.font='italic 900 62px system-ui,sans-serif';g.textAlign='center';g.fillText(txt,256,68);},1,1);
+  t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w2||0.42,0.079),
+   new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+  m.position.set(x,y+0.015,z-0.045);m.rotation.set(-0.32,Math.PI,rz||0);m.renderOrder=5;car.add(m);};
+ haloWord('KAZE','#ffffff',0,1.045,1.52,0,0.34);
+ haloWord('NEBULA','#ffd76a',-0.47,1.02,1.18,0.5,0.4);
+ haloWord('VOLTA','#9fd8ff',0.47,1.02,1.18,-0.5,0.4);
+ haloWord('SK-24','#ffffff',-0.6,0.985,0.62,0.95,0.34);
+ haloWord('風速','#ffc400',0.6,0.985,0.62,-0.95,0.34);})();
+// fictional nose-top + cockpit-side lettering visible onboard
+decal(0.34,0.9,(g,w,h)=>{g.clearRect(0,0,w,h);g.save();g.translate(512,256);g.rotate(Math.PI);
+ g.fillStyle='#ffffff';g.font='italic 900 118px system-ui,sans-serif';g.textAlign='center';
+ g.fillText('KAZE',0,-6);g.fillStyle='#ffc400';g.font='900 64px system-ui,sans-serif';
+ g.fillText('R A C I N G',0,84);g.restore();},0,0.585,1.78,0,-Math.PI/2+0.24);
+for(const sx of[-1,1]){const cd=decal(0.85,0.22,(g,w,h)=>{g.clearRect(0,0,w,h);
+ g.fillStyle='#ffffff';g.font='italic 900 104px system-ui,sans-serif';g.textAlign='center';
+ g.fillText(sx<0?'NEBULA':'VOLTA',512,150);
+ g.fillStyle='#ffc400';g.fillRect(180,190,664,20);},sx*0.4,0.72,0.78,sx*Math.PI/2);
+ if(sx<0)cd.scale.x=-1;}
 // mirrors
 for(const sx of[-1,1]){ell(0.1,0.055,0.045,paint,sx*0.57,0.86,0.96);
  box(0.14,0.062,0.015,new THREE.MeshPhysicalMaterial({color:0x2a3d4f,metalness:0.92,roughness:0.08,clearcoat:1,envMap:paintEnvTex,envMapIntensity:2.4}),
@@ -3007,7 +3041,7 @@ addEventListener('orientationchange',()=>{if(tilt.enabled)setTimeout(calibrateTi
 try{if(localStorage.getItem('suzukaTiltPref')==='1')$('tiltStatus').textContent='上次用過傾斜轉向：撳上面掣再啟用（手機可能要再俾權限）。';}catch(e){}
 setInterval(()=>{try{localStorage.setItem('suzukaTiltPref',tilt.enabled?'1':'0');}catch(e){}},2000);
 
-const driverParts=[torso,helmet,visor,hStripe,headrest,buckleMesh,airboxMesh,intakeMesh,coverTopMesh,tcamMesh,window.__airboxLip].concat(beltMeshes,window.__v4dp||[]); // halo stays visible in cockpit
+const driverParts=[headrest,buckleMesh,airboxMesh,intakeMesh,coverTopMesh,tcamMesh,window.__airboxLip].concat(beltMeshes,window.__v4dp||[]); // v19 T-cam: helmet/torso/visor stay visible bottom-centre; airbox hidden
 // ---- Game state / physics ----
 const GEARS=[0,26,38,52,67,82,95,108]; // m/s top of gear 1..7 (8th to vmax)
 const VMAX=96; // ~346 km/h arcade
@@ -3206,7 +3240,10 @@ function poseCar(dt){car.position.copy(S.pos);
  const pitch=clamp((S.inp?S.inp.brake-S.inp.gas:0),-1,1)*0.018;
  car.rotation.set(pitch,S.heading,roll,'YXZ');
  for(const w of wheels){w.spin.rotation.x+=S.speed*dt/0.36;
-  if(w.front)w.g.rotation.y=S.steerVis*0.42;}
+  if(w.front)w.g.rotation.y=S.steerVis*0.42;
+  w.g.position.y=0.36+Math.sin(vibT*1.9+(w.front?0:1.7)+(w.g.position.x>0?0.9:0))*clamp(Math.abs(S.speed)/VMAX,0,1)*0.008+(S.offtrack?Math.sin(vibT*3.1)*0.012:0);}
+ helmet.position.y=0.95+Math.sin(vibT*1.37)*clamp(Math.abs(S.speed)/VMAX,0,1)*0.004;
+ helmet.rotation.z=-S.steerVis*0.06;helmet.rotation.y=S.steerVis*0.14;
  wheelGrp.rotation.z=-S.steerVis*1.9;
  rainLight.material.color.setHex(S.inp&&S.inp.brake?0xff2213:0x7a0f08);
  const glow=(S.inp&&S.inp.brake&&Math.abs(S.speed)>22)?0xff5a1e:0x2a0d08;
@@ -3217,12 +3254,13 @@ function poseCar(dt){car.position.copy(S.pos);
  let want,look,lag;
  for(const d of driverParts)if(d)d.visible=camMode!=='cockpit';
  const portrait=innerHeight>innerWidth;
-  if(camMode==='cockpit'){vibT+=dt*31;const vib=clamp(Math.abs(S.speed)/VMAX,0,1)*0.0035;
-   // v5 aspect-aware: portrait camera higher/further back, pitched down more,
-   // so horizon sits upper-middle and road+venue fill the frame (car lower third).
-   const bk=portrait?0.55:-0.18,ht=portrait?1.58:1.35,la=portrait?24:30,ly=portrait?-1.8:-0.85;
-   want=_want.set(S.pos.x-fx*bk+Math.sin(vibT)*vib,S.pos.y+ht+Math.cos(vibT*1.37)*vib,S.pos.z-fz*bk);
-   look=_look.set(S.pos.x+fx*la,S.pos.y+ly,S.pos.z+fz*la);lag=1;}
+  if(camMode==='cockpit'){vibT+=dt*(26+Math.abs(S.speed)*0.22);
+   const spdF=clamp(Math.abs(S.speed)/VMAX,0,1),vib=spdF*0.006+(S.offtrack?0.01:0);
+   // v19 onboard T-cam: behind/above helmet, halo arch frames the shot,
+   // helmet bottom-centre, nose + front tyres/suspension in frame, road dominant.
+   const bk=portrait?0.94:0.66,ht=portrait?1.6:1.47,la=portrait?22:26,ly=portrait?-1.05:-0.5;
+   want=_want.set(S.pos.x-fx*bk+fz*Math.sin(vibT*0.83)*vib,S.pos.y+ht+Math.cos(vibT*1.37)*vib,S.pos.z-fz*bk-fx*Math.sin(vibT*0.83)*vib);
+   look=_look.set(S.pos.x+fx*la-fz*S.steerVis*1.6,S.pos.y+ly,S.pos.z+fz*la+fx*S.steerVis*1.6);lag=1;}
   else if(camMode==='roof'){const bk=portrait?6.4:5.6,ht=portrait?3.0:2.6;
    want=_want.set(S.pos.x-fx*bk,S.pos.y+ht,S.pos.z-fz*bk);
    look=_look.set(S.pos.x+fx*(portrait?15:13),S.pos.y+(portrait?-0.9:-0.35),S.pos.z+fz*(portrait?15:13));lag=11;}
@@ -3234,7 +3272,8 @@ function poseCar(dt){car.position.copy(S.pos);
  if(camPos.distanceTo(want)>30)camPos.copy(want);else camPos.lerp(want,camMode==='cockpit'?1:1-Math.exp(-lag*dt));
  if(camLook.distanceTo(look)>60)camLook.copy(look);else camLook.lerp(look,camMode==='cockpit'?1:1-Math.exp(-14*dt));
  camera.position.copy(camPos);camera.lookAt(camLook);
- camera.fov=lerp(camera.fov,((innerHeight>innerWidth)?(camMode==='cockpit'?68:62):(camMode==='cockpit'?58:55))+clamp(Math.abs(S.speed)/VMAX,0,1)*4,1-Math.exp(-2.2*dt));
+ if(camMode==='cockpit')camera.rotateZ(-S.steerVis*0.028+Math.sin(vibT*0.61)*clamp(Math.abs(S.speed)/VMAX,0,1)*0.004);
+ camera.fov=lerp(camera.fov,((innerHeight>innerWidth)?(camMode==='cockpit'?72:62):(camMode==='cockpit'?63:55))+clamp(Math.abs(S.speed)/VMAX,0,1)*4,1-Math.exp(-2.2*dt));
  camera.updateProjectionMatrix();
  // sun shadow follows car (snapped to reduce shimmer)
  const snap=4,sx=Math.round(S.pos.x/snap)*snap,sz=Math.round(S.pos.z/snap)*snap;
