@@ -127,8 +127,8 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v14</div>
- <div class="desc"><b>suzuka-v14 反玩具真實版</b>：鏡頭拉遠收窄視角減廣角變形，翼片改薄翼型曲面，輪胎圓肩胎壁磨損、車漆改沉實深藍金屬加環境遮蔽陰影，車身比例同材質貼近真 F1，主直路加巨型斜頂看台、玻璃樓、起步燈龍門同 14 部彩色對手車群；保留 v13 金屬反光、v11 背景生活同 v9 天橋底通暢。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v15</div>
+ <div class="desc"><b>suzuka-v15 反玩具真實版</b>：鏡頭拉遠收窄視角減廣角變形，翼片改薄翼型曲面，輪胎圓肩胎壁磨損、車漆改沉實深藍金屬加環境遮蔽陰影，車身比例同材質貼近真 F1，主直路加巨型斜頂看台、玻璃樓、起步燈龍門同 14 部彩色對手車群；保留 v13 金屬反光、v11 背景生活同 v9 天橋底通暢。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
  <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
@@ -2442,7 +2442,7 @@ const oppTyreMat=new THREE.MeshStandardMaterial({map:treadTex,roughness:.97,envM
 const oppParts=[];
 function oppPart(geo,mat,perCar,local,colorOf){
  const im=new THREE.InstancedMesh(geo,mat,OPP_COUNT*perCar);
- im.castShadow=false;im.frustumCulled=false; // pack: no shadow pass costscene.add(im);
+ im.castShadow=false;im.frustumCulled=false; scene.add(im); // pack: no shadow pass cost
  const col=new THREE.Color();
  for(let c=0;c<OPP_COUNT;c++)for(let k=0;k<perCar;k++)
   im.setColorAt(c*perCar+k,col.setHex(colorOf(c,k)));
