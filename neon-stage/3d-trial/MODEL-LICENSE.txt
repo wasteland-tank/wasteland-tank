@@ -1,0 +1,11 @@
+Base model: "Anime Idol Singer Girl" from Mint free 3D model library
+Source: https://mint.gg/free-3d-models/anime-idol-singer-girl
+License: CC0 1.0 Universal (public domain) as stated on the model page:
+"Free under CC0 1.0: no account, no attribution, commercial use allowed."
+"Every model in this library is dedicated to the public domain under CC0 1.0 Universal.
+You can use it for free in personal and commercial projects, modify it, and redistribute it,
+with no attribution required."
+Modifications for Neon Stage: hair/eye texture recolour to pink, material roughness/metalness
+adjustment, added procedural star accessories and microphone in the viewer.
+Attribution is not required; credit line is shown in the viewer anyway.
+Three.js r147 (MIT) and GLTFLoader (MIT) embedded in index.html.
