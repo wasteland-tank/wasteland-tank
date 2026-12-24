@@ -41,6 +41,9 @@ h1{margin:18px 0 2px;text-align:center;font-size:40px;letter-spacing:.08em;text-
 .char img{width:100%;height:190px;object-fit:contain;animation:bob 3s ease-in-out infinite}
 .char .n{font-size:19px;font-weight:900}.char .r{color:#cfc7ff;font-size:13px}
 #vnChar{position:absolute;bottom:19dvh;left:50%;margin-left:-46%;width:92%;height:58dvh;object-fit:contain;filter:drop-shadow(0 0 18px rgba(53,224,255,.5));animation:sway 3.4s ease-in-out infinite;transform-origin:50% 100%}
+#vnGroup{position:absolute;bottom:19dvh;left:2%;width:96%;height:58dvh;display:none;align-items:flex-end;justify-content:center;pointer-events:none}
+#vnGroup img{width:21%;height:68%;object-fit:contain;margin:0 -2.5%;filter:drop-shadow(0 0 12px rgba(53,224,255,.5));animation:sway 3.4s ease-in-out infinite;transform-origin:50% 100%}
+#vnGroup img.main{width:34%;height:100%;z-index:2}
 #vnBox{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));background:rgba(8,4,36,.88);border:2px solid #8f83ff;border-radius:16px;padding:14px 16px;min-height:17dvh;cursor:pointer;z-index:3}
 #vnWho{color:#ffd84d;font-weight:900;font-size:17px;margin-bottom:5px}
 #vnText{font-size:18px;line-height:1.55}
@@ -70,7 +73,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
 </style></head><body><div id="app">
 <section class="screen on" id="home">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
- <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v26 女聲配音版（15首歌・10角色・Lv1-5・角色生動配音・旁白無聲）</div></div>
+ <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v27 合唱配音版（15首歌・10角色・Lv1-5・全員合唱・轉人轉插畫）</div></div>
  <div class="hero rel"><img id="heroImg" src="art/char0.webp" alt=""></div>
  <div class="menu rel">
   <button class="btn" onclick="show('songs')">▶ 開始遊戲</button>
@@ -101,7 +104,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
 <section class="screen" id="vn">
  <img class="bgimg" id="vnBg" src="art/bg-stage.webp" alt="" style="opacity:.85"><div class="shade"></div>
  <div class="top rel"><button class="back" onclick="show('story')">‹ 返回</button><h2 id="vnTitle"></h2></div>
- <img id="vnChar" src="art/char0.webp" alt="">
+ <img id="vnChar" src="art/char0.webp" alt=""><div id="vnGroup"><img src="art/char3.webp" alt="" class="" style="animation-delay:0.00s"><img src="art/char7.webp" alt="" class="" style="animation-delay:0.27s"><img src="art/char1.webp" alt="" class="" style="animation-delay:0.54s"><img src="art/char5.webp" alt="" class="" style="animation-delay:0.81s"><img src="art/char0.webp" alt="" class="main" style="animation-delay:1.08s"><img src="art/char9.webp" alt="" class="" style="animation-delay:1.35s"><img src="art/char2.webp" alt="" class="" style="animation-delay:1.62s"><img src="art/char6.webp" alt="" class="" style="animation-delay:1.89s"><img src="art/char4.webp" alt="" class="" style="animation-delay:2.16s"><img src="art/char8.webp" alt="" class="" style="animation-delay:2.43s"></div>
  <div id="notif"><div style="color:#888;font-size:13px;font-weight:800">📱 演出通知</div><h3 id="notifT"></h3><p id="notifP"></p>
   <button class="btn" style="width:100%" onclick="notifGo()">立即開始演出 ▶</button></div>
  <div id="vnBox" onclick="vnTap()"><div id="vnWho"></div><div id="vnText"></div><div id="vnNext"><span id="vnReplay" onclick="event.stopPropagation();vnUnlock();vnPlayVoice()" style="float:left;color:#ffd84d">🔊 重播配音</span>▼ 撳一下繼續</div></div>
@@ -184,7 +187,7 @@ function renderStory(){if(!storyData){$("storyList").innerHTML='<div class="note
  $("storyList").innerHTML=storyData.map(function(ep,i){var who=ep.char<0?"全員":CHARS[ep.char].name;
   return '<div class="card" onclick="openStory('+i+')"><img src="art/char'+(ep.char<0?0:ep.char)+'.webp" alt="">'
   +'<div><div class="t">'+ep.title+'</div><div class="m">'+who+' ・ 第'+ep.ep+'話</div></div></div>';}).join("");}
-var vn={ep:null,line:0,timer:0,full:"",shown:0,song:0,epIdx:0,audio:null};
+var vn={ep:null,line:0,lastChar:0,timer:0,full:"",shown:0,song:0,epIdx:0,audio:null};
 var vnSprite={audio:null,man:null,loading:null,end:0,timer:0,token:0,unlocked:false,pending:null};
 function vnAudio(){if(!vnSprite.audio){var a=new Audio("voices/story-voices.mp3");a.preload="auto";a.setAttribute("playsinline","");vnSprite.audio=a;}return vnSprite.audio;}
 function vnUnlock(){var a=vnAudio();vnLoadSprite();
@@ -218,8 +221,14 @@ function vnPlayVoice(){vnStopVoice();if(!settings.voice)return;var curL=vn.ep&&v
 function openStory(i){vnUnlock();if(!storyData)return;vn.ep=storyData[i];vn.epIdx=i;vn.line=0;
  vn.song=vn.ep.char<0?11:vn.ep.char;show("vn");$("notif").style.display="none";
  $("vnTitle").textContent=vn.ep.title;$("vnBg").src="art/bg-"+vn.ep.scene+".webp";
- $("vnChar").src="art/char"+(vn.ep.char<0?0:vn.ep.char)+".webp";vnShow();}
+ vn.lastChar=vn.ep.char<0?0:vn.ep.char;vnShow();}
 function vnShow(){var L=vn.ep.lines[vn.line];if(!L){vnEnd();return;}
+ var ci=-1;for(var i=0;i<10;i++)if(CHARS[i].name===L.who)ci=i;
+ if(L.who==="全員"){$("vnChar").style.display="none";$("vnGroup").style.display="flex";$("vnWho").style.color="#ffd84d";}
+ else{$("vnGroup").style.display="none";$("vnChar").style.display="";
+  if(ci>=0)vn.lastChar=ci;
+  $("vnChar").src="art/char"+vn.lastChar+".webp";
+  $("vnWho").style.color=ci>=0?CHARS[ci].color:"#ffd84d";}
  $("vnWho").textContent=L.who||"";$("vnText").style.fontStyle=L.who?"normal":"italic";$("vnText").style.opacity=L.who?"1":".85";$("vnReplay").style.display=L.who?"":"none";vn.full=L.text;vn.shown=0;$("vnText").textContent="";
  vnPlayVoice();clearInterval(vn.timer);vn.timer=setInterval(function(){vn.shown++;$("vnText").textContent=vn.full.slice(0,vn.shown);
   if(vn.shown>=vn.full.length)clearInterval(vn.timer);},34);}
