@@ -70,7 +70,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
 </style></head><body><div id="app">
 <section class="screen on" id="home">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
- <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v22 網頁更新版（15首歌・10角色・Lv1-5・劇情）</div></div>
+ <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v23 劇情日語配音版（15首歌・10角色・Lv1-5・劇情配音・倒數配音）</div></div>
  <div class="hero rel"><img id="heroImg" src="art/char0.webp" alt=""></div>
  <div class="menu rel">
   <button class="btn" onclick="show('songs')">▶ 開始遊戲</button>
@@ -104,7 +104,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
  <img id="vnChar" src="art/char0.webp" alt="">
  <div id="notif"><div style="color:#888;font-size:13px;font-weight:800">📱 演出通知</div><h3 id="notifT"></h3><p id="notifP"></p>
   <button class="btn" style="width:100%" onclick="notifGo()">立即開始演出 ▶</button></div>
- <div id="vnBox" onclick="vnTap()"><div id="vnWho"></div><div id="vnText"></div><div id="vnNext">▼ 撳一下繼續</div></div>
+ <div id="vnBox" onclick="vnTap()"><div id="vnWho"></div><div id="vnText"></div><div id="vnNext"><span id="vnReplay" onclick="event.stopPropagation();vnPlayVoice()" style="float:left;color:#ffd84d">🔊 重播配音</span>▼ 撳一下繼續</div></div>
 </section>
 <section class="screen" id="settings">
  <img class="bgimg" src="art/bg-moon.webp" alt=""><div class="shade"></div>
@@ -134,8 +134,8 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
 var CHARS=[
  {name:"小霓",role:"主唱",color:"#ff4fa3",voice:"xiaoni"},{name:"洛兒",role:"Rap / DJ",color:"#9b6bff",voice:"luoer"},
  {name:"晴音",role:"結他",color:"#3dffb0",voice:"qingyin"},{name:"星澄",role:"舞蹈",color:"#35e0ff",voice:"xingcheng"},
- {name:"櫻乃",role:"和風主唱"},{name:"米菈",role:"鍵盤",color:"#ffd84d",voice:"mila"},
- {name:"夏海",role:"元氣擔當"},{name:"月寧",role:"抒情主唱"},{name:"遙音",role:"電子歌姬"},{name:"心音",role:"可愛擔當"}];
+ {name:"櫻乃",role:"和風主唱",color:"#ffb7d5",voice:"sakurano"},{name:"米菈",role:"鍵盤",color:"#ffd84d",voice:"mila"},
+ {name:"夏海",role:"元氣擔當",color:"#2ee6c8",voice:"natsumi"},{name:"月寧",role:"抒情主唱",color:"#cfd8ff",voice:"yuening"},{name:"遙音",role:"電子歌姬",color:"#7df9ff",voice:"yaoyin"},{name:"心音",role:"可愛擔當",color:"#ff9de2",voice:"xinyin"}];
 var SONGS=[
  ["neon-heartbeat","霓虹心跳",150,0],["midnight-circuit","午夜電路",160,1],["eki-no-yukaze","月台晚風",110,2],
  ["hoshizora-yakusoku","星空約定",135,3],["sakura-densha","櫻花電車",120,4],["kagayaku-yume","閃耀夢想",154,5],
@@ -154,7 +154,7 @@ function saveSettings(){try{localStorage.setItem("neon-stage-settings",JSON.stri
 function saveBest(){try{localStorage.setItem("neon-stage-best",JSON.stringify(best));}catch(e){}}
 var sel={song:0,lv:2},charts=null,storyData=null;
 function $(id){return document.getElementById(id);}
-function show(id){stopPreview();document.querySelectorAll(".screen").forEach(function(e){e.classList.remove("on");});
+function show(id){stopPreview();if(id!=="vn"&&typeof vn!=="undefined")vnStopVoice();document.querySelectorAll(".screen").forEach(function(e){e.classList.remove("on");});
  $(id).classList.add("on");if(id==="home")$("heroImg").src="art/char"+settings.char+".webp";
  if(id==="songs")renderSongs();if(id==="chars")renderChars();if(id==="story")renderStory();if(id==="settings")renderSettings();}
 fetch("charts.json").then(function(r){return r.json();}).then(function(j){charts={};j.songs.forEach(function(s){charts[s.id]=s.levels;});});
@@ -184,19 +184,39 @@ function renderStory(){if(!storyData){$("storyList").innerHTML='<div class="note
  $("storyList").innerHTML=storyData.map(function(ep,i){var who=ep.char<0?"全員":CHARS[ep.char].name;
   return '<div class="card" onclick="openStory('+i+')"><img src="art/char'+(ep.char<0?0:ep.char)+'.webp" alt="">'
   +'<div><div class="t">'+ep.title+'</div><div class="m">'+who+' ・ 第'+ep.ep+'話</div></div></div>';}).join("");}
-var vn={ep:null,line:0,timer:0,full:"",shown:0,song:0};
-function openStory(i){if(!storyData)return;vn.ep=storyData[i];vn.line=0;
+var vn={ep:null,line:0,timer:0,full:"",shown:0,song:0,epIdx:0,audio:null};
+var vnSprite={audio:null,man:null,loading:null,end:0,timer:0,token:0};
+function vnStopVoice(){vnSprite.token++;clearInterval(vnSprite.timer);if(vnSprite.audio)vnSprite.audio.pause();vn.audio=null;}
+function vnLoadSprite(){if(vnSprite.man&&vnSprite.audio)return Promise.resolve(true);
+ if(!vnSprite.loading)vnSprite.loading=fetch("voices/story-manifest.json").then(function(r){return r.json();})
+  .then(function(j){vnSprite.man=j;vnSprite.audio=new Audio("voices/story-voices.mp3");vnSprite.audio.preload="auto";return true;})
+  .catch(function(){return false;});
+ return vnSprite.loading;}
+function vnPlayVoice(){vnStopVoice();if(!settings.voice)return;
+ var ep=vn.epIdx,line=vn.line,token=vnSprite.token;
+ vnLoadSprite().then(function(ok){if(!ok||token!==vnSprite.token||!settings.voice)return;
+  var seg=vnSprite.man.episodes[ep]&&vnSprite.man.episodes[ep][line];if(!seg)return;
+  var a=vnSprite.audio;vn.audio=a;a.volume=settings.sfx/100;vnSprite.end=seg.start+seg.duration;
+  var go=function(){if(token!==vnSprite.token)return;
+   try{a.currentTime=seg.start;}catch(e){}
+   var tryPlay=function(){if(token!==vnSprite.token)return;
+    a.play().catch(function(){setTimeout(function(){if(token===vnSprite.token&&a.paused)a.play().catch(function(){});},350);});};
+   if(a.seeking)a.addEventListener("seeked",tryPlay,{once:true});else tryPlay();
+   clearInterval(vnSprite.timer);
+   vnSprite.timer=setInterval(function(){if(a.currentTime>=vnSprite.end){a.pause();clearInterval(vnSprite.timer);}},50);};
+  if(a.readyState>=1)go();else{a.addEventListener("loadedmetadata",go,{once:true});a.load();}});}
+function openStory(i){if(!storyData)return;vn.ep=storyData[i];vn.epIdx=i;vn.line=0;
  vn.song=vn.ep.char<0?11:vn.ep.char;show("vn");$("notif").style.display="none";
  $("vnTitle").textContent=vn.ep.title;$("vnBg").src="art/bg-"+vn.ep.scene+".webp";
  $("vnChar").src="art/char"+(vn.ep.char<0?0:vn.ep.char)+".webp";vnShow();}
 function vnShow(){var L=vn.ep.lines[vn.line];if(!L){vnEnd();return;}
  $("vnWho").textContent=L.who||"";vn.full=L.text;vn.shown=0;$("vnText").textContent="";
- clearInterval(vn.timer);vn.timer=setInterval(function(){vn.shown++;$("vnText").textContent=vn.full.slice(0,vn.shown);
+ vnPlayVoice();clearInterval(vn.timer);vn.timer=setInterval(function(){vn.shown++;$("vnText").textContent=vn.full.slice(0,vn.shown);
   if(vn.shown>=vn.full.length)clearInterval(vn.timer);},34);}
 function vnTap(){if($("notif").style.display==="block")return;
  if(vn.shown<vn.full.length){clearInterval(vn.timer);vn.shown=vn.full.length;$("vnText").textContent=vn.full;return;}
  vn.line++;vnShow();}
-function vnEnd(){var finale=vn.ep.char<0;
+function vnEnd(){vnStopVoice();var finale=vn.ep.char<0;
  $("notifT").textContent=finale?"演唱會合唱邀請！":"演出通知";
  $("notifP").textContent="而家就要上台唱《"+SONGS[vn.song].title+"》，準備好未？";
  $("notif").style.display="block";if(settings.vibrate&&navigator.vibrate)navigator.vibrate([80,60,80]);}
@@ -207,7 +227,7 @@ function renderSettings(){var rows=[
  +'<input type="range" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'" value="'+settings[r[0]]+'" oninput="setVal(\''+r[0]+'\',this.value)">'
  +'<output id="out-'+r[0]+'">'+settings[r[0]]+'</output></div>';}).join("")
  +'<div class="setrow"><span style="flex:1">震動</span><input type="checkbox" '+(settings.vibrate?"checked":"")+' onchange="settings.vibrate=this.checked;saveSettings()"></div>'
- +'<div class="setrow"><span style="flex:1">角色配音</span><input type="checkbox" '+(settings.voice?"checked":"")+' onchange="settings.voice=this.checked;saveSettings()"></div>'
+ +'<div class="setrow"><span style="flex:1">角色配音</span><input type="checkbox" '+(settings.voice?"checked":"")+' onchange="settings.voice=this.checked;if(!this.checked)vnStopVoice();saveSettings()"></div>'
  +'<div class="note">判定：PERFECT ±41.67ms / GREAT ±83.33 / GOOD ±108.33 / BAD ±125，每個音符即時轉字。</div>';}
 function setVal(k,v){settings[k]=+v;$("out-"+k).textContent=v;saveSettings();}
 var cv=$("cv"),ctx=cv.getContext("2d"),G=null,raf=0,demo=/[?&]demo=1/.test(location.search);
