@@ -6,7 +6,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#87b5d9;font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;color:#fff;touch-action:none;overscroll-behavior:none}
 #game{position:fixed;inset:0}canvas{display:block}
-#grade{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 58%,rgba(6,14,24,.34) 100%),linear-gradient(180deg,rgba(255,190,110,.10),transparent 34%,transparent 72%,rgba(10,30,50,.16))}
+#grade{position:fixed;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 54%,rgba(5,12,22,.42) 100%),linear-gradient(180deg,rgba(255,196,116,.12),transparent 32%,transparent 68%,rgba(8,26,46,.22))}
 .panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(10,30,50,.18),rgba(4,18,30,.62));z-index:20;padding:14px}
 .card{max-width:600px;width:100%;max-height:94vh;overflow:auto;text-align:center;background:rgba(8,20,32,.86);border:1px solid rgba(140,255,220,.4);border-radius:22px;padding:24px 22px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
 h1{margin:0;font-size:clamp(32px,8vw,54px);letter-spacing:.05em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
@@ -127,8 +127,8 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v16</div>
- <div class="desc"><b>suzuka-v16 對手車群修復版</b>：起跑即見 14 部彩色對手車喺前方組成車群（之前車群生成喺幾百米外睇唔到）；連同 v15 反玩具真實版：鏡頭拉遠收窄視角減廣角變形，翼片改薄翼型曲面，輪胎圓肩胎壁磨損、車漆改沉實深藍金屬加環境遮蔽陰影，車身比例同材質貼近真 F1，主直路加巨型斜頂看台、玻璃樓、起步燈龍門同 14 部彩色對手車群；保留 v13 金屬反光、v11 背景生活同 v9 天橋底通暢。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v17</div>
+ <div class="desc"><b>suzuka-v17 背景質感升級版</b>：場地材質加法線凹凸 PBR（瀝青／草地／碎石／混凝土／岩石／樹葉）、岩石群同透明葉片植被層次、護欄邊環境遮蔽陰影、柔光霧氣景深同電影調色，向離線渲染質感拉近；保留 v16 起跑 14 部對手車群；連同 v15 反玩具真實版：鏡頭拉遠收窄視角減廣角變形，翼片改薄翼型曲面，輪胎圓肩胎壁磨損、車漆改沉實深藍金屬加環境遮蔽陰影，車身比例同材質貼近真 F1，主直路加巨型斜頂看台、玻璃樓、起步燈龍門同 14 部彩色對手車群；保留 v13 金屬反光、v11 背景生活同 v9 天橋底通暢。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
  <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
@@ -180,10 +180,10 @@ let qualityLevel=0;const QUALITY_RATIOS=IS_COARSE?[Math.min(devicePixelRatio,1.3
 renderer.setPixelRatio(QUALITY_RATIOS[0]);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0xa9c3d8,850,3600);
+scene.fog=new THREE.Fog(0xb4c8d6,680,3300); // v17 aerial perspective depth
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,6000);
 // sky dome gradient + sun glow via canvas equirect (also environment for paint reflections)
 function makeSkyTex(){const c=document.createElement('canvas');c.width=2048;c.height=1024;const g=c.getContext('2d');
@@ -235,8 +235,8 @@ const paintEnvTex=(()=>{const c=document.createElement('canvas');c.width=1024;c.
  t.colorSpace=THREE.SRGBColorSpace;
  const pm=new THREE.PMREMGenerator(renderer);const rt=pm.fromEquirectangular(t);
  t.dispose();pm.dispose();return rt.texture;})();
-const hemi=new THREE.HemisphereLight(0xd6e7f7,0x3d454f,0.78);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffdfae,3.25);
+const hemi=new THREE.HemisphereLight(0xdcecf8,0x46503f,0.86);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffe3b8,3.45);
 sun.castShadow=true;sun.shadow.mapSize.set(IS_COARSE?1024:2048,IS_COARSE?1024:2048);sun.shadow.radius=4;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;sun.shadow.normalBias=0.025;
 sun.shadow.camera.left=-62;sun.shadow.camera.right=62;sun.shadow.camera.top=62;sun.shadow.camera.bottom=-62;
 sun.shadow.camera.near=10;sun.shadow.camera.far=500;sun.shadow.bias=-0.0006;
@@ -246,6 +246,23 @@ const SUN_DIR=new THREE.Vector3(0.62,0.6,0.38).normalize(); // v8 late-afternoon
 function canvasTex(w,h,fn,rx,ry){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||1);
  t.anisotropy=Math.min(IS_COARSE?8:16,renderer.capabilities.getMaxAnisotropy());t.colorSpace=THREE.SRGBColorSpace;return t;}
+// v17: derive tangent-space normal maps from albedo luminance (Sobel),
+// downscaled to 512 so startup stays fast on phones.
+function normalFromTex(tex,strength){
+ const src=tex.image,sz=512,c=document.createElement('canvas');c.width=sz;c.height=sz;
+ const g=c.getContext('2d');g.drawImage(src,0,0,sz,sz);
+ const d=g.getImageData(0,0,sz,sz).data,hgt=new Float32Array(sz*sz);
+ for(let i=0;i<sz*sz;i++)hgt[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)/255;
+ const oc=document.createElement('canvas');oc.width=sz;oc.height=sz;
+ const og=oc.getContext('2d'),out=og.createImageData(sz,sz),od=out.data,st=strength||2.2;
+ for(let y=0;y<sz;y++)for(let x=0;x<sz;x++){
+  const xm=(x-1+sz)%sz,xp=(x+1)%sz,ym=(y-1+sz)%sz,yp=(y+1)%sz;
+  const dx=(hgt[y*sz+xp]-hgt[y*sz+xm])*st,dy=(hgt[yp*sz+x]-hgt[ym*sz+x])*st;
+  const inv=1/Math.sqrt(dx*dx+dy*dy+1),o=(y*sz+x)*4;
+  od[o]=(-dx*inv*0.5+0.5)*255;od[o+1]=(dy*inv*0.5+0.5)*255;od[o+2]=(inv*0.5+0.5)*255;od[o+3]=255;}
+ og.putImageData(out,0,0);
+ const t=new THREE.CanvasTexture(oc);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+ t.repeat.copy(tex.repeat);t.anisotropy=tex.anisotropy;return t;}
 const asphaltTex=canvasTex(2048,2048,(g,w,h)=>{g.fillStyle='#45484f';g.fillRect(0,0,w,h);
  // large tonal patches / repaired sections
  for(let i=0;i<46;i++){g.fillStyle=`rgba(${18+Math.random()*26|0},${20+Math.random()*24|0},${24+Math.random()*24|0},${0.12+Math.random()*0.2})`;
@@ -478,6 +495,24 @@ const personTex=alphaTex(128,256,(g,w,h)=>{g.clearRect(0,0,w,h);
  g.beginPath();g.moveTo(40,76);g.lineTo(18,132);g.moveTo(88,76);g.lineTo(110,128);g.stroke();
  g.strokeStyle='#26313d';g.lineWidth=19;g.beginPath();g.moveTo(52,148);g.lineTo(44,238);g.moveTo(76,148);g.lineTo(86,238);g.stroke();
  g.fillStyle='rgba(0,0,0,.2)';g.fillRect(34,132,60,18);});
+// v17 rock: layered strata, cracks, moss tint (reference still-life quality target)
+const rockTex=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#8d8578';g.fillRect(0,0,w,h);
+ for(let y=0;y<h;y+=26+Math.random()*40){g.fillStyle=`rgba(${96+Math.random()*44|0},${90+Math.random()*38|0},${78+Math.random()*30|0},.5)`;
+  g.fillRect(0,y,w,14+Math.random()*30);}
+ for(let i=0;i<90000;i++){const v=84+Math.random()*96;
+  g.fillStyle=`rgba(${v|0},${v-6|0},${v-16|0},.6)`;g.fillRect(Math.random()*w,Math.random()*h,3,2.6);}
+ for(let i=0;i<700;i++){g.strokeStyle=`rgba(38,34,28,${.25+Math.random()*.4})`;g.lineWidth=1+Math.random()*2.6;
+  g.beginPath();let x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);
+  for(let k=0;k<4;k++){x+=(Math.random()-.5)*70;y+=(Math.random()-.2)*90;g.lineTo(x,y);}g.stroke();}
+ for(let i=0;i<240;i++){g.fillStyle=`rgba(84,112,58,${.12+Math.random()*.3})`;g.beginPath();
+  g.ellipse(Math.random()*w,Math.random()*h,14+Math.random()*56,8+Math.random()*26,Math.random()*3,0,7);g.fill();}
+ for(let i=0;i<160;i++){g.fillStyle='rgba(226,218,200,.28)';g.beginPath();
+  g.ellipse(Math.random()*w,Math.random()*h,6+Math.random()*26,3+Math.random()*10,Math.random()*3,0,7);g.fill();}},2,2);
+const asphaltN=normalFromTex(asphaltTex,2.6),grassN=normalFromTex(grassTex,2.0),
+ gravelN=normalFromTex(gravelTex,3.0),concreteN=normalFromTex(concreteTex,1.8),
+ leafN=normalFromTex(leafTex,2.4),forestN=normalFromTex(forestTex,2.2),
+ barkN=normalFromTex(barkTex,2.8),rockN=normalFromTex(rockTex,3.4),
+ kerbN=normalFromTex(kerbTex,1.6),crowdN=normalFromTex(crowdTex,1.2);
 const bannerSuzukaTex=bannerTex('SUZUKA','#0b2e2a','#ffffff');
 const bannerKazeTex=bannerTex('KAZE RACING','#101418','#5ff2c8');
 const bannerSkTex=bannerTex('SK-24','#123a6b','#ffffff');
@@ -492,16 +527,23 @@ function ribbon(offA,offB,yOff,mat,uvScale){const pos=[],uv=[],idx=[];
  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geo.setIndex(idx);geo.computeVertexNormals();
  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;scene.add(m);return m;}
-const roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,bumpMap:asphaltTex,bumpScale:0.25,color:0xe4e7ea,roughness:0.92,metalness:0.0,envMapIntensity:0.28});
+const roadMat=new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltN,normalScale:new THREE.Vector2(.65,.65),bumpMap:asphaltTex,bumpScale:0.12,color:0xe4e7ea,roughness:0.88,metalness:0.0,envMapIntensity:0.38});
 ribbon(-HALF_W,HALF_W,0.02,roadMat,16);
-const kerbMat=new THREE.MeshStandardMaterial({map:kerbTex,bumpMap:kerbTex,bumpScale:0.35,roughness:0.82,envMapIntensity:0.3});
+const kerbMat=new THREE.MeshStandardMaterial({map:kerbTex,normalMap:kerbN,normalScale:new THREE.Vector2(.5,.5),roughness:0.78,envMapIntensity:0.36});
 ribbon(HALF_W,HALF_W+1.15,0.035,kerbMat,4);ribbon(-HALF_W-1.15,-HALF_W,0.035,kerbMat,4);
 const lineMat=new THREE.MeshStandardMaterial({map:wornLineTex,roughness:.78,envMapIntensity:0.3});
 ribbon(HALF_W-0.28,HALF_W,0.045,lineMat,30);ribbon(-HALF_W,-HALF_W+0.28,0.045,lineMat,30);
 const greenMat=new THREE.MeshStandardMaterial({map:greenRunoffTex,bumpMap:greenRunoffTex,bumpScale:0.3,roughness:.92,envMapIntensity:0.25});
 ribbon(HALF_W+1.15,HALF_W+2.5,0.03,greenMat,18);ribbon(-HALF_W-2.5,-HALF_W-1.15,0.03,greenMat,18);
-const apronMat=new THREE.MeshStandardMaterial({map:gravelTex,bumpMap:gravelTex,bumpScale:0.8,color:0xb7a78d,roughness:1,envMapIntensity:0.15});
+const apronMat=new THREE.MeshStandardMaterial({map:gravelTex,normalMap:gravelN,normalScale:new THREE.Vector2(.9,.9),color:0xb7a78d,roughness:1,envMapIntensity:0.18});
 ribbon(HALF_W+2.5,BARRIER+0.6,-0.04,apronMat,7);ribbon(-BARRIER-0.6,-HALF_W-2.5,-0.04,apronMat,7);
+// v17 contact AO: soft dark gradient where apron meets barriers (depth cue)
+{const aoTex=canvasTex(128,16,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);
+  gr.addColorStop(0,'rgba(8,12,10,0)');gr.addColorStop(.72,'rgba(8,12,10,.14)');
+  gr.addColorStop(1,'rgba(8,12,10,.5)');g.fillStyle=gr;g.fillRect(0,0,w,h);},1,1);
+ const aoMat=new THREE.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false});
+ const a1=ribbon(BARRIER-3.4,BARRIER+0.55,-0.015,aoMat,40);a1.renderOrder=1;
+ const a2=ribbon(-BARRIER-0.55,-BARRIER+3.4,-0.015,aoMat,40);a2.renderOrder=1;}
 // embankment skirts down to grass.
 // v9 fix: the upper-level skirt at the figure-8 crossing used to slope straight
 // across the lower road (the green wall at 天橋底 ~2304m). Cut any skirt quad
@@ -528,7 +570,7 @@ function skirt(side){const pos=[],uv=[],idx=[];let vc=0;
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geo.setIndex(idx);geo.computeVertexNormals();
- const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:grassTex,color:0xb9c4a4,roughness:1,side:THREE.DoubleSide}));
+ const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:grassTex,normalMap:grassN,normalScale:new THREE.Vector2(.7,.7),color:0xb9c4a4,roughness:1,side:THREE.DoubleSide}));
  m.name='embankmentSkirt';m.receiveShadow=true;scene.add(m);return m;}
 skirt(1);skirt(-1);
 // ---- v9 concrete overpass at the figure-8 crossing (upper ~u0.797 over lower ~u0.39) ----
@@ -540,7 +582,7 @@ skirt(1);skirt(-1);
  const cx=(pL.x+pU.x)/2,cz=(pL.z+pU.z)/2;
  const deckY=pU.y,underY=deckY-1.35,groundY=-0.45;
  const grp=new THREE.Group();grp.name='overpassBridge';scene.add(grp);
- const conc=new THREE.MeshStandardMaterial({map:concreteTex,bumpMap:concreteTex,bumpScale:0.3,roughness:.92,envMapIntensity:.25});
+ const conc=new THREE.MeshStandardMaterial({map:concreteTex,normalMap:concreteN,normalScale:new THREE.Vector2(.55,.55),roughness:.92,envMapIntensity:.25});
  const concDark=new THREE.MeshStandardMaterial({map:concreteTex,color:0x8d939b,roughness:.95});
  const headL=Math.atan2(tL.x,tL.z),headU=Math.atan2(tU.x,tU.z);
  function box(w,h,d,mat,x,y,z,ry){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -629,7 +671,7 @@ skirt(1);skirt(-1);
   const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setIndex(idx);
   scene.add(new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.38,side:THREE.DoubleSide})));}})();
 // grass ground + v10 layered forested ridges (no smooth domes/stripes)
-(function(){const gnd=new THREE.Mesh(new THREE.PlaneGeometry(5600,4500),new THREE.MeshStandardMaterial({map:grassTex,bumpMap:grassTex,bumpScale:0.5,roughness:1,envMapIntensity:0.12}));
+(function(){const gnd=new THREE.Mesh(new THREE.PlaneGeometry(5600,4500),new THREE.MeshStandardMaterial({map:grassTex,normalMap:grassN,normalScale:new THREE.Vector2(.8,.8),roughness:1,envMapIntensity:0.14}));
  gnd.name='groundPlane';gnd.rotation.x=-Math.PI/2;gnd.position.set(-700,-0.45,0);gnd.receiveShadow=true;scene.add(gnd);
  // three ridge bands: noisy silhouettes, forest texture, haze via vertex colour
  const ridgeDefs=[[2050,420,78,0x718a72],[2550,580,148,0x7d9a86],[3250,820,242,0x8da9ba]];
@@ -647,10 +689,10 @@ skirt(1);skirt(-1);
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const ridge=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:forestTex,vertexColors:true,roughness:1,side:THREE.DoubleSide}));
+  const ridge=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:forestTex,normalMap:forestN,normalScale:new THREE.Vector2(.8,.8),vertexColors:true,roughness:1,side:THREE.DoubleSide}));
   ridge.name='distantHill';scene.add(ridge);}
  // nearer rolling forested hills, vertices displaced (irregular, not domes)
- const hillMat=new THREE.MeshStandardMaterial({map:forestFineTex,bumpMap:forestFineTex,bumpScale:.7,color:0xaebfa9,roughness:1});
+ const hillMat=new THREE.MeshStandardMaterial({map:forestFineTex,normalMap:forestN,normalScale:new THREE.Vector2(.9,.9),color:0xaebfa9,roughness:1});
  for(let i=0;i<12;i++){const a=i/12*Math.PI*2+0.31,r=1880+((i*173)%560);
   const geo=new THREE.SphereGeometry(1,18,11),pa=geo.attributes.position;
   for(let v=0;v<pa.count;v++){const x=pa.getX(v),y=pa.getY(v),z=pa.getZ(v);
@@ -673,13 +715,13 @@ skirt(1);skirt(-1);
  while(spots.length<560&&guard++<16000){const x=-2050+Math.random()*2750,z=-880+Math.random()*1760;
   if(clear(x,z,56))spots.push([x,z]);}
  const NT=spots.length;
- const trunkM=new THREE.MeshStandardMaterial({map:barkTex,bumpMap:barkTex,bumpScale:.5,color:0xb99f86,roughness:1});
+ const trunkM=new THREE.MeshStandardMaterial({map:barkTex,normalMap:barkN,normalScale:new THREE.Vector2(.9,.9),color:0xb99f86,roughness:1});
  const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.17,0.34,3.4,6),trunkM,NT);
  const branches=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05,0.11,2.5,5),trunkM,NT*2);
  const pines=new THREE.InstancedMesh(new THREE.ConeGeometry(2.35,8.6,8),
-  new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:.8,color:0x9fb89a,roughness:1}),NT);
+  new THREE.MeshStandardMaterial({map:leafTex,normalMap:leafN,normalScale:new THREE.Vector2(.8,.8),color:0x9fb89a,roughness:1}),NT);
  const broad=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.75,1),
-  new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:.8,color:0xcfe0c2,roughness:1,flatShading:true}),NT*2);
+  new THREE.MeshStandardMaterial({map:leafTex,normalMap:leafN,normalScale:new THREE.Vector2(.8,.8),color:0xcfe0c2,roughness:1,flatShading:true}),NT*2);
  // crossed alpha-foliage cards give leafy silhouette at 4 triangles each
  const cardGeo=(()=>{const pos=[],uv=[],idx=[];
   for(const rot of[0,Math.PI/2]){const c=Math.cos(rot),sn=Math.sin(rot),b=pos.length/3;
@@ -724,14 +766,14 @@ const floodMat=new THREE.MeshBasicMaterial({color:0xfff6d8});
 function grandstand(u,side,dist,len){const i=Math.floor(u*N)%N,p=SAMP[i],n=NOR[i],t=TAN[i];
  const grp=new THREE.Group();const base=p.clone().addScaledVector(n,side*dist);base.y=p.y-0.4;
  grp.position.copy(base);grp.rotation.y=Math.atan2(-side*n.x,-side*n.z);
- const conc=new THREE.MeshStandardMaterial({map:concreteTex,bumpMap:concreteTex,bumpScale:0.3,roughness:.9,envMapIntensity:.25});
+ const conc=new THREE.MeshStandardMaterial({map:concreteTex,normalMap:concreteN,normalScale:new THREE.Vector2(.55,.55),roughness:.9,envMapIntensity:.25});
  const steel=new THREE.MeshStandardMaterial({color:0x46525e,roughness:.5,metalness:.55});
  // stepped concrete base
  for(let r=0;r<3;r++){const step=new THREE.Mesh(new THREE.BoxGeometry(len,2.6,7),conc);
   step.position.set(0,1.2+r*2.7,-r*6.4);step.castShadow=false;step.receiveShadow=true;grp.add(step);}
  // sloped crowd bank (dense procedural crowd)
  const bank=new THREE.Mesh(new THREE.PlaneGeometry(len,15.5),
-  new THREE.MeshStandardMaterial({map:crowdTex,bumpMap:crowdTex,bumpScale:0.5,roughness:.95,side:THREE.DoubleSide}));
+  new THREE.MeshStandardMaterial({map:crowdTex,normalMap:crowdN,normalScale:new THREE.Vector2(.45,.45),roughness:.95,side:THREE.DoubleSide}));
  bank.position.set(0,6.1,-7.6);bank.rotation.x=-0.62;bank.receiveShadow=true;grp.add(bank);
  const bank2=new THREE.Mesh(new THREE.PlaneGeometry(len,9),
   new THREE.MeshStandardMaterial({map:crowdTex,roughness:.95,side:THREE.DoubleSide}));
@@ -852,7 +894,7 @@ grandstand(0.645,1,40,105);grandstand(0.93,-1,36,95);grandstand(0.20,1,38,95);gr
  // crowd hillside banks (dense texture, steep like reference)
  for(const[by,bz,bh]of[[7,-9,19],[15.5,-19,15],[22,-27,12]]){
   const bank=new THREE.Mesh(new THREE.PlaneGeometry(LEN,bh),
-   new THREE.MeshStandardMaterial({map:crowdTex,bumpMap:crowdTex,bumpScale:.5,roughness:.95,side:THREE.DoubleSide}));
+   new THREE.MeshStandardMaterial({map:crowdTex,normalMap:crowdN,normalScale:new THREE.Vector2(.45,.45),roughness:.95,side:THREE.DoubleSide}));
   bank.position.set(0,by,bz);bank.rotation.x=-0.66;bank.receiveShadow=true;grp.add(bank);}
  // huge sloped roof slab sweeping down toward track
  const roof=new THREE.Mesh(new THREE.BoxGeometry(LEN+14,0.7,52),
@@ -1197,7 +1239,7 @@ const DETAIL_OBJECTS=[];const BIRDS=[];const BG_DETAIL=new THREE.Group();scene.a
   wins.count=k;g.add(wins);scene.add(g);}
  // bushes near track (instanced rounded spheres)
  const bushG=new THREE.IcosahedronGeometry(1,0); // v11: fund detail budget
- const bushes=new THREE.InstancedMesh(bushG,new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:0.6,color:0xcfe0c2,roughness:1}),330);
+ const bushes=new THREE.InstancedMesh(bushG,new THREE.MeshStandardMaterial({map:leafTex,normalMap:leafN,normalScale:new THREE.Vector2(.7,.7),color:0xcfe0c2,roughness:1}),330);
  {const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),col=new THREE.Color();let k=0,guard=0;
   while(k<330&&guard++<8000){const u=Math.random(),side=Math.random()<0.5?-1:1;
    const a=at(u,side,BARRIER+9+Math.random()*38);
@@ -1766,7 +1808,7 @@ const V11={flags:[],clouds:[],crowdTex:null,ferrisLights:null,heli:null,drone:nu
    tufts.setMatrixAt(k,m4);tufts.setColorAt(k,col.setHSL(.29+Math.random()*.08,.45,.4+Math.random()*.24));k++;}
   tufts.count=k;BG_DETAIL.add(tufts);
   const bushes=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),
-   new THREE.MeshStandardMaterial({map:leafTex,bumpMap:leafTex,bumpScale:.7,color:0xd6e4c6,roughness:1,flatShading:true}),140);
+   new THREE.MeshStandardMaterial({map:leafTex,normalMap:leafN,normalScale:new THREE.Vector2(.7,.7),color:0xd6e4c6,roughness:1,flatShading:true}),140);
   k=0;guard=0;
   while(k<140&&guard++<8000){const u=Math.random(),side=Math.random()<.5?-1:1,off=22+Math.random()*70;
    const a=at2(u,side,off);if(minDist(a.pos.x,a.pos.z)[0]<20.5)continue;
@@ -1775,7 +1817,7 @@ const V11={flags:[],clouds:[],crowdTex:null,ferrisLights:null,heli:null,drone:nu
    bushes.setMatrixAt(k,m4);bushes.setColorAt(k,col.setHSL(.3+Math.random()*.07,.44,.36+Math.random()*.22));k++;}
   bushes.count=k;BG_DETAIL.add(bushes);
   const rocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),
-   new THREE.MeshStandardMaterial({map:concreteTex,color:0x9aa0a2,roughness:1,flatShading:true}),80);
+   new THREE.MeshStandardMaterial({map:rockTex,normalMap:rockN,normalScale:new THREE.Vector2(1,1),color:0xb8b0a2,roughness:.96,flatShading:true}),80);
   k=0;guard=0;
   while(k<80&&guard++<8000){const u=Math.random(),side=Math.random()<.5?-1:1,off=30+Math.random()*130;
    const a=at2(u,side,off);if(minDist(a.pos.x,a.pos.z)[0]<27)continue;
@@ -1783,6 +1825,48 @@ const V11={flags:[],clouds:[],crowdTex:null,ferrisLights:null,heli:null,drone:nu
    m4.compose(new THREE.Vector3(a.pos.x,skirtY(a.p,off)+sc*0.34,a.pos.z),q,new THREE.Vector3(sc,sc*0.72,sc*0.9));
    rocks.setMatrixAt(k,m4);rocks.setColorAt(k,col.setHSL(.08,.08,.42+Math.random()*.24));k++;}
   rocks.count=k;scene.add(rocks);
+  // v17: displaced rock formations + alpha foliage clusters + flower flecks
+  // near the track (texture/instancing only, ~6k triangles, hidden at 流暢).
+  const rockGeo=new THREE.IcosahedronGeometry(1,0);
+  {const pa=rockGeo.attributes.position;
+   for(let v=0;v<pa.count;v++){const x=pa.getX(v),y=pa.getY(v),z=pa.getZ(v);
+    const n=1+0.26*Math.sin(x*4.7+z*3.1)+0.18*Math.cos(y*5.3+x*2.2)+0.1*Math.sin((x+y+z)*8.1);
+    pa.setXYZ(v,x*n,y*n*0.78,z*n);}
+   rockGeo.computeVertexNormals();}
+  const formations=new THREE.InstancedMesh(rockGeo,
+   new THREE.MeshStandardMaterial({map:rockTex,normalMap:rockN,normalScale:new THREE.Vector2(1.1,1.1),roughness:.95,flatShading:true}),110);
+  k=0;guard=0;
+  while(k<110&&guard++<12000){const u=Math.random(),side=Math.random()<.5?-1:1,off=25+Math.pow(Math.random(),1.4)*120;
+   const a=at2(u,side,off);if(minDist(a.pos.x,a.pos.z)[0]<23)continue;
+   const sc=0.8+Math.random()*2.9;q.setFromEuler(e.set(Math.random()*.5,Math.random()*6.28,Math.random()*.5));
+   m4.compose(new THREE.Vector3(a.pos.x,skirtY(a.p,off)+sc*0.3,a.pos.z),q,
+    new THREE.Vector3(sc*(0.9+Math.random()*.7),sc*(0.55+Math.random()*.5),sc*(0.8+Math.random()*.6)));
+   formations.setMatrixAt(k,m4);formations.setColorAt(k,col.setHSL(.09,.1,.5+Math.random()*.26));k++;}
+  formations.count=k;formations.castShadow=false;formations.receiveShadow=true;BG_DETAIL.add(formations);
+  const clusterGeo=(()=>{const pos=[],uv=[],idx=[];
+   for(const rot of[0,Math.PI/3,2*Math.PI/3]){const c=Math.cos(rot),sn=Math.sin(rot),b=pos.length/3;
+    for(const[lx,ly]of[[-1,0],[1,0],[-1,1],[1,1]]){pos.push(lx*c,ly,lx*sn);uv.push((lx+1)/2,ly);}
+    idx.push(b,b+1,b+2,b+1,b+3,b+2);}
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;})();
+  const clusters=new THREE.InstancedMesh(clusterGeo,
+   new THREE.MeshStandardMaterial({map:foliageAlphaTex,alphaTest:.32,side:THREE.DoubleSide,roughness:1}),240);
+  k=0;guard=0;
+  while(k<240&&guard++<14000){const u=Math.random(),side=Math.random()<.5?-1:1,off=20+Math.pow(Math.random(),1.3)*85;
+   const a=at2(u,side,off);if(minDist(a.pos.x,a.pos.z)[0]<19)continue;
+   const sc=1.1+Math.random()*2.4;q.setFromEuler(e.set(0,Math.random()*6.28,0));
+   m4.compose(new THREE.Vector3(a.pos.x,skirtY(a.p,off)+0.05,a.pos.z),q,new THREE.Vector3(sc,sc*(0.75+Math.random()*.6),sc));
+   clusters.setMatrixAt(k,m4);clusters.setColorAt(k,col.setHSL(.3+Math.random()*.07,.42,.42+Math.random()*.24));k++;}
+  clusters.count=k;BG_DETAIL.add(clusters);
+  const fleckGeo=new THREE.BufferGeometry();const fleckPos=[],fleckCol=[];
+  guard=0;let fk=0;
+  while(fk<1400&&guard++<20000){const u=Math.random(),side=Math.random()<.5?-1:1,off=18.6+Math.pow(Math.random(),1.2)*60;
+   const a=at2(u,side,off);if(minDist(a.pos.x,a.pos.z)[0]<18.2)continue;
+   fleckPos.push(a.pos.x,skirtY(a.p,off)+0.32+Math.random()*0.3,a.pos.z);
+   col.setHSL([0.13,0.92,0.75,0.0][fk%4],0.75,0.72);fleckCol.push(col.r,col.g,col.b);fk++;}
+  fleckGeo.setAttribute('position',new THREE.Float32BufferAttribute(fleckPos,3));
+  fleckGeo.setAttribute('color',new THREE.Float32BufferAttribute(fleckCol,3));
+  BG_DETAIL.add(new THREE.Points(fleckGeo,new THREE.PointsMaterial({size:.3,vertexColors:true,transparent:true,opacity:.95})));
   // distant town: houses with pitched roofs + windows texture
   const houses=[];guard=0;
   while(houses.length<140&&guard++<14000){const x=-2100+Math.random()*2900,z=-980+Math.random()*1960;
