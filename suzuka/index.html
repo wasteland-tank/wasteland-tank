@@ -36,6 +36,7 @@ h1 .mint{color:#5ff2c8}.sub{color:#ffd76a;font-weight:800;letter-spacing:.3em;ma
 #progBox .secRow span{border-top:3px solid #33506b;padding:2px 10px 0}#progBox .secRow span.done{border-color:#5ff2c8;color:#5ff2c8}
 #progBox .secRow span.cur{border-color:#ffd76a;color:#ffd76a}
 #cornerDist{font-size:12px;color:#cfe6ff;font-weight:700}
+#advice{font-size:13px;font-weight:900;color:#b8ffd2;margin-top:3px;text-shadow:0 1px 3px #000}
 #progBox .p{font-size:22px;font-weight:900;color:#ffd76a}#progBox .c{font-size:13px;color:#d7ecff;font-weight:700}
 .topbtns{position:absolute;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw}
 .topbtns button{background:rgba(4,12,20,.78);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:7px;padding:8px 13px;font-size:14px;font-weight:800;cursor:pointer}
@@ -104,14 +105,14 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="row"><span>LAST</span><b id="lastLine">--:--.---</b></div><div id="delta"></div></div>
  <div class="hudbox" id="progBox"><div class="secRow"><span id="s1">S1</span><span id="s2">S2</span><span id="s3">S3</span></div>
  <div class="row" style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:900;color:#9fb8cc">LAP</span><span class="t" id="lapTime" style="font-size:32px;font-weight:900">--:--.---</span></div>
- <div id="cornerDist"><span id="corner">Casio 三角彎</span>　<span id="cornerM">0 m</span></div>
+ <div id="cornerDist"><span id="corner">Casio 三角彎</span>　<span id="cornerM">0 m</span></div><div id="advice">🟢 跟虛線行</div>
  <div id="sectors" style="display:none"></div></div>
  <div class="topbtns">
   <button id="camBtn">視角</button><button id="restartBtn">重跑</button>
   <button id="soundBtn">音效</button><button id="pauseBtn">⏸</button>
   <button id="tiltHudBtn">📱 傾斜：關</button>
   <button id="tiltCalHudBtn" style="display:none">校準</button>
-  <button id="resetBtn">↩ 回賽道</button>
+  <button id="guideBtn">🧭 賽車線：開</button><button id="resetBtn">↩ 回賽道</button>
  </div>
  <div id="warn"></div><div id="msg"></div>
  <div id="tiltBar"><span>◀</span><div id="tiltTrack"><div id="tiltDot"></div></div><span>▶</span></div>
@@ -127,9 +128,9 @@ body.force-touch #touch.playing{display:flex}body.force-touch #dash{bottom:calc(
  <div class="tgroup"><div class="tbtn brake" id="btnBrake">煞車</div><div class="tbtn gas" id="btnGas">油門</div></div>
 </div>
 <div class="panel" id="menu"><div class="card">
- <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v17</div>
- <div class="desc"><b>suzuka-v17 背景質感升級版</b>：場地材質加法線凹凸 PBR（瀝青／草地／碎石／混凝土／岩石／樹葉）、岩石群同透明葉片植被層次、護欄邊環境遮蔽陰影、柔光霧氣景深同電影調色，向離線渲染質感拉近；保留 v16 起跑 14 部對手車群；連同 v15 反玩具真實版：鏡頭拉遠收窄視角減廣角變形，翼片改薄翼型曲面，輪胎圓肩胎壁磨損、車漆改沉實深藍金屬加環境遮蔽陰影，車身比例同材質貼近真 F1，主直路加巨型斜頂看台、玻璃樓、起步燈龍門同 14 部彩色對手車群；保留 v13 金屬反光、v11 背景生活同 v9 天橋底通暢。右下儀表會顯示 FPS，試完話我知數字。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
- <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
+ <h1>鈴鹿<span class="mint">計時</span></h1><div class="sub">SUZUKA TIME TRIAL · suzuka-v18</div>
+ <div class="desc"><b>suzuka-v18 新手引導＋分層防護版</b>：賽道加虛線賽車線（🟢綠＝加速 🟡黃＝收油 🔴紅＝煞車）連 150/100/50 煞車牌、apex 標記同即時轉彎建議，右上「🧭 賽車線」或 G 鍵可開關（預設開）；其他車顯示有問題，今版先全部取消，專心計時。防護圍欄按彎速同撞擊角度分層：高速彎末／重煞車區用 TecPro（HDPE＋泡棉）、長高速弧彎用 SAFER 軟牆（鋼管＋泡棉）、中低速彎外側輪胎牆、直道波形鋼護欄 Armco、看台／維修區上方高張力防碎片圍網；撞落吸能牆掉速同反彈都細過撞 Armco。保留 v17 背景質感、v13 金屬反光同 v9 天橋底通暢。右下儀表會顯示 FPS。<br><span id="qualityTxt">畫質：自動（高）</span><br>一台深藍黃紅方程式賽車、一條完整 8 字形鈴鹿賽道、一個自己嘅最佳圈速。<br>由最後 Casio 三角彎滾動起跑，衝線先開始計時；三段計時、出界失抓地、撞牆掉速。</div>
+ <div class="controls">⌨️ 方向鍵 / WASD：油門・煞車・轉向　C：車頂／座艙／車尾視角　R：回賽道　G：賽車線開關<br>📱 左下 joystick 左右拖動轉向（推得越遠轉得越勁），右下油門／煞車；或開傾斜轉向<br><span id="orientHint">📱 橫屏畫面更闊；直屏亦可玩</span></div>
  <button class="bigbtn" id="startBtn">🏁 滾動起跑</button>
  <div class="tiltrow"><button class="tiltbtn" id="tiltBtn">📱 傾斜轉向：關</button><button class="tiltbtn cal" id="tiltCalBtn">校準中心</button></div>
  <div id="tiltStatus"></div>
@@ -625,51 +626,344 @@ skirt(1);skirt(-1);
  const line=new THREE.Mesh(new THREE.PlaneGeometry(HALF_W*2,2.4),new THREE.MeshStandardMaterial({map:chk,roughness:.8}));
  line.rotation.x=-Math.PI/2;line.rotation.z=Math.atan2(t.x,t.z);
  line.position.set(p.x,p.y+0.06,p.z);line.receiveShadow=true;scene.add(line);})();
-// barriers (instanced) + tyre stacks at corners
-(function(){const geo=new THREE.PlaneGeometry(9.7,1.15);
- const mat=new THREE.MeshStandardMaterial({map:adTex,roughness:.42,metalness:.12,envMapIntensity:.85,side:THREE.DoubleSide});
- const count=Math.floor(N/3)*2,inst=new THREE.InstancedMesh(geo,mat,count);
- const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3(1,1,1),col=new THREE.Color();
- let k=0;
- for(let i=0;i<N;i+=3)for(const side of[1,-1]){const p=SAMP[i],n=NOR[i],t=TAN[i];
-  e.set(0,Math.atan2(t.x,t.z)+Math.PI/2+(side<0?Math.PI:0),0);q.setFromEuler(e);
-  m4.compose(new THREE.Vector3(p.x+n.x*side*(BARRIER+0.4),p.y+0.58,p.z+n.z*side*(BARRIER+0.4)),q,s);
-  inst.setMatrixAt(k,m4);inst.setColorAt(k,col.setHex(0xffffff));k++;}
- inst.count=k;inst.castShadow=false;inst.receiveShadow=true;scene.add(inst);
- // concrete coping strip along barrier top (merged both sides, one draw call)
- {const pos=[],idx=[];let vc=0;
-  for(const side of[1,-1])for(let i=0;i<N;i+=2){for(const j of[i,(i+2)%N]){const p=SAMP[j],n=NOR[j],o=side*(BARRIER+0.38);
-   pos.push(p.x+n.x*o,p.y+1.13,p.z+n.z*o,p.x+n.x*o,p.y+1.34,p.z+n.z*o);}
+// ---- v18: beginner racing line + layered barrier system ----
+// Curvature / speed profile shared by the guide line, advice HUD and
+// barrier zoning. Signed curvature k: dT/ds . NOR; NOR is the car's
+// right, so k>0 = right-hand corner, centre/apex on +lat side.
+const DS=TRACK_LEN/N;
+function smoothArr(a,r,passes){let cur=Float32Array.from(a);
+ for(let p=0;p<(passes||1);p++){const out=new Float32Array(N);
+  for(let i=0;i<N;i++){let sum=0,cnt=0;
+   for(let k=-r;k<=r;k++){sum+=cur[(i+k+N)%N];cnt++;}
+   out[i]=sum/cnt;}cur=out;}return cur;}
+const kRaw=new Float32Array(N);
+for(let i=0;i<N;i++){const a=TAN[(i-6+N)%N],b=TAN[(i+6)%N];
+ kRaw[i]=((b.x-a.x)*NOR[i].x+(b.z-a.z)*NOR[i].z)/(12*DS);}
+const kS=smoothArr(kRaw,8,2);
+const kSpeed=smoothArr(kRaw,3,1); // less smoothing: sharp corners stay slow
+const vProf=new Float32Array(N);
+for(let i=0;i<N;i++)vProf[i]=clamp(Math.sqrt(19/Math.max(Math.abs(kSpeed[i]),1e-5)),14,96);
+for(let pass=0;pass<3;pass++){
+ for(let n=0;n<N;n++){const i=(N-n)%N,j=(i+1)%N; // braking (backward)
+  vProf[i]=Math.min(vProf[i],Math.sqrt(vProf[j]*vProf[j]+2*17*DS));}
+ for(let i=0;i<N;i++){const j=(i-1+N)%N; // acceleration (forward)
+  vProf[i]=Math.min(vProf[i],Math.sqrt(vProf[j]*vProf[j]+2*11*DS));}}
+const vSlope=new Float32Array(N);
+for(let i=0;i<N;i++)vSlope[i]=(vProf[(i+4)%N]-vProf[(i-4+N)%N])/(8*DS);
+// guide class: 0 green accelerate, 1 yellow lift, 2 red brake
+const guideClass=new Uint8Array(N);
+for(let i=0;i<N;i++)guideClass[i]=vSlope[i]<-0.16?2:
+ ((vSlope[i]<-0.02||(Math.abs(kS[i])>0.006&&vSlope[i]<0.08))?1:0);
+// racing-line lateral offset: apex inside, entry/exit outside (derivative term)
+const latRaw=new Float32Array(N);
+for(let i=0;i<N;i++){const dk=(kS[(i+10)%N]-kS[(i-10+N)%N])/(20*DS);
+ latRaw[i]=clamp(kS[i]*240-dk*7000,-5.1,5.1);}
+const lineLat=smoothArr(latRaw,6,2);
+for(let i=0;i<N;i++)lineLat[i]=clamp(lineLat[i],-5.2,5.2);
+
+const guideGroup=new THREE.Group();guideGroup.name='racingLineGuide';scene.add(guideGroup);
+let guideOn=true;
+try{guideOn=localStorage.getItem('suzukaGuide')!=='0';}catch(e){}
+function setGuide(on){guideOn=!!on;guideGroup.visible=guideOn;
+ const b=$('guideBtn');if(b)b.textContent=guideOn?'🧭 賽車線：開':'🧭 賽車線：關';
+ const a=$('advice');if(a)a.style.display=guideOn?'':'none';
+ try{localStorage.setItem('suzukaGuide',guideOn?'1':'0');}catch(e){}}
+$('guideBtn').onclick=()=>setGuide(!guideOn);
+// dashed line: dark underlay + coloured dash, one geometry each
+(function(){const cols=[[0.10,0.85,0.32],[1,0.80,0.10],[1,0.18,0.12]];
+ for(const[wid,yOff,under]of[[0.78,0.075,true],[0.55,0.09,false]]){
+  const pos=[],col=[],idx=[];let vc=0;
+  for(let i=0;i<N;i+=3){const j=(i+2)%N;
+   for(const m of[i,j]){const p=SAMP[m],n=NOR[m],lat=lineLat[m];
+    const cx=p.x+n.x*lat,cz=p.z+n.z*lat;
+    pos.push(cx-n.x*wid/2,p.y+yOff,cz-n.z*wid/2, cx+n.x*wid/2,p.y+yOff,cz+n.z*wid/2);
+    const c=under?[0.02,0.03,0.03]:cols[guideClass[i]];
+    col.push(c[0],c[1],c[2],c[0],c[1],c[2]);}
    idx.push(vc,vc+1,vc+2,vc+1,vc+3,vc+2);vc+=4;}
-  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setIndex(idx);gg.computeVertexNormals();
-  scene.add(new THREE.Mesh(gg,new THREE.MeshStandardMaterial({map:concreteTex,color:0xd8dde2,roughness:.9,side:THREE.DoubleSide})));}})();
-// catch fencing above barriers
-(function(){for(const side of[1,-1]){const pos=[],uv=[],idx=[];
-  for(let i=0;i<=N;i+=2){const j=i%N,p=SAMP[j],n=NOR[j],o=side*(BARRIER+1.1);
-   pos.push(p.x+n.x*o,p.y+1.1,p.z+n.z*o, p.x+n.x*o,p.y+3.6,p.z+n.z*o);
-   uv.push(CUM[j]/6,0,CUM[j]/6,1);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,
+   transparent:true,opacity:under?0.55:0.95,depthWrite:false,toneMapped:false}));
+  m.renderOrder=under?2:3;m.name=under?'guideUnderlay':'guideDashes';
+  guideGroup.add(m);}})();
+// apex markers at curvature peaks + braking boards 150/100/50
+const apexList=[];
+(function(){const peaks=[];
+ for(let i=0;i<N;i++){const a=Math.abs(kS[i]);
+  if(a>0.006&&a>=Math.abs(kS[(i-12+N)%N])&&a>=Math.abs(kS[(i+12)%N]))peaks.push(i);}
+ peaks.sort((x,y)=>Math.abs(kS[y])-Math.abs(kS[x]));
+ for(const i of peaks){if(apexList.every(j=>Math.min(Math.abs(j-i),N-Math.abs(j-i))*DS>200))
+  apexList.push(i);if(apexList.length>=16)break;}
+ const ringG=new THREE.RingGeometry(0.85,1.25,26);
+ const ringM=new THREE.MeshBasicMaterial({color:0x54f2ff,transparent:true,
+  opacity:0.9,depthWrite:false,side:THREE.DoubleSide});
+ const chevM=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,
+  opacity:0.95,depthWrite:false,side:THREE.DoubleSide});
+ for(const i of apexList){const p=SAMP[i],n=NOR[i],lat=lineLat[i];
+  const ring=new THREE.Mesh(ringG,ringM);
+  ring.rotation.x=-Math.PI/2;
+  ring.position.set(p.x+n.x*lat,p.y+0.1,p.z+n.z*lat);
+  ring.renderOrder=4;ring.name='apexMarker';guideGroup.add(ring);
+  const tri=new THREE.Mesh(new THREE.CircleGeometry(0.55,3),chevM);
+  tri.rotation.x=-Math.PI/2;tri.rotation.z=Math.atan2(TAN[i].x,TAN[i].z);
+  tri.position.set(p.x+n.x*lat,p.y+0.11,p.z+n.z*lat);
+  tri.renderOrder=4;guideGroup.add(tri);}
+ // braking boards before each apex where approach speed is high
+ const boardTex={};
+ for(const d of[150,100,50])boardTex[d]=canvasTex(256,192,(g,w,h)=>{
+  g.fillStyle='#10151c';g.fillRect(0,0,w,h);
+  g.strokeStyle='#ffd21f';g.lineWidth=12;g.strokeRect(8,8,w-16,h-16);
+  g.fillStyle='#fff';g.font='900 104px system-ui,sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText(d,w/2,h/2+4);},1,1);
+ boardTex[150].wrapS=boardTex[100].wrapS=boardTex[50].wrapS=THREE.ClampToEdgeWrapping;
+ const poleM=new THREE.MeshStandardMaterial({color:0x6a7682,metalness:.6,roughness:.5});
+ for(const ai of apexList){
+  let vApp=0;for(let k=20;k<110;k++)vApp=Math.max(vApp,vProf[(ai-k+N)%N]);
+  if(vApp-vProf[ai]<16)continue; // no heavy braking, no boards
+  const outSide=kS[ai]>0?-1:1; // outside of the corner
+  for(const d of[150,100,50]){const i=((ai-Math.round(d/DS))%N+N)%N;
+   const p=SAMP[i],n=NOR[i],t=TAN[i];
+   const bx=p.x+n.x*outSide*(HALF_W+3.4),bz=p.z+n.z*outSide*(HALF_W+3.4);
+   const bd=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1.28),
+    new THREE.MeshBasicMaterial({map:boardTex[d],side:THREE.DoubleSide}));
+   bd.position.set(bx,p.y+1.35,bz);
+   bd.rotation.y=Math.atan2(-t.x,-t.z);bd.name='brakeBoard'+d;
+   guideGroup.add(bd);
+   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.1,6),poleM);
+   pole.position.set(bx,p.y+0.55,bz);guideGroup.add(pole);}}})();
+// live corner advice for the HUD
+function guideAdvice(){
+ const i0=S.idx;let brakeD=-1,vMin=1e9,apexD=0,apexK=0;
+ for(let k=0;k<Math.round(340/DS);k++){const i=(i0+k)%N,d=k*DS;
+  if(brakeD<0&&d>8&&vSlope[i]<-0.03&&S.speed*S.speed-vProf[i]*vProf[i]>2*13*d)brakeD=d;
+  if(vProf[i]<vMin){vMin=vProf[i];apexD=d;apexK=kS[i];}}
+ const dir=apexK>0?'右':'左',kmh=Math.round(vMin*3.6);
+ if(brakeD>=0&&brakeD<170)
+  return'🔴 '+Math.round(brakeD)+'m後煞車→'+kmh+' '+dir+'彎貼'+dir+'apex';
+ if(apexD<18&&vMin<Math.abs(S.speed)+6)
+  return'🟡 彎中'+dir+'彎 目標'+kmh+' 貼'+dir+'apex';
+ if(vMin<Math.abs(S.speed)-8&&apexD<320)
+  return'🟡 '+Math.round(apexD)+'m '+dir+'彎 目標'+kmh+' 先靠外';
+ return'🟢 全油門，跟綠色虛線';}
+window.__guide={group:guideGroup,advice:guideAdvice,apex:apexList,vProf,kS,guideClass,lineLat,
+ get on(){return guideOn;},set:setGuide};
+
+// ---- layered barriers, zoned by corner speed / impact angle ----
+// codes: 0 Armco, 1 TecPro, 2 SAFER, 3 tyre wall (debris fence above all)
+const BARRIER_TYPES={'1':new Uint8Array(N),'-1':new Uint8Array(N)};
+const barrierCounts={armco:0,tecpro:0,safer:0,tyre:0};
+(function(){
+ const segType={'1':[],' -1':[]};
+ function classify(i,side){
+  const k=kS[i],outside=Math.abs(k)<0.0012||side!==Math.sign(k);
+  let vMinWin=1e9,vApp=0;
+  for(let m=-12;m<=28;m++)vMinWin=Math.min(vMinWin,vProf[(i+m+N)%N]);
+  for(let m=0;m<=45;m++)vApp=Math.max(vApp,vProf[(i-m+N)%N]);
+  if(outside&&vMinWin<38&&vApp-vMinWin>32)return 1;      // TecPro: heavy braking / fast corner end
+  if(outside&&Math.abs(k)>0.0022&&Math.abs(k)<0.0095&&vProf[i]>52)return 2; // SAFER: long fast arc
+  if((outside&&vMinWin<58)||(!outside&&vMinWin<30))return 3; // tyre wall: medium/low corner
+  return 0;}                                              // Armco: straights / outer line
+ for(const side of[1,-1]){
+  const segs=[];
+  for(let i=0;i<N;i+=3)segs.push(classify(i,side));
+  for(let pass=0;pass<2;pass++) // majority smooth, no flickering zones
+   for(let j=0;j<segs.length;j++){const a=segs[(j-1+segs.length)%segs.length],
+    b=segs[(j+1)%segs.length];if(a===b&&segs[j]!==a)segs[j]=a;}
+  segType[String(side)]=segs;
+  segs.forEach((tp,j)=>{for(let m=0;m<3;m++)
+   BARRIER_TYPES[String(side)][(j*3+m)%N]=tp;});
+  for(const tp of segs)barrierCounts[['armco','tecpro','safer','tyre'][tp]]++;}
+ window.__barrierCounts=barrierCounts;
+ // material textures
+ const tecTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#e8e6e0';g.fillRect(0,0,w,h);
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.35)');
+  gr.addColorStop(.5,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(40,34,28,.4)');
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='rgba(20,22,26,.85)'; // nylon straps
+  for(const x of[52,w/2-14,w-80])g.fillRect(x,0,28,h);
+  g.fillStyle='rgba(20,22,26,.5)';g.fillRect(0,18,w,10);g.fillRect(0,h-28,w,10);
+  for(let i=0;i<500;i++){g.fillStyle=`rgba(60,52,42,${Math.random()*.3})`;
+   g.fillRect(Math.random()*w,h-Math.random()*60,4,8);}},1,1);
+ const saferTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#39424c';g.fillRect(0,0,w,h);
+  for(let r=0;r<3;r++){const y=22+r*76; // square steel tubes
+   const gr=g.createLinearGradient(0,y,0,y+58);
+   gr.addColorStop(0,'#e8edf2');gr.addColorStop(.35,'#aeb9c4');
+   gr.addColorStop(.75,'#6d7a88');gr.addColorStop(1,'#454f5a');
+   g.fillStyle=gr;g.fillRect(0,y,w,58);
+   g.fillStyle='rgba(255,255,255,.5)';g.fillRect(0,y+4,w,5);}
+  g.fillStyle='#14532d';g.fillRect(0,h-26,w,26); // foam block hint at base
+  g.fillStyle='rgba(10,14,18,.65)';for(let x=0;x<=w;x+=128)g.fillRect(x-3,0,6,h);
+  for(let i=0;i<300;i++){g.fillStyle=`rgba(70,58,44,${Math.random()*.35})`;
+   g.fillRect(Math.random()*w,h-Math.random()*70,4,9);}},1,1);
+ const tyreWallTex=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#101216';g.fillRect(0,0,w,h);
+  const R=42;
+  for(let row=0;row<3;row++)for(let x=-R;x<w+R;x+=R*2){
+   const cx=x+(row%2?R:0),cy=h-R-row*R*1.62;
+   const cols=['#1b1e22','#22262c','#191c20','#e8edf2','#c62f2f','#1b1e22'];
+   g.fillStyle=cols[(row*7+Math.round(x/R))%6<0?0:(row*7+Math.round(x/R))%6];
+   g.beginPath();g.arc(cx,cy,R-3,0,7);g.fill();
+   g.fillStyle='#0a0b0d';g.beginPath();g.arc(cx,cy,R*0.52,0,7);g.fill();
+   g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=4;
+   g.beginPath();g.arc(cx,cy,R-8,Math.PI*1.05,Math.PI*1.55);g.stroke();}
+  const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'rgba(255,255,255,.10)');
+  gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.fillRect(0,0,w,h);},1,1);
+ const armcoTex=canvasTex(512,128,(g,w,h)=>{ // corrugated W-beam galvanised steel
+  for(let y=0;y<h;y++){const ph=Math.sin(y/h*Math.PI*4)*0.5+0.5;
+   const v=118+ph*96;g.fillStyle=`rgb(${v|0},${v+7|0},${v+15|0})`;g.fillRect(0,y,w,1);}
+  g.fillStyle='rgba(30,36,44,.55)';
+  for(let x=64;x<w;x+=128){g.beginPath();g.arc(x,h/2,9,0,7);g.fill();}
+  for(let i=0;i<260;i++){g.fillStyle=`rgba(96,74,50,${Math.random()*.4})`;
+   g.fillRect(Math.random()*w,h-Math.random()*34,4,7);}},6,1);
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),
+  one=new THREE.Vector3(1,1,1),col=new THREE.Color();
+ function segPose(i,side,off,y){const p=SAMP[i],n=NOR[i],t=TAN[i];
+  e.set(0,Math.atan2(t.x,t.z)+Math.PI/2+(side<0?Math.PI:0),0);q.setFromEuler(e);
+  return new THREE.Vector3(p.x+n.x*side*off,p.y+y,p.z+n.z*side*off);}
+ // ad backdrop panels behind the barrier line
+ {const geo=new THREE.PlaneGeometry(9.7,1.5);
+  const mat=new THREE.MeshStandardMaterial({map:adTex,roughness:.42,metalness:.12,
+   envMapIntensity:.85,side:THREE.DoubleSide});
+  const inst=new THREE.InstancedMesh(geo,mat,Math.floor(N/3)*2);let k=0;
+  for(let i=0;i<N;i+=3)for(const side of[1,-1]){
+   m4.compose(segPose(i,side,BARRIER+1.4,0.78),q,one);inst.setMatrixAt(k++,m4);}
+  inst.count=k;inst.receiveShadow=true;inst.name='adBackdrop';scene.add(inst);}
+ // Armco corrugated ribbon + posts
+ {const pos=[],uvA=[],idx=[];let vc=0;const postAt=[];
+  for(const side of[1,-1]){const segs=segType[String(side)];
+   segs.forEach((tp,j)=>{if(tp!==0)return;const i=j*3;
+    for(const m of[i,(i+3)%N]){const p=SAMP[m],n=NOR[m],o=side*(BARRIER+0.42);
+     pos.push(p.x+n.x*o,p.y+0.2,p.z+n.z*o, p.x+n.x*o,p.y+0.82,p.z+n.z*o);
+     uvA.push(CUM[m]/9.7,0,CUM[m]/9.7,1);}
+    idx.push(vc,vc+1,vc+2,vc+1,vc+3,vc+2);vc+=4;postAt.push([i,side]);});}
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:armcoTex,
+   metalness:.72,roughness:.38,envMapIntensity:.9,side:THREE.DoubleSide}));
+  mesh.name='barrierArmco';mesh.receiveShadow=true;scene.add(mesh);
+  const posts=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.95,0.16),
+   new THREE.MeshStandardMaterial({color:0x7c8894,metalness:.65,roughness:.45}),
+   Math.max(postAt.length,1));
+  postAt.forEach(([i,side],k)=>{m4.compose(segPose(i,side,BARRIER+0.66,0.48),q,one);
+   posts.setMatrixAt(k,m4);});
+  posts.count=postAt.length;posts.name='armcoPosts';scene.add(posts);}
+ // SAFER soft wall segments
+ {const spots=[];
+  for(const side of[1,-1])segType[String(side)].forEach((tp,j)=>{
+   if(tp===2)spots.push([j*3,side]);});
+  const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(9.85,1.04,0.58),
+   new THREE.MeshStandardMaterial({map:saferTex,metalness:.55,roughness:.42,
+    envMapIntensity:.8}),Math.max(spots.length,1));
+  spots.forEach(([i,side],k)=>{m4.compose(segPose(i,side,BARRIER+0.62,0.55),q,one);
+   inst.setMatrixAt(k,m4);});
+  inst.count=spots.length;inst.name='barrierSafer';inst.receiveShadow=true;scene.add(inst);}
+ // TecPro HDPE/foam blocks (3 per segment, red/white/grey, strapped)
+ {const spots=[];
+  for(const side of[1,-1])segType[String(side)].forEach((tp,j)=>{
+   if(tp===1)spots.push([j*3,side]);});
+  const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(3.18,1.08,0.95),
+   new THREE.MeshStandardMaterial({map:tecTex,roughness:.58,envMapIntensity:.55}),
+   Math.max(spots.length*3,1));
+  const tints=[0xd63a2e,0xf2f0ea,0x9aa4ae,0xd63a2e,0xf2f0ea];
+  let k=0;
+  for(const[i,side]of spots){const p=SAMP[i],n=NOR[i],t=TAN[i];
+   for(let b=-1;b<=1;b++){const cx=p.x+t.x*b*3.28+n.x*side*(BARRIER+0.62),
+     cz=p.z+t.z*b*3.28+n.z*side*(BARRIER+0.62);
+    e.set(0,Math.atan2(t.x,t.z)+Math.PI/2+(side<0?Math.PI:0)+((k*37)%5-2)*0.006,0);
+    q.setFromEuler(e);
+    m4.compose(new THREE.Vector3(cx,p.y+0.56,cz),q,one);
+    inst.setMatrixAt(k,m4);inst.setColorAt(k,col.setHex(tints[k%5]));k++;}}
+  inst.count=k;if(inst.instanceColor)inst.instanceColor.needsUpdate=true;
+  inst.name='barrierTecPro';inst.receiveShadow=true;scene.add(inst);}
+ // tyre wall segments + real torus top row
+ {const spots=[];
+  for(const side of[1,-1])segType[String(side)].forEach((tp,j)=>{
+   if(tp===3)spots.push([j*3,side]);});
+  const inst=new THREE.InstancedMesh(new THREE.BoxGeometry(9.85,1.14,0.88),
+   new THREE.MeshStandardMaterial({map:tyreWallTex,roughness:.94,envMapIntensity:.2}),
+   Math.max(spots.length,1));
+  spots.forEach(([i,side],k)=>{m4.compose(segPose(i,side,BARRIER+0.72,0.59),q,one);
+   inst.setMatrixAt(k,m4);});
+  inst.count=spots.length;inst.name='barrierTyreWall';inst.receiveShadow=true;scene.add(inst);
+  const top=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42,0.42,0.5,12),
+   new THREE.MeshStandardMaterial({map:treadTex,roughness:.95}),
+   Math.max(spots.length,1));
+  let k=0;const qFlat=new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,0,0));
+  for(const[i,side]of spots){const p=SAMP[i],n=NOR[i],t=TAN[i];
+   for(let b=0;b<1;b++){const off=0;
+    m4.compose(new THREE.Vector3(p.x+t.x*off+n.x*side*(BARRIER+0.72),
+     p.y+1.32,p.z+t.z*off+n.z*side*(BARRIER+0.72)),qFlat,one);
+    top.setMatrixAt(k,m4);
+    top.setColorAt(k,col.setHex([0x1b1e22,0xe8edf2,0xc62f2f,0x1b1e22][(k+b)%4]));k++;}}
+  top.count=k;if(top.instanceColor)top.instanceColor.needsUpdate=true;
+  top.name='tyreWallTopRow';scene.add(top);}
+ // small material signs at representative zones
+ const signDefs=[[1,0.925,'TecPro HDPE+泡棉','#c62f2f'],[2,0.845,'SAFER 鋼管+泡棉','#14532d'],
+  [3,0.44,'輪胎牆 TYRE WALL','#10151c'],[0,0.99,'Armco 波形鋼護欄','#39424c']];
+ for(const[tp,uWant,label,bg]of signDefs){
+  let best=null,bd=1e9;
+  for(const side of[1,-1])segType[String(side)].forEach((t2,j)=>{
+   if(t2!==tp)return;const u=CUM[j*3]/TRACK_LEN;
+   const d=Math.min(Math.abs(u-uWant),1-Math.abs(u-uWant));
+   if(d<bd){bd=d;best=[j*3,side];}});
+  if(!best)continue;const[i,side]=best,p=SAMP[i],n=NOR[i];
+  const tex=canvasTex(1024,192,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);
+   g.strokeStyle='#fff';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);
+   g.fillStyle='#fff';g.font='900 82px system-ui,sans-serif';
+   g.textAlign='center';g.textBaseline='middle';g.fillText(label,w/2,h/2+4);},1,1);
+  tex.wrapS=tex.wrapT=THREE.ClampToEdgeWrapping;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.86),
+   new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));
+  sign.position.set(p.x+n.x*side*(BARRIER+1.15),p.y+2.15,p.z+n.z*side*(BARRIER+1.15));
+  sign.rotation.y=Math.atan2(-side*n.x,-side*n.z);
+  sign.name='barrierSign'+tp;scene.add(sign);}
+})();
+// debris fence above barriers: taller (5.2m) at grandstands / pit main
+// straight, 3.4m elsewhere; high-tensile mesh + posts + rails
+(function(){const standU=[0.004,0.055,0.12,0.20,0.46,0.645,0.93,0.985];
+ const heightAt=u=>{if(u>0.93||u<0.045)return 5.2;
+  for(const su of standU)if(Math.abs(u-su)<0.022)return 4.6;return 3.4;};
+ for(const side of[1,-1]){const pos=[],uvA=[],idx=[];
+  for(let i=0;i<=N;i+=2){const j=i%N,p=SAMP[j],n=NOR[j],o=side*(BARRIER+1.55);
+   const hgt=heightAt(CUM[j]/TRACK_LEN);
+   pos.push(p.x+n.x*o,p.y+1.05,p.z+n.z*o, p.x+n.x*o,p.y+hgt,p.z+n.z*o);
+   uvA.push(CUM[j]/18,0,CUM[j]/18,(hgt-1.05)/2.5);
    if(i<N){const a=(i/2)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
-  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,opacity:.85}));
-  scene.add(m);}
- const postG=new THREE.CylinderGeometry(0.07,0.07,3.8,6);
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvA,2));
+  geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,
+   side:THREE.DoubleSide,depthWrite:false,opacity:.8}));
+  m.name='debrisFence';scene.add(m);}
+ const postG=new THREE.CylinderGeometry(0.07,0.07,1,6);
  const postM=new THREE.MeshStandardMaterial({color:0x6a7682,metalness:.6,roughness:.5});
  const cnt=Math.ceil(N/9)*2,posts=new THREE.InstancedMesh(postG,postM,cnt);
- const m4=new THREE.Matrix4();let k=0;
+ const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1);
+ let k=0;
  for(let i=0;i<N;i+=9)for(const side of[1,-1]){const p=SAMP[i],n=NOR[i];
-  m4.makeTranslation(p.x+n.x*side*(BARRIER+1.1),p.y+1.9,p.z+n.z*side*(BARRIER+1.1));
+  const hgt=heightAt(CUM[i]/TRACK_LEN);
+  m4.compose(new THREE.Vector3(p.x+n.x*side*(BARRIER+1.55),p.y+hgt/2,
+   p.z+n.z*side*(BARRIER+1.55)),q,new THREE.Vector3(1,hgt,1));
   posts.setMatrixAt(k++,m4);}
- posts.count=k;scene.add(posts);
- // fence top/bottom rails merged into one mesh
- {const pos=[],idx=[];let vc=0;
-  for(const side of[1,-1])for(const[ry0,ry1]of[[3.56,3.68],[1.12,1.22]])
-   for(let i=0;i<N;i+=3){for(const j of[i,(i+3)%N]){const p=SAMP[j],n=NOR[j],o=side*(BARRIER+1.1);
-    pos.push(p.x+n.x*o,p.y+ry0,p.z+n.z*o,p.x+n.x*o,p.y+ry1,p.z+n.z*o);}
-    idx.push(vc,vc+1,vc+2,vc+1,vc+3,vc+2);vc+=4;}
-  const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));gg.setIndex(idx);
-  scene.add(new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0x9aa7b4,metalness:.65,roughness:.38,side:THREE.DoubleSide})));}})();
+ posts.count=k;posts.name='debrisFencePosts';scene.add(posts);
+ // top rail following fence height + mid rail
+ for(const topRail of[true,false]){const pos=[],idx=[];let vc=0;
+  for(const side of[1,-1])for(let i=0;i<N;i+=3){
+   for(const j of[i,(i+3)%N]){const p=SAMP[j],n=NOR[j],o=side*(BARRIER+1.55);
+    const hgt=topRail?heightAt(CUM[j]/TRACK_LEN):1.12;
+    pos.push(p.x+n.x*o,p.y+hgt-0.05,p.z+n.z*o,p.x+n.x*o,p.y+hgt+0.06,p.z+n.z*o);}
+   idx.push(vc,vc+1,vc+2,vc+1,vc+3,vc+2);vc+=4;}
+  const gg=new THREE.BufferGeometry();
+  gg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  gg.setIndex(idx);
+  const rail=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0x9aa7b4,
+   metalness:.65,roughness:.38,side:THREE.DoubleSide}));
+  rail.name=topRail?'debrisFenceTopRail':'debrisFenceMidRail';scene.add(rail);}})();
+setGuide(guideOn);
 // grass ground + v10 layered forested ridges (no smooth domes/stripes)
 (function(){const gnd=new THREE.Mesh(new THREE.PlaneGeometry(5600,4500),new THREE.MeshStandardMaterial({map:grassTex,normalMap:grassN,normalScale:new THREE.Vector2(.8,.8),roughness:1,envMapIntensity:0.14}));
  gnd.name='groundPlane';gnd.rotation.x=-Math.PI/2;gnd.position.set(-700,-0.45,0);gnd.receiveShadow=true;scene.add(gnd);
@@ -2511,114 +2805,16 @@ makeWheel(-0.81,-1.72,false);makeWheel(0.81,-1.72,false);
  car.traverse(o=>{if(o.isMesh&&o.material!==aoMat&&o!==blob)o.castShadow=true;});})();
 
 
-// ---- v14 opponent pack: 14 fictional-livery F1 cars, instanced parts,
-// spline-follow traffic at varied pace (no collision; yields laterally) ----
-const OPP_COUNT=14;
-const oppLiveries=[[0xd96a00,0x14181f],[0xb00d1c,0x14181f],[0x0e6b62,0xd8dde3],
- [0xb9c2cc,0x0e6b62],[0xd96a9a,0x1d3f8f],[0x1d6b3a,0xf2f4f6],[0xe8ebee,0xb00d1c],
- [0x4a2d7a,0xffd76a],[0xd9a400,0x14181f],[0x1d4f9a,0xf2f4f6],[0x6b1220,0xd8dde3],
- [0x0e7a9a,0x14181f],[0x59636e,0xd96a00],[0x7aa600,0x14181f]];
-const oppBodyMat=new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:.35,roughness:.38,
- clearcoat:.85,clearcoatRoughness:.08,envMap:paintEnvTex,envMapIntensity:1.05});
-const oppAccentMat=oppBodyMat.clone();
-const oppDarkMat=new THREE.MeshStandardMaterial({color:0x11151b,roughness:.55,metalness:.3});
-const oppTyreMat=new THREE.MeshStandardMaterial({map:treadTex,roughness:.97,envMapIntensity:.15});
-const oppParts=[];
-function oppPart(geo,mat,perCar,local,colorOf){
- const im=new THREE.InstancedMesh(geo,mat,OPP_COUNT*perCar);
- im.castShadow=false;im.frustumCulled=false; scene.add(im); // pack: no shadow pass cost
- const col=new THREE.Color();
- for(let c=0;c<OPP_COUNT;c++)for(let k=0;k<perCar;k++)
-  im.setColorAt(c*perCar+k,col.setHex(colorOf(c,k)));
- if(im.instanceColor)im.instanceColor.needsUpdate=true;
- oppParts.push({im,perCar,local});return im;}
-const _e=new THREE.Euler();
-function L3(x,y,z,sx,sy,sz,rx,ry,rz){const m=new THREE.Matrix4();
- m.compose(new THREE.Vector3(x,y,z),
-  new THREE.Quaternion().setFromEuler(_e.set(rx||0,ry||0,rz||0)),
-  new THREE.Vector3(sx,sy,sz));return m;}
-oppPart(new THREE.SphereGeometry(1,13,9),oppBodyMat,1,
- [L3(0,0.48,-0.25,0.42,0.27,1.55)],c=>oppLiveries[c][0]);
-oppPart(new THREE.CylinderGeometry(0.05,0.17,1.8,10),oppBodyMat,1,
- [L3(0,0.38,1.8,1,1,0.62,Math.PI/2)],c=>oppLiveries[c][0]);
-oppPart(new THREE.SphereGeometry(1,11,8),oppBodyMat,2,
- [L3(-0.48,0.4,-0.55,0.34,0.24,1.05),L3(0.48,0.4,-0.55,0.34,0.24,1.05)],
- c=>oppLiveries[c][0]);
-oppPart(new THREE.SphereGeometry(1,12,9),oppAccentMat,1,
- [L3(0,0.88,-0.15,0.17,0.2,0.42)],c=>oppLiveries[c][1]);
-oppPart(new THREE.BoxGeometry(0.035,0.42,1.5),oppAccentMat,1,
- [L3(0,0.82,-1.15,1,1,1)],c=>oppLiveries[c][1]);
-oppPart(new THREE.BoxGeometry(2.0,0.05,0.48),oppDarkMat,1,
- [L3(0,0.1,2.55,1,1,1)],()=>0x11151b);
-oppPart(new THREE.BoxGeometry(1.15,0.05,0.42),oppBodyMat,1,
- [L3(0,1.0,-2.25,1,1,1,0.45)],c=>oppLiveries[c][0]);
-oppPart(new THREE.BoxGeometry(0.04,0.55,0.62),oppBodyMat,2,
- [L3(-0.58,0.82,-2.25,1,1,1),L3(0.58,0.82,-2.25,1,1,1)],c=>oppLiveries[c][0]);
-oppPart(new THREE.TorusGeometry(0.48,0.035,8,18,Math.PI),oppDarkMat,1,
- [L3(0,0.92,0.45,1,1.5,1,Math.PI/2,0,Math.PI)],()=>0x11151b);
-oppPart(new THREE.BoxGeometry(1.75,0.05,3.9),oppDarkMat,1,
- [L3(0,0.12,-0.1,1,1,1)],()=>0x11151b);
-oppPart(new THREE.CylinderGeometry(0.36,0.36,0.4,14),oppTyreMat,4,
- [L3(-0.8,0.36,1.85,1,1,1,0,0,Math.PI/2),L3(0.8,0.36,1.85,1,1,1,0,0,Math.PI/2),
-  L3(-0.81,0.36,-1.72,1,1,1,0,0,Math.PI/2),L3(0.81,0.36,-1.72,1,1,1,0,0,Math.PI/2)],
- ()=>0xffffff);
-oppPart(new THREE.SphereGeometry(0.18,12,9),oppAccentMat,1,
- [L3(0,0.95,0.3,1,1,1)],c=>oppLiveries[c][1]);
-const oppSpeedProfile=new Float32Array(N);
-for(let i=0;i<N;i++){const a=TAN[(i-14+N)%N],b=TAN[(i+14)%N];
- const curv=Math.abs(angDiff(Math.atan2(b.x,b.z)-Math.atan2(a.x,a.z)));
- oppSpeedProfile[i]=clamp(88-curv*260,26,88);}
-const opponents=[];
-for(let c=0;c<OPP_COUNT;c++)opponents.push({
- s:0,lat:(c%2?2.7:-2.7),latT:(c%2?2.7:-2.7),
- speed:34+c*0.8,pace:0.92+((c*37)%10)*0.018,phase:c*1.71});
-// v16 fix: pack must spawn relative to the PLAYER, not the start line.
-// Player rolling-starts at u=0.945 (~5483m); the old absolute spawn
-// (TRACK_LEN-60+c*13.5) put every opponent 266-443m ahead, round the
-// Casio chicane and out of sight, so the start/main straight looked empty.
-// Reset on every start: two staggered columns 16-133m ahead of the player.
-function resetPack(playerS,apply=true){
- for(let c=0;c<OPP_COUNT;c++){const o=opponents[c];
-  o.s=((playerS+16+c*9)%TRACK_LEN+TRACK_LEN)%TRACK_LEN;
-  o.lat=o.latT=(c%2?2.7:-2.7);
-  o.speed=33+c*0.8;}
- if(apply)updatePack(0);}
-window.__resetPack=resetPack;
+// ---- start lights (opponent pack removed in v18: display problems) ----
 let lightT=0,prevMode='menu';
-const _cm=new THREE.Matrix4(),_pm=new THREE.Matrix4(),_cq=new THREE.Quaternion();
-function updatePack(dt){
- // start-light sequence: menu attract cycle; on start, 5 reds then out
+function updateStartLights(dt){
  if(typeof S!=='undefined'&&S.mode==='playing'&&prevMode!=='playing')lightT=0;
  if(typeof S!=='undefined')prevMode=S.mode;
  lightT+=dt;
  const lit=lightT<3.2?Math.min(5,Math.floor(lightT/0.55)+1):0;
  if(window.__startLights)window.__startLights.forEach((m,k)=>{
   m.color.setHex(Math.floor(k/2)<lit?0xff2213:0x2a0d0d);});
- if(lightT>7)lightT=0;
- const playerS=(typeof S!=='undefined')?S.u*TRACK_LEN:-9999;
- for(let c=0;c<OPP_COUNT;c++){const o=opponents[c];
-  const idx=Math.floor(((o.s%TRACK_LEN)+TRACK_LEN)%TRACK_LEN/TRACK_LEN*N)%N;
-  const target=oppSpeedProfile[idx]*o.pace;
-  o.speed+=clamp(target-o.speed,-14*dt,7*dt);
-  o.s=(o.s+o.speed*dt)%TRACK_LEN;
-  let gap=o.s-playerS;if(gap>TRACK_LEN/2)gap-=TRACK_LEN;if(gap<-TRACK_LEN/2)gap+=TRACK_LEN;
-  o.latT=(Math.abs(gap)<16&&typeof S!=='undefined')
-   ?clamp(S.lat>0?-3.1:3.1,-3.4,3.4)
-   :Math.sin(o.s*0.004+o.phase)*2.6;
-  o.lat+=(o.latT-o.lat)*Math.min(1,dt*1.6);
-  const i2=Math.floor(((o.s%TRACK_LEN)+TRACK_LEN)%TRACK_LEN/TRACK_LEN*N)%N;
-  const p=SAMP[i2],n=NOR[i2],t=TAN[i2];
-  const yaw=Math.atan2(t.x,t.z);
-  const slope=Math.atan2(SAMP[(i2+6)%N].y-SAMP[(i2-6+N)%N].y,12*(TRACK_LEN/N));
-  _cq.setFromEuler(_e.set(-slope,yaw,0,'YXZ'));
-  _cm.compose(new THREE.Vector3(p.x+n.x*o.lat,p.y+0.02,p.z+n.z*o.lat),
-   _cq,new THREE.Vector3(1,1,1));
-  for(const part of oppParts)for(let k=0;k<part.perCar;k++){
-   _pm.multiplyMatrices(_cm,part.local[k]);
-   part.im.setMatrixAt(c*part.perCar+k,_pm);}}
- for(const part of oppParts)part.im.instanceMatrix.needsUpdate=true;}
-window.__opponents=opponents;
-resetPack(0.985*TRACK_LEN,false); // menu attract (no updatePack yet: S is TDZ here; first frame applies matrices)
+ if(lightT>7)lightT=0;}
 // ---- v8 atmosphere: sun glow sprite, dust/smoke particles, wind streaks ----
 const fxGroup=new THREE.Group();scene.add(fxGroup);
 (function(){const sunTex=canvasTex(256,256,(g,w,h)=>{
@@ -2741,7 +2937,7 @@ const joy={value:0,smooth:0,active:false,id:null};
 const keys={};
 addEventListener('keydown',e=>{keys[e.code]=true;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();
- if(e.code==='KeyC')cycleCam();if(e.code==='KeyR')resetToTrack();
+ if(e.code==='KeyC')cycleCam();if(e.code==='KeyG')setGuide(!guideOn);if(e.code==='KeyR')resetToTrack();
  if(e.code==='KeyP'||e.code==='Escape')togglePause();});
 addEventListener('keyup',e=>keys[e.code]=false);
 function bindBtn(id,prop){const el=$(id);let pid=null;
@@ -2909,11 +3105,15 @@ function step(dt){const inp=readInput();
  let lat=(S.pos.x-bp.x)*bn.x+(S.pos.z-bp.z)*bn.z;
  if(Math.abs(lat)>BARRIER-0.9){const push=(BARRIER-0.9)*Math.sign(lat)-lat;
   S.pos.x+=bn.x*push;S.pos.z+=bn.z*push;
-  const into=(S.vel.x*bn.x+S.vel.z*bn.z)*Math.sign(lat);
-  if(into>4){S.wallHits++;S.shake=Math.min(1,into/40);AudioSys.thud();
-   if(navigator.vibrate)navigator.vibrate(60);
-   S.speed*=clamp(1-into/Math.max(12,Math.abs(S.speed))*0.75,0.35,0.9);
-   S.vel.x-=bn.x*Math.sign(lat)*into*1.15;S.vel.z-=bn.z*Math.sign(lat)*into*1.15;}
+   const into=(S.vel.x*bn.x+S.vel.z*bn.z)*Math.sign(lat);
+   // v18: energy-absorbing barriers (TecPro/tyre/SAFER) soften the hit
+   const bt=BARRIER_TYPES[lat>0?'1':'-1'][j];
+   const soft=[1,0.5,0.72,0.62][bt]; // Armco, TecPro, SAFER, tyre
+  if(into>4){S.wallHits++;S.shake=Math.min(1,into/40)*soft;AudioSys.thud();
+   if(navigator.vibrate)navigator.vibrate(Math.round(60*soft));
+   S.speed*=clamp(1-into/Math.max(12,Math.abs(S.speed))*0.75*soft,0.35,0.95);
+    const refl=0.45+0.7*soft;
+    S.vel.x-=bn.x*Math.sign(lat)*into*refl;S.vel.z-=bn.z*Math.sign(lat)*into*refl;}
   // deflect heading along barrier
   const th=Math.atan2(TAN[j].x,TAN[j].z);
   S.heading+=angDiff(th-S.heading)*0.8;}
@@ -2995,6 +3195,7 @@ function updateHUD(dt){dt=dt||1/60;hudT+=dt;mmT+=dt;dashT+=dt;
  $('lapNo').textContent=S.lapState==='out'?'OUT LAP':'LAP '+String(S.lapCount).padStart(2,'0');
  $('corner').textContent=cornerName(S.u);
  $('cornerM').textContent=Math.round(S.u*TRACK_LEN)+' m';
+ if(guideOn)$('advice').textContent=guideAdvice();
  $('warn').textContent=S.offtrack&&Math.abs(S.speed)>4?'⚠️ 出界！抓地力下降':'';
  if(S.msgT>0){S.msgT-=0.1;if(S.msgT<=0&&!S.paused)$('msg').textContent='';}}
 // ---- Camera / car pose ----
@@ -3047,7 +3248,6 @@ function startGame(){AudioSys.init();if(AudioSys.ctx&&AudioSys.ctx.state==='susp
  S.mode='playing';S.paused=false;S.lapState='out';S.lapCount=0;S.lapTime=0;
  S.sectorTimes=[null,null,null];S.sector=0;S.wallHits=0;S.offTime=0;
  placeAt(0.945,30); // rolling start before Casio chicane
- resetPack(S.u*TRACK_LEN); // v16: opponent pack visible ahead at the start
  camPos.set(S.pos.x-Math.sin(S.heading)*3.4,S.pos.y+2.5,S.pos.z-Math.cos(S.heading)*3.4);
  camLook.copy(S.pos);
  showMsg('滾動起跑！衝線開始計時',2.4);}
@@ -3083,7 +3283,7 @@ function frame(now){requestAnimationFrame(frame);
   else if(fpsEMA>58&&qualityLevel>0){goodTimer+=dt;
    if(goodTimer>4){goodTimer=0;qualityTimer=0;setQuality(qualityLevel-1);}}
   else goodTimer=0;}
- flagT+=dt;updatePack(Math.min(dt,0.05));
+ flagT+=dt;updateStartLights(Math.min(dt,0.05));
  for(const flock of BIRDS){flock.position.x+=dt*flock.userData.speed;
   flock.position.y+=Math.sin(flagT*0.7+flock.userData.phase)*dt*2.2;
   flock.rotation.y=-Math.PI/2+Math.sin(flagT*0.11+flock.userData.phase)*0.16;
@@ -3151,6 +3351,7 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,r
   sectorTimes:S.sectorTimes.map(t=>t==null?null:+t.toFixed(3)),lastLap:S.lastLap,best:S.best,
   lat:+S.lat.toFixed(2),offtrack:S.offtrack,wallHits:S.wallHits,cam:camMode,gear:S.gear,
   trackLen:Math.round(TRACK_LEN),corner:cornerName(S.u),fps:Math.round(fpsEMA),quality:qualityLevel,
+   guideOn,barrierCounts,opponents:0,advice:guideOn?guideAdvice():'',
   calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}};
 (function(){const q=new URLSearchParams(location.search);
  if(q.get('touch'))document.body.classList.add('force-touch');
@@ -3160,6 +3361,7 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,r
   placeAt(u,parseFloat(q.get('spd')||'42'));S.lapState='timing';S.lapCount=1;S.lapTime=16.781;
   if(!q.get('still'))for(let k=0;k<240;k++)step(1/60);else for(let k=0;k<3;k++)step(1/60);showMsg('',0);
   for(let k=0;k<90;k++)poseCar(1/60);updateHUD(1);renderer.render(scene,camera);}
+ if(q.get('audit')){document.title='AUDIT '+JSON.stringify(window.__suzuka.auditCorridor());}
  if(q.get('autotest')){const out={};startGame();S.auto=true;
   // rolling start -> cross line starts timing
   let guard=0;while(S.lapState==='out'&&guard++<60*90)step(1/60);
@@ -3206,6 +3408,10 @@ window.__suzuka={S,step,startGame,placeAt,cycleCam,tilt,joy,input,scene,camera,r
   out.joyDead=+joy.value.toFixed(2);
   $('joy').dispatchEvent(pev('pointerup',jcx,jcy,7));
   out.joyReleased=joy.value===0&&!joy.active;
+  out.guideOn=guideOn;out.barrierCounts=barrierCounts;
+  out.apexCount=apexList.length;out.advice=guideAdvice();
+  setGuide(false);out.guideHidden=!guideGroup.visible;setGuide(true);
+  out.opponentMeshes=(()=>{let c=0;scene.traverse(o=>{if(o.name&&/opp/i.test(o.name))c++;});return c;})();
   out.state=window.__suzuka.state();
   const el=$('testout');el.style.display='block';el.textContent=JSON.stringify(out,null,1);
   document.title='AUTOTEST '+JSON.stringify(out);}
