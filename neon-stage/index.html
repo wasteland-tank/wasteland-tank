@@ -58,13 +58,13 @@ h1{margin:18px 0 2px;text-align:center;font-size:40px;letter-spacing:.08em;text-
 #score{font-size:24px;font-weight:900}#songName{color:#cfc7ff;font-weight:700;font-size:13px}
 #hpWrap{width:130px;height:12px;background:rgba(255,255,255,.22);border-radius:8px;overflow:hidden;margin-top:6px}
 #hp{height:100%;width:100%;background:linear-gradient(90deg,#3dffb0,#ffd84d);transition:width .15s}
-#judge{position:absolute;left:50%;top:35%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;font-size:54px;font-weight:1000;letter-spacing:.03em;text-align:center;text-shadow:0 0 22px currentColor,0 3px 8px #000;white-space:nowrap}
+#judge{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;font-size:42px;font-weight:1000;letter-spacing:.03em;text-align:center;text-shadow:0 0 22px currentColor,0 3px 8px #000;white-space:nowrap}
 #judge.pop{animation:judgePop .28s cubic-bezier(.16,1.6,.36,1)}
 #judge.rainbow{background:linear-gradient(90deg,#ff7ac0,#ffe97a,#7dffc4,#7deaff,#d0a6ff);-webkit-background-clip:text;background-clip:text;color:transparent!important;-webkit-text-stroke:1px rgba(255,255,255,.65);filter:brightness(1.25) drop-shadow(0 0 14px rgba(255,216,77,.9)) drop-shadow(0 3px 5px #000)}
 @keyframes judgePop{0%{transform:translate(-50%,-50%) scale(1.65);opacity:.35}55%{transform:translate(-50%,-50%) scale(.94);opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
-#fastslow{position:absolute;left:50%;transform:translateX(-50%);top:calc(35% + 42px);z-index:3;pointer-events:none;font-weight:800;color:#fff;text-shadow:0 2px 6px #000}
-#combo{position:absolute;left:50%;transform:translateX(-50%);top:22%;z-index:3;pointer-events:none;text-align:center;text-shadow:0 0 16px #ffd84d,0 2px 6px #000}
-#combo b{font-size:52px;display:block;line-height:1}#combo span{font-weight:900;letter-spacing:.2em;color:#ffd84d}
+#fastslow{position:absolute;left:50%;transform:translateX(-50%);top:calc(58% + 34px);z-index:3;pointer-events:none;font-weight:800;color:#fff;text-shadow:0 2px 6px #000}
+#combo{position:absolute;right:14px;top:62%;z-index:3;pointer-events:none;text-align:center;text-shadow:0 0 16px #ffd84d,0 2px 6px #000}
+#combo b{font-size:40px;display:block;line-height:1}#combo span{font-weight:900;letter-spacing:.2em;color:#ffd84d}
 #cutin{position:absolute;left:-46%;bottom:12%;height:52%;z-index:2;opacity:0;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,79,163,.7));transition:left .45s cubic-bezier(.2,1.4,.4,1),opacity .3s}
 #cutin.show{left:-4%;opacity:.62}
 #count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:84px;font-weight:1000;z-index:4;pointer-events:none;text-shadow:0 0 30px #ff4fa3}
@@ -160,7 +160,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
    <button class="sideBtn sb-set" onclick="show('settings')">⚙ 設定</button>
   </div>
  </div>
- <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v32 大格長拉版</span></div>
+ <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v33 影片角度版</span></div>
 </section>
 <section class="screen" id="liveMenu">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
@@ -405,7 +405,7 @@ function applyJudge(name,dt,lane){var J=JUDGES[name];G.counts[name]++;G.score+=J
  $("combo").innerHTML=G.combo>=2?"<b>"+G.combo+"</b><span>COMBO</span>":"";
  if(lane!=null&&name!=="MISS")spawnFx(lane,name);
  if(G.hp<=0&&!G.ended)endGame(false);}
-function spawnFx(lane,name){var w=cv.width,h=cv.height,laneW=w/6,x=laneW*(lane+.5),y=h*(settings.mode3d?.88:.82);if(settings.mode3d)x=w/2+(lane-2.5)*(w/6);
+function spawnFx(lane,name){var w=cv.width,h=cv.height,laneW=w/6,x=laneW*(lane+.5),y=h*(settings.mode3d?.82:.82);if(settings.mode3d)x=w/2+(lane-2.5)*(w/6);
  if(G.rings.length>24)G.rings.shift();G.rings.push({x:x,y:y,r:10,a:1,color:JUDGES[name].color,big:name==="PERFECT"});
  var n=name==="PERFECT"?26:14;if(G.particles.length>220)G.particles.splice(0,60);
  for(var i=0;i<n;i++){var a=Math.random()*6.28,sp=(1+Math.random()*3)*devicePixelRatio;
@@ -465,17 +465,17 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
  var m3=settings.mode3d;
  if(m3)ctx.clearRect(0,0,w,h);else{var grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,"#160a45");grad.addColorStop(1,"#07031a");ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);}
- var laneW=w/6,laneW12=w/12,judgeY=h*(m3?.90:.84),approach=2.6-(settings.speed-3)*.16;
+ var laneW=w/6,laneW12=w/12,judgeY=h*(m3?.82:.84),approach=2.6-(settings.speed-3)*.16;
  var t=!G.playing?-9:demo?(performance.now()-G.t0)/1000:G.audio.currentTime+settings.offset/1000;
  if(m3)renderStage3D(t);
  var beat=G.playing?(t*G.sg.bpm/60)%1:0,bounce=Math.abs(Math.sin(beat*Math.PI))*8*dpr;
  ctx.save();ctx.globalAlpha=.30;var img=draw._img;if(!m3||!S3.ready){
  if(!img||img._c!==settings.char){img=new Image();img.src="art/char"+settings.char+".webp";img._c=settings.char;draw._img=img;}
- if(img.complete&&img.naturalWidth){var ih=h*(m3?.34:.42),iw=ih*img.naturalWidth/img.naturalHeight;
-  ctx.drawImage(img,(w-iw)/2,h*(m3?.02:.06)-bounce,iw,ih);}}ctx.restore();
- var horizonY=h*.34,topHW=w*.12,botHW=w*.5;
- function persp(u){var e=Math.pow(Math.max(0,Math.min(1,u)),2.6);
-  return{y:horizonY+(judgeY-horizonY)*e,hw:topHW+(botHW-topHW)*e,s:.08+1.17*e};} // notes grow far .08 -> 1.25 at judgement
+ if(img.complete&&img.naturalWidth){var ih=h*(m3?.32:.42),iw=ih*img.naturalWidth/img.naturalHeight;
+  ctx.drawImage(img,(w-iw)/2,h*(m3?.06:.06)-bounce,iw,ih);}}ctx.restore();
+ var horizonY=h*.38,topHW=w*.15,botHW=w*.5;
+ function persp(u){var e=Math.pow(Math.max(0,Math.min(1,u)),2.2);
+  return{y:horizonY+(judgeY-horizonY)*e,hw:topHW+(botHW-topHW)*e,s:.15+1.0*e};} // notes grow far .08 -> 1.25 at judgement
  if(m3){
   // trapezoid lane bed
   var bed=ctx.createLinearGradient(0,horizonY,0,h);
@@ -676,7 +676,7 @@ function buildStage3D(){
  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0526);
  scene.fog=new THREE.Fog(0x160838,7,16);
  var camera=new THREE.PerspectiveCamera(38,r.width/r.height,.1,100);
- camera.position.set(0,1.18,9.4);camera.lookAt(0,.98,0);
+ camera.position.set(0,.85,8.6);camera.lookAt(0,1.05,0);
  scene.add(new THREE.HemisphereLight(0xffffff,0x664488,1.05));
  var key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(2.5,4,4);key.castShadow=true;scene.add(key);
  var rim=new THREE.DirectionalLight(0xff8fc7,1.5);rim.position.set(-3,2.5,-3);scene.add(rim);
