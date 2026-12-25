@@ -78,7 +78,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
 </style></head><body><div id="app">
 <section class="screen on" id="home">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
- <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v29 判定・12行版（15首歌・10角色・Lv1-5・3D跳舞・12行軌道・方向滑動）</div></div>
+ <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v30 斜角版（15首歌・10角色・Lv1-5・3D跳舞・12行軌道・方向滑動・透視斜角）</div></div>
  <div class="hero rel"><img id="heroImg" src="art/char0.webp" alt=""></div>
  <div class="menu rel">
   <div class="modeRow"><button class="btn" id="mode3dBtn" onclick="setMode(true)">🎤 3D舞台版</button><button class="btn alt" id="mode2dBtn" onclick="setMode(false)">原版</button></div>
@@ -349,17 +349,17 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
  var m3=settings.mode3d;
  if(m3)ctx.clearRect(0,0,w,h);else{var grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,"#160a45");grad.addColorStop(1,"#07031a");ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);}
- var laneW=w/6,laneW12=w/12,judgeY=h*(m3?.88:.82),approach=2.6-(settings.speed-3)*.16;
+ var laneW=w/6,laneW12=w/12,judgeY=h*(m3?.90:.84),approach=2.6-(settings.speed-3)*.16;
  var t=!G.playing?-9:demo?(performance.now()-G.t0)/1000:G.audio.currentTime+settings.offset/1000;
  if(m3)renderStage3D(t);
  var beat=G.playing?(t*G.sg.bpm/60)%1:0,bounce=Math.abs(Math.sin(beat*Math.PI))*8*dpr;
  ctx.save();ctx.globalAlpha=.30;var img=draw._img;if(!m3||!S3.ready){
  if(!img||img._c!==settings.char){img=new Image();img.src="art/char"+settings.char+".webp";img._c=settings.char;draw._img=img;}
- if(img.complete&&img.naturalWidth){var ih=h*.42,iw=ih*img.naturalWidth/img.naturalHeight;
-  ctx.drawImage(img,(w-iw)/2,h*.06-bounce,iw,ih);}}ctx.restore();
- var horizonY=h*.40,topHW=w*.19,botHW=w*.5;
- function persp(u){var e=Math.pow(Math.max(0,Math.min(1,u)),1.7);
-  return{y:horizonY+(judgeY-horizonY)*e,hw:topHW+(botHW-topHW)*e,s:.22+.78*e};}
+ if(img.complete&&img.naturalWidth){var ih=h*(m3?.34:.42),iw=ih*img.naturalWidth/img.naturalHeight;
+  ctx.drawImage(img,(w-iw)/2,h*(m3?.02:.06)-bounce,iw,ih);}}ctx.restore();
+ var horizonY=h*.34,topHW=w*.12,botHW=w*.5;
+ function persp(u){var e=Math.pow(Math.max(0,Math.min(1,u)),2.15);
+  return{y:horizonY+(judgeY-horizonY)*e,hw:topHW+(botHW-topHW)*e,s:.12+.98*e};}
  if(m3){
   // trapezoid lane bed
   var bed=ctx.createLinearGradient(0,horizonY,0,h);
@@ -416,7 +416,7 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
   var dt=n.time-t;if(dt>approach||dt<-0.4)return;
   var x,y,nw,nh;
   if(m3){var u=1-dt/approach,pp2=persp(u);
-   x=w/2+(n.lane-2.5)*(pp2.hw*2/6);y=pp2.y;nw=laneW*.84*pp2.s;nh=20*dpr*pp2.s;
+   x=w/2+(n.lane-2.5)*(pp2.hw*2/6);y=pp2.y;nw=laneW*.88*pp2.s;nh=22*dpr*pp2.s;
    if(n.type==="hold"){var tu=1-(n.time+n.dur-t)/approach,tp=persp(tu),
     tx2=w/2+(n.lane+(n.slide||0)-2.5)*(tp.hw*2/6);
     ctx.fillStyle="rgba(61,255,176,.45)";ctx.beginPath();
@@ -493,7 +493,7 @@ function buildStage3D(){
  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0526);
  scene.fog=new THREE.Fog(0x160838,7,16);
  var camera=new THREE.PerspectiveCamera(38,r.width/r.height,.1,100);
- camera.position.set(0,1.05,7.8);camera.lookAt(0,.85,0);
+ camera.position.set(0,1.18,9.4);camera.lookAt(0,.98,0);
  scene.add(new THREE.HemisphereLight(0xffffff,0x664488,1.05));
  var key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(2.5,4,4);key.castShadow=true;scene.add(key);
  var rim=new THREE.DirectionalLight(0xff8fc7,1.5);rim.position.set(-3,2.5,-3);scene.add(rim);
@@ -501,7 +501,7 @@ function buildStage3D(){
  // backdrop glow disc + beams + bokeh
  var glow=new THREE.Mesh(new THREE.CircleGeometry(2.1,48),
   new THREE.MeshBasicMaterial({color:0x1c0b3d,transparent:true,opacity:.42}));
- glow.position.set(0,1.5,-2.6);scene.add(glow);
+ glow.position.set(0,1.68,-2.6);scene.add(glow);
  var beams=[];
  [[-1.9,0xff4fa3],[1.9,0x35e0ff],[-.9,0xffd84d],[.9,0x9b6bff]].forEach(function(b){
   var cone=new THREE.Mesh(new THREE.ConeGeometry(.55,4.6,24,1,true),
@@ -511,13 +511,13 @@ function buildStage3D(){
   pts.push(Math.cos(a)*rr,-.6+Math.random()*3.6,Math.sin(a)*rr-1.8);}
  var dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
  scene.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0xffb7dd,size:.05,transparent:true,opacity:.8})));
- // stage floor at character feet (horizon ~40% screen height)
+ // stage floor at character feet (horizon ~34% screen height, steeper angle v30)
  var stage=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.18,.12,48),
   new THREE.MeshStandardMaterial({color:0x20103f,roughness:.35,metalness:.25}));
- stage.position.y=.46;stage.receiveShadow=true;scene.add(stage);
+ stage.position.y=.60;stage.receiveShadow=true;scene.add(stage);
  var ring=new THREE.Mesh(new THREE.TorusGeometry(1.0,.028,12,80),new THREE.MeshBasicMaterial({color:0xff6fb5}));
- ring.rotation.x=Math.PI/2;ring.position.y=.52;scene.add(ring);
- var group=new THREE.Group();group.position.y=1.50;scene.add(group);
+ ring.rotation.x=Math.PI/2;ring.position.y=.66;scene.add(ring);
+ var group=new THREE.Group();group.position.y=1.64;scene.add(group);
  var uni={uArmL:{value:0},uArmR:{value:0},uHeadZ:{value:0},uHeadX:{value:0},uHip:{value:0},
   uSkirt:{value:0},uLegL:{value:0},uLegR:{value:0},uBounce:{value:0},
   uTint:{value:new THREE.Color(CHARS[settings.char].color)},uTintAmt:{value:settings.char===0?0:.85}};
@@ -604,7 +604,7 @@ function renderStage3D(tSong){
   uni.uLegL.value=Math.max(0,Math.sin(beat*Math.PI))*.38;
   uni.uLegR.value=Math.max(0,-Math.sin(beat*Math.PI))*.38;
   uni.uBounce.value=Math.abs(Math.sin(beat*Math.PI))*.035;
-  group.position.y=1.50+Math.abs(Math.sin(beat*Math.PI))*.06+(b===13?Math.sin(f*Math.PI)*.12:0);
+  group.position.y=1.64+Math.abs(Math.sin(beat*Math.PI))*.06+(b===13?Math.sin(f*Math.PI)*.12:0);
   group.position.x=-.20+Math.sin(beat*Math.PI*.5)*.05;
   group.rotation.y=(ph>=12&&ph<14)?(ph-12)/2*Math.PI*2:Math.sin(beat*Math.PI*.5)*.26;
   group.rotation.z=Math.sin(beat*Math.PI)*.04;
