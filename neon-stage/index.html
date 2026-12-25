@@ -75,18 +75,127 @@ h1{margin:18px 0 2px;text-align:center;font-size:40px;letter-spacing:.08em;text-
 #rank{font-size:96px;font-weight:1000;color:#ffd84d;text-shadow:0 0 34px #ff9d2e;line-height:1}
 #badge{font-size:26px;font-weight:1000;color:#35e0ff;min-height:34px}
 table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18px;text-align:left}td:last-child{text-align:right;font-weight:900}
+
+/* v31 landscape home + area */
+#app.wide{max-width:100%}
+#home,#liveMenu,#gacha{background:linear-gradient(180deg,#1b1440,#0b0630)}
+.topbar{position:relative;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px}
+.logo{font-weight:1000;font-size:20px;text-shadow:0 0 12px #ff4fa3,0 0 20px #35e0ff;white-space:nowrap}
+.logo small{display:block;font-size:9px;letter-spacing:.28em;color:#ffd7ef}
+.pill{background:rgba(10,6,40,.75);border:1.5px solid rgba(143,131,255,.7);border-radius:999px;padding:5px 12px;font-weight:900;font-size:14px;white-space:nowrap}
+.pill b{color:#ffd84d}.pill .cry{color:#7deaff}
+.iconbtn{margin-left:auto;background:rgba(10,6,40,.8);color:#fff;border:1.5px solid rgba(143,131,255,.7);border-radius:12px;width:42px;height:38px;font-size:19px;font-weight:900;cursor:pointer}
+.iconbtn+.iconbtn{margin-left:0}
+.areaWrap{position:relative;flex:1;min-height:0;overflow:hidden}
+.shop{position:absolute;inset:0;background:linear-gradient(180deg,#3a2a5e 0%,#57407e 34%,#7a5a8e 55%,#4a3566 56%,#33244d 100%)}
+.shop:before{content:"";position:absolute;left:0;right:0;top:0;height:34%;background:
+ repeating-linear-gradient(90deg,rgba(255,183,213,.5) 0 46px,rgba(125,234,255,.45) 46px 92px,rgba(255,216,77,.45) 92px 138px,rgba(155,107,255,.5) 138px 184px);
+ opacity:.55;border-bottom:10px solid #241845}
+.shop:after{content:"NEON RECORDS ♪ 霓虹唱片行";position:absolute;top:6%;left:4%;font-weight:1000;font-size:clamp(15px,3.4vw,30px);letter-spacing:.12em;color:#fff;text-shadow:0 0 14px #ff4fa3,0 0 26px #35e0ff;background:rgba(20,10,50,.55);padding:6px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.35)}
+.shelf{position:absolute;left:2%;right:19%;height:13%;background:repeating-linear-gradient(90deg,#ff8ac2 0 14px,#35e0ff 14px 28px,#ffd84d 28px 42px,#3dffb0 42px 56px,#b18cff 56px 70px);opacity:.75;border-bottom:8px solid #241845;border-radius:4px;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.floor{position:absolute;left:0;right:0;bottom:0;height:24%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.09) 0 2px,transparent 2px 90px),linear-gradient(180deg,#5b4378,#2c1e4a);transform:perspective(300px) rotateX(38deg);transform-origin:bottom}
+.chibi{position:absolute;width:11%;max-width:104px;cursor:pointer;z-index:3;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45));transition:left 4.5s ease-in-out,bottom 4.5s ease-in-out}
+.chibi img{width:100%;height:auto;max-height:19dvh;object-fit:contain;animation:bob 2.6s ease-in-out infinite}
+.chibi .tag{text-align:center;font-size:11px;font-weight:900;background:rgba(10,6,40,.72);border-radius:999px;padding:1px 6px;margin-top:-8px;position:relative}
+.sideMenu{position:absolute;right:10px;top:3%;z-index:6;display:grid;gap:9px;width:15%;min-width:92px;max-width:150px}
+.sideBtn{border:2px solid rgba(255,255,255,.45);border-radius:14px;color:#fff;font-weight:1000;font-size:clamp(14px,2.2vw,19px);padding:9px 6px;cursor:pointer;box-shadow:0 6px 16px rgba(0,0,0,.4);text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.sideBtn:active{transform:scale(.96)}
+.sb-story{background:linear-gradient(135deg,#3ec6ff,#2b7fff)}.sb-member{background:linear-gradient(135deg,#ff9de2,#ff4fa3)}
+.sb-gacha{background:linear-gradient(135deg,#ffd84d,#ff9d2e);color:#4a2a00;text-shadow:none}
+.sb-live{background:linear-gradient(135deg,#2ee6c8,#159a86);font-size:clamp(17px,2.8vw,24px);padding:12px 6px}
+.sb-set{background:rgba(20,14,60,.85)}
+.banner{position:relative;z-index:5;margin:0 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(90deg,rgba(255,79,163,.92),rgba(155,107,255,.92),rgba(53,224,255,.9));border-radius:14px;padding:9px 16px;font-weight:900;display:flex;gap:12px;align-items:center;box-shadow:0 0 18px rgba(255,79,163,.5);cursor:pointer}
+.banner .ver{margin:0;color:#fff;font-size:11px}
+#bubble{position:absolute;z-index:7;max-width:300px;background:rgba(255,255,255,.96);color:#241845;border-radius:16px;padding:10px 14px;font-weight:800;line-height:1.45;box-shadow:0 10px 28px rgba(0,0,0,.45);display:none}
+#bubble b{display:block;color:#ff4fa3}
+#bubble:after{content:"";position:absolute;left:34px;bottom:-10px;border:6px solid transparent;border-top:10px solid rgba(255,255,255,.96);border-bottom:0}
+.homeMain{position:relative;z-index:2;flex:1;min-height:0;display:flex}
+.heroSide{position:relative;width:55%;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+.heroSide img{height:96%;max-height:78dvh;object-fit:contain;filter:drop-shadow(0 0 24px rgba(255,79,163,.6));animation:sway 3.2s ease-in-out infinite;transform-origin:50% 100%}
+.namePlate{position:absolute;left:14px;bottom:12px;background:rgba(10,6,40,.8);border:2px solid rgba(255,255,255,.4);border-radius:14px;padding:8px 14px;z-index:4}
+.namePlate b{font-size:24px}.namePlate span{display:block;color:#cfc7ff;font-size:12px;font-weight:800}
+.heroBubble{position:absolute;right:6px;top:12%;width:min(300px,62%);background:rgba(255,255,255,.96);color:#241845;border-radius:16px;padding:12px 16px;font-weight:800;line-height:1.5;box-shadow:0 10px 28px rgba(0,0,0,.45);z-index:4}
+.heroBubble b{display:block;color:#ff4fa3}
+.tileSide{width:45%;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 14px 14px 4px;align-content:center}
+.tile{border:2px solid rgba(255,255,255,.45);border-radius:18px;color:#fff;cursor:pointer;padding:16px 10px;font-weight:1000;font-size:clamp(16px,2.6vw,23px);text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4);text-shadow:0 2px 8px rgba(0,0,0,.45);min-height:86px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tile small{font-size:11px;font-weight:800;opacity:.92;letter-spacing:.14em}
+.tile:active{transform:scale(.97)}
+.t-single{background:linear-gradient(140deg,#2ee6c8,#0f8f9e)}.t-multi{background:linear-gradient(140deg,#ff9de2,#ff4fa3)}
+.t-chal{background:linear-gradient(140deg,#8f83ff,#5b3df0)}.t-story{background:linear-gradient(140deg,#3ec6ff,#2b7fff)}
+.t-mv{background:linear-gradient(140deg,#ffd84d,#ff9d2e);color:#4a2a00;text-shadow:none}.t-set{background:rgba(20,14,60,.88)}
+.tile.selMode{outline:3px solid #ffd84d;outline-offset:-3px}
+.rotateHint{display:none}
+@media (orientation:portrait){
+ .homeMain{flex-direction:column}.heroSide{width:100%;height:44%}.heroSide img{max-height:40dvh}
+ .tileSide{width:100%;flex:1;padding:8px 14px 14px;align-content:start}.tile{min-height:64px}
+ .sideMenu{width:104px}.chibi{width:17%}.shelf{right:26%}
+ .topbar{gap:5px;padding-left:8px;padding-right:8px}.pill{padding:4px 8px;font-size:12px}.logo{font-size:16px}
+ .rotateHint{display:block;text-align:center;color:#ffd84d;font-weight:900;font-size:13px;padding:2px}
+}
+.gachaStage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;position:relative;z-index:2;padding:10px}
+#gachaCard{width:min(240px,58vw);background:linear-gradient(160deg,#3a2a7e,#171040);border:3px solid #ffd84d;border-radius:20px;padding:14px;text-align:center;box-shadow:0 0 30px rgba(255,216,77,.45)}
+#gachaCard img{width:100%;height:min(240px,36dvh);object-fit:contain}
+#gachaCard .rarity{font-size:26px;font-weight:1000;color:#ffd84d;letter-spacing:.2em}
+@media (max-height:500px){.sideMenu{gap:6px}.sideBtn{padding:7px 6px;font-size:15px}.sb-live{padding:9px 6px;font-size:18px}.banner{padding:6px 14px}}
 </style></head><body><div id="app">
 <section class="screen on" id="home">
+ <div class="topbar"><div class="logo">霓虹舞台<small>NEON STAGE</small></div>
+  <div class="pill">Lv <b id="pfLv">1</b></div>
+  <div class="pill">🪙 <b id="pfCoins">0</b></div>
+  <div class="pill">💎 <span class="cry" id="pfCry">0</span></div>
+  <button class="iconbtn" title="打橫全螢幕" onclick="goLandscape()">⛶</button>
+  <button class="iconbtn" title="選單" onclick="show('settings')">☰</button></div>
+ <div class="rotateHint">📱 打橫部手機，主頁會變橫向介面</div>
+ <div class="areaWrap" id="areaWrap">
+  <div class="shop"></div>
+  <div class="shelf" style="top:36%"></div><div class="shelf" style="top:52%"></div>
+  <div class="floor"></div>
+  <div id="chibis"></div>
+  <div id="bubble"></div>
+  <div class="sideMenu">
+   <button class="sideBtn sb-live" onclick="show('liveMenu')">★ LIVE</button>
+   <button class="sideBtn sb-story" onclick="vnUnlock();show('story')">📖 劇情</button>
+   <button class="sideBtn sb-member" onclick="show('chars')">👩‍🎤 成員</button>
+   <button class="sideBtn sb-gacha" onclick="show('gacha')">🎁 招募</button>
+   <button class="sideBtn sb-set" onclick="show('settings')">⚙ 設定</button>
+  </div>
+ </div>
+ <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v31 區域主頁版</span></div>
+</section>
+<section class="screen" id="liveMenu">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
- <div class="rel"><h1>霓虹舞台</h1><div class="sub">NEON STAGE</div><div class="ver">版本 v30 斜角版（15首歌・10角色・Lv1-5・3D跳舞・12行軌道・方向滑動・透視斜角）</div></div>
- <div class="hero rel"><img id="heroImg" src="art/char0.webp" alt=""></div>
- <div class="menu rel">
-  <div class="modeRow"><button class="btn" id="mode3dBtn" onclick="setMode(true)">🎤 3D舞台版</button><button class="btn alt" id="mode2dBtn" onclick="setMode(false)">原版</button></div>
-  <button class="btn" onclick="show('songs')">▶ 開始遊戲</button>
-  <button class="btn alt" onclick="show('chars')">👩‍🎤 角色（10人）</button>
-  <button class="btn alt" onclick="vnUnlock();show('story')">📖 劇情故事</button>
-  <button class="btn alt" onclick="show('settings')">⚙ 設定</button>
-  <div class="note">12行軌道（音符闊2行）；黃色 flick 跟箭嘴方向滑（←↑→），綠色長音頭會橫移要跟住滑。判定字置中即時彈出。</div>
+ <div class="topbar"><button class="back" onclick="show('home')">‹ 返回</button><div class="logo">LIVE<small>RHYTHM GAME</small></div>
+  <div class="pill">Lv <b id="pfLv2">1</b></div><div class="pill">🪙 <b id="pfCoins2">0</b></div>
+  <button class="iconbtn" title="打橫全螢幕" onclick="goLandscape()">⛶</button>
+  <button class="iconbtn" title="選單" onclick="show('settings')">☰</button></div>
+ <div class="homeMain">
+  <div class="heroSide" onclick="heroTap()">
+   <img id="heroImg" src="art/char0.webp" alt="">
+   <div class="heroBubble"><b id="heroWho">小霓</b><span id="heroLine"></span></div>
+   <div class="namePlate"><b id="heroName">小霓</b><span id="heroRole">主唱 ・ 撳角色聽聲</span></div>
+  </div>
+  <div class="tileSide">
+   <button class="tile t-single" onclick="show('songs')">★ 單人LIVE<small>SINGLE LIVE</small></button>
+   <button class="tile t-multi" onclick="multiLive()">♪ 多人LIVE<small>MULTI LIVE</small></button>
+   <button class="tile t-chal" onclick="setLv(5);show('songs')">⚡ 挑戰LIVE<small>CHALLENGE Lv5</small></button>
+   <button class="tile t-story" onclick="vnUnlock();show('story')">📖 虛擬LIVE・劇情<small>VIRTUAL LIVE</small></button>
+   <button class="tile t-mv" id="mvTile" onclick="mvTileTap()">🎬 MV・3D舞台<small id="mvState">3D舞台版</small></button>
+   <button class="tile t-set" onclick="show('settings')">⚙ 設定<small>SETTINGS</small></button>
+  </div>
+ </div>
+ <div class="note rel" style="padding-bottom:calc(8px + env(safe-area-inset-bottom))">12行軌道・判定置中・flick跟箭嘴滑・長音跟住橫移。撳 MV 磚切換 3D／原版。</div>
+</section>
+<section class="screen" id="gacha">
+ <img class="bgimg" src="art/bg-concert.webp" alt=""><div class="shade"></div>
+ <div class="top rel"><button class="back" onclick="show('home')">‹ 返回</button><h2>招募（角色卡收藏）</h2>
+ <div class="pill">🪙 <b id="pfCoins3">0</b></div><div class="pill">💎 <span class="cry" id="pfCry3">0</span></div></div>
+ <div class="gachaStage">
+  <div id="gachaCard"><div class="rarity" id="gachaRarity">★ ★ ★</div>
+   <img id="gachaImg" src="art/char0.webp" alt="">
+   <div id="gachaName" style="font-size:24px;font-weight:1000">小霓</div>
+   <div id="gachaMsg" style="color:#cfc7ff;font-weight:800">用遊戲金幣抽角色卡，唔使真錢</div></div>
+  <button class="btn" style="min-width:240px" onclick="drawCard()">🎁 抽一次（100 🪙）</button>
+  <div class="note" id="gachaColl"></div>
  </div>
 </section>
 <section class="screen" id="songs">
@@ -159,14 +268,17 @@ var settings={speed:6.5,offset:0,music:80,sfx:80,vibrate:true,voice:true,char:0,
 try{var s=JSON.parse(localStorage.getItem("neon-stage-settings")||"null");if(s)for(var k in settings)if(k in s)settings[k]=s[k];
  best=JSON.parse(localStorage.getItem("neon-stage-best")||"{}")||{};}catch(e){}
 if(settings.char<0||settings.char>9)settings.char=0;
-function setMode(m){settings.mode3d=m;saveSettings();syncMode();if(m)initStage3D();}
+function setMode(m){settings.mode3d=m;saveSettings();syncMode();if(typeof heroSync==="function")heroSync();if(m)initStage3D();}
 function syncMode(){var a=$("mode3dBtn"),b=$("mode2dBtn");if(a){a.className="btn"+(settings.mode3d?"":" alt");b.className="btn"+(settings.mode3d?" alt":"");}}
 function saveSettings(){try{localStorage.setItem("neon-stage-settings",JSON.stringify(settings));}catch(e){}}
 function saveBest(){try{localStorage.setItem("neon-stage-best",JSON.stringify(best));}catch(e){}}
 var sel={song:0,lv:2},charts=null,storyData=null;
 function $(id){return document.getElementById(id);}
 function show(id){stopPreview();if(id!=="vn"&&typeof vn!=="undefined")vnStopVoice();document.querySelectorAll(".screen").forEach(function(e){e.classList.remove("on");});
- $(id).classList.add("on");if(id==="home")$("heroImg").src="art/char"+settings.char+".webp";
+ $(id).classList.add("on");
+ document.getElementById("app").classList.toggle("wide",id==="home"||id==="liveMenu"||id==="gacha");
+ if(id==="home"||id==="liveMenu"){heroSync();syncProfile();}
+ if(id==="gacha")syncProfile();
  if(id==="songs")renderSongs();if(id==="chars")renderChars();if(id==="story")renderStory();if(id==="settings")renderSettings();}
 fetch("charts.json").then(function(r){return r.json();}).then(function(j){charts={};j.songs.forEach(function(s){charts[s.id]=s.levels;});});
 fetch("story.json").then(function(r){return r.json();}).then(function(j){storyData=j.episodes;});
@@ -189,7 +301,7 @@ function pickSong(i){sel.song=i;renderSongs();playPreview(i);}
 function renderChars(){$("charGrid").innerHTML=CHARS.map(function(c,i){
  return '<div class="char'+(i===settings.char?" sel":"")+'" onclick="pickChar('+i+')"><img src="art/char'+i+'.webp" style="animation-delay:'+(i*.27)+'s" alt="">'
  +'<div class="n" style="color:'+(c.color||"#fff")+'">'+c.name+'</div><div class="r">'+c.role+'</div></div>';}).join("");}
-function pickChar(i){settings.char=i;saveSettings();renderChars();stage3DChar();
+function pickChar(i){settings.char=i;saveSettings();renderChars();stage3DChar();heroSync();
  var v=CHARS[i].voice;if(v&&settings.voice){var a=new Audio("voices/skill-"+v+".mp3");a.volume=settings.sfx/100;a.play().catch(function(){});}}
 function renderStory(){if(!storyData){$("storyList").innerHTML='<div class="note">載入劇情中…</div>';return;}
  $("storyList").innerHTML=storyData.map(function(ep,i){var who=ep.char<0?"全員":CHARS[ep.char].name;
@@ -470,7 +582,7 @@ function endGame(cleared){if(!G||G.ended)return;G.ended=true;G.audio.pause();can
   (G.counts.GOOD+G.counts.BAD+G.counts.MISS===0&&cleared)?"★ FULL COMBO ★":"";
  if(cleared){var key=G.sg.id+":lv"+G.lv;
   if(!best[key]||G.score>best[key].score){best[key]={score:G.score,rank:rank,
-   accuracy:Math.round(acc*100)/100,badge:badge.indexOf("ALL")>=0?"AP":badge?"FC":"",counts:G.counts};saveBest();}}
+   accuracy:Math.round(acc*100)/100,badge:badge.indexOf("ALL")>=0?"AP":badge?"FC":"",counts:G.counts};saveBest();profile.coins+=50;profile.lv=Math.min(99,profile.lv+ (Math.random()<.34?1:0));saveProfile();}}
  $("resTitle").textContent=(cleared?"🎉 演出成功！":"💔 演出失敗")+"《"+G.sg.title+"》Lv"+G.lv;
  $("rank").textContent=rank;$("badge").textContent=badge;
  $("resScore").textContent=G.score;$("resAcc").textContent="準確率 "+acc.toFixed(2)+"% ・ Max Combo "+G.maxCombo+"/"+total;
@@ -626,4 +738,67 @@ show("home");
 var scr=(location.search.match(/[?&]screen=(\w+)/)||[])[1];
 if(scr){var w2=setInterval(function(){if(charts&&storyData){clearInterval(w2);show(scr);if(scr==="vn")openStory(20);}},300);}
 if(demo){var wait=setInterval(function(){if(charts){clearInterval(wait);startGame(0,3);}},300);}
+
+// ---- v31 area home / live menu / gacha ----
+var profile={lv:1,coins:2540,cry:120,cards:{}};
+try{var pf=JSON.parse(localStorage.getItem("neon-stage-profile")||"null");if(pf)profile=pf;}catch(e){}
+if(!profile.cards)profile.cards={};
+function saveProfile(){try{localStorage.setItem("neon-stage-profile",JSON.stringify(profile));}catch(e){}syncProfile();}
+function syncProfile(){if(typeof profile==="undefined"||!profile)return;["pfLv","pfLv2"].forEach(function(id){if($(id))$(id).textContent=profile.lv;});
+ ["pfCoins","pfCoins2","pfCoins3"].forEach(function(id){if($(id))$(id).textContent=profile.coins;});
+ ["pfCry","pfCry3"].forEach(function(id){if($(id))$(id).textContent=profile.cry;});
+ var n=Object.keys(profile.cards).length;if($("gachaColl"))$("gachaColl").textContent="已收藏 "+n+" / 10 位角色卡"+(n?"："+Object.keys(profile.cards).map(function(i){return CHARS[i].name+"×"+profile.cards[i];}).join("、"):"");}
+var LINES=[["今日都要閃閃發光！一齊上舞台啦♪","新歌練好喇，你嚟聽吓！","準備好未？霓虹心跳開始！"],
+ ["Yo！節奏交俾我，唔好停！","貓耳耳機戴好，開唱！","Rap 段落嚟喇，跟住我！"],
+ ["結他調好音喇，一齊彈啦。","晚風好舒服，唱首慢歌？","弦線嘅聲音，聽到未？"],
+ ["舞步記熟喇，唔會出錯。","跟住拍子，一步一步嚟。","舞台中央，係我嘅位置。"],
+ ["櫻花開嘅時候，一齊唱歌啦。","和風旋律，慢慢聽。","今日嘅櫻色，好靚呢。"],
+ ["鍵盤聲一響，就知係我！","閃耀夢想，一齊追啦！","新編曲完成，嚟試吓！"],
+ ["海風吹過嚟，好清爽！","夏天就係要唱歌跳舞！","元氣滿滿，出發！"],
+ ["月亮升起喇，唱首搖籃曲。","安靜嘅夜晚，聽我唱。","月光之下，約定好喇。"],
+ ["訊號接收中…未來嘅歌嚟喇！","電子音浪，全開！","深海訊號，聽唔聽到？"],
+ ["心跳加速緊…你都係嗎？","可愛全開，唔好眨眼！","一齊數三二一，開始！"]];
+var lineIdx=0,bubbleTimer=0;
+function charLine(i){var a=LINES[i];return a[lineIdx%a.length];}
+function playCharVoice(i){var v=CHARS[i].voice;if(v&&settings.voice){var a=new Audio("voices/skill-"+v+".mp3");a.volume=settings.sfx/100;a.play().catch(function(){});}}
+function heroSync(){if(typeof LINES==="undefined")return;var i=settings.char;$("heroImg").src="art/char"+i+".webp";
+ $("heroWho").textContent=CHARS[i].name;$("heroName").textContent=CHARS[i].name;
+ $("heroName").style.color=CHARS[i].color;$("heroRole").textContent=CHARS[i].role+" ・ 撳角色聽聲";
+ $("heroLine").textContent=charLine(i);
+ $("mvState").textContent=settings.mode3d?"3D舞台版（撳切換原版）":"原版（撳切換3D）";
+ $("mvTile").classList.toggle("selMode",settings.mode3d);}
+function heroTap(){lineIdx++;heroSync();playCharVoice(settings.char);}
+function mvTileTap(){setMode(!settings.mode3d);heroSync();if(settings.mode3d)show('songs');}
+function multiLive(){alert("多人LIVE準備中，先玩單人LIVE啦♪");show('songs');}
+function goLandscape(){var el=document.documentElement;
+ var p=el.requestFullscreen?el.requestFullscreen():Promise.resolve();
+ if(p&&p.then)p.then(function(){if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){});}).catch(function(){});}
+var chibiPos=[[2,6],[12,16],[22,5],[32,15],[42,6],[52,16],[62,5],[71,14]];
+function renderChibis(){var idx=[0,1,2,3,4,5,6,7];
+ $("chibis").innerHTML=idx.map(function(i,k){var p=chibiPos[k];
+  return '<div class="chibi" id="chibi'+i+'" style="left:'+p[0]+'%;bottom:'+p[1]+'%" onclick="chibiTap('+i+',this)">'
+  +'<img src="art/char'+i+'.webp" style="animation-delay:'+(k*.33)+'s" alt="">'
+  +'<div class="tag" style="color:'+CHARS[i].color+'">'+CHARS[i].name+'</div></div>';}).join("");}
+function chibiTap(i,el){settings.char=i;saveSettings();lineIdx++;playCharVoice(i);
+ var b=$("bubble");b.innerHTML="<b>"+CHARS[i].name+"</b>"+charLine(i);b.style.display="block";
+ var w=$("areaWrap").getBoundingClientRect(),r=el.getBoundingClientRect();
+ b.style.left=Math.max(8,Math.min(r.left-w.left-20,w.width-310))+"px";
+ b.style.bottom=(w.height-(r.top-w.top)+8)+"px";
+ clearTimeout(bubbleTimer);bubbleTimer=setTimeout(function(){b.style.display="none";},3600);}
+setInterval(function(){if(!$("home").classList.contains("on"))return;
+ for(var k=0;k<8;k++){var el=$("chibi"+k);if(!el)continue;
+  var base=chibiPos[k],dx=(Math.random()*10-5),dy=(Math.random()*6-3);
+  el.style.left=Math.max(1,Math.min(73,base[0]+dx))+"%";
+  el.style.bottom=Math.max(3,Math.min(22,base[1]+dy))+"%";}},4600);
+setInterval(function(){if($("liveMenu").classList.contains("on")){lineIdx++;heroSync();}},5200);
+function drawCard(){if(profile.coins<100){$("gachaMsg").textContent="金幣唔夠喇，玩歌賺金幣先啦♪";return;}
+ profile.coins-=100;var i=Math.floor(Math.random()*10),r=Math.random();
+ var rarity=r<.12?"★ ★ ★ ★ ★":(r<.45?"★ ★ ★ ★":"★ ★ ★");
+ var dup=!!profile.cards[i];profile.cards[i]=(profile.cards[i]||0)+1;
+ if(dup)profile.cry+=10;
+ $("gachaImg").src="art/char"+i+".webp";$("gachaName").textContent=CHARS[i].name;
+ $("gachaName").style.color=CHARS[i].color;$("gachaRarity").textContent=rarity;
+ $("gachaMsg").textContent=dup?("重複卡，轉化做 +10 💎"):("新卡入手！"+CHARS[i].role);
+ playCharVoice(i);saveProfile();}
+renderChibis();syncProfile();heroSync();
 </script></body></html>
