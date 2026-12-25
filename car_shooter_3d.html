@@ -259,7 +259,7 @@
 
 <div id="startScreen" class="overlay">
   <h1 class="title">荒野戰車 3D 🎄</h1>
-  <div class="subtitle">🌙 聖誕夜雪地戰場・星空流星・第一身 / 第三身自由切換 ❄️<br><span style="font-size:12px;opacity:.85">3d-v26.1-music-fix</span></div>
+  <div class="subtitle">🌙 聖誕夜雪地戰場・星空流星・第一身 / 第三身自由切換 ❄️<br><span style="font-size:12px;opacity:.85">3d-v26.2-music-fix</span></div>
   <button id="startBtn" class="bigBtn">啟動戰車</button>
   <button id="multiBtn" class="bigBtn blue">👥 多人合作（2-4 人）</button>
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
@@ -368,15 +368,15 @@ var VEHICLES=[
   {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'},
   {id:'guntank', name:'鋼坦克',  price:2000,  kind:'guntank', color:0x2f5fd0, accent:0xf26a1b, css:'#2f5fd0'}
 ];
-var APP_VERSION='3d-v26.1-music-fix';
+var APP_VERSION='3d-v26.2-music-fix';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
   try{
     var raw=localStorage.getItem(SAVE_KEY);
-    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)){ if(s.musicOn===undefined)s.musicOn=true; if(s.sfxOn===undefined)s.sfxOn=true; if(s.vibrateOn===undefined)s.vibrateOn=true; if(s.fullscreenOn===undefined)s.fullscreenOn=false; if(s.autoAlignOn===undefined)s.autoAlignOn=true; return s; } }
+    if(raw){ var s=JSON.parse(raw); if(s&&typeof s.coins==='number'&&Array.isArray(s.owned)){ if(s.musicOn===undefined)s.musicOn=true; if(!s.musicFix262){s.musicOn=true;s.musicFix262=1;} if(s.sfxOn===undefined)s.sfxOn=true; if(s.vibrateOn===undefined)s.vibrateOn=true; if(s.fullscreenOn===undefined)s.fullscreenOn=false; if(s.autoAlignOn===undefined)s.autoAlignOn=true; return s; } }
   }catch(e){}
-  return {coins:2000, owned:['red'], equipped:'red', musicOn:true, sfxOn:true, vibrateOn:true, fullscreenOn:false, autoAlignOn:true};
+  return {coins:2000, owned:['red'], equipped:'red', musicOn:true, musicFix262:1, sfxOn:true, vibrateOn:true, fullscreenOn:false, autoAlignOn:true};
 }
 function persist(){ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(save)); }catch(e){} }
 function vehicleById(id){ for(var i=0;i<VEHICLES.length;i++){ if(VEHICLES[i].id===id) return VEHICLES[i]; } return VEHICLES[0]; }
@@ -421,13 +421,13 @@ function setMusicDuck(on){
    唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 menu_jingle_bells.mp3；
    OGG 載入/播放失敗亦退回 MP3，MP3 再失敗先退回下方原創合成主頁主題，絕不阻遊戲。 */
 var menuMp3=null, menuMp3Failed=false, menuAudioFormat=null, menuTriedFormats={}, menuWatchdog=null;
+function musicToast(msg){ try{ var t=document.getElementById('toast'); if(t){ t.textContent=msg; t.style.opacity='1'; setTimeout(function(){t.style.opacity='0';},2600);} }catch(e){} }
+function menuSongPlaying(){ return !!(menuMp3&&!menuMp3.paused&&!menuMp3.ended); }
 function pickMenuAudioFormat(){
   try{
     /* APK WebView (file://android_asset): MP3 native decoder 最穩；
        舊 OGG 夾 Theora 影片軌會令 Android 靜默無聲又唔報 error */
-    if(location.protocol==='file:') return 'mp3';
-    var probe=document.createElement('audio');
-    if(probe.canPlayType&&probe.canPlayType('audio/ogg; codecs="vorbis"')) return 'ogg';
+    return 'mp3'; /* v26.2: MP3 everywhere, OGG only fallback */
   }catch(e){}
   return 'mp3';
 }
@@ -445,7 +445,7 @@ function handleMenuAudioFailure(failedFormat){
       return;
     }
   }
-  menuMp3Failed=true;
+  menuMp3Failed=true; musicToast('主頁歌載入唔到，播緊後備音樂，撳 🔊 再試'); updateMusicLabels();
   if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
 }
 function ensureMenuMp3(){
@@ -453,7 +453,7 @@ function ensureMenuMp3(){
     if(menuMp3) return menuMp3;
     if(!menuAudioFormat) menuAudioFormat=pickMenuAudioFormat();
     var fmt=menuAudioFormat;
-    menuMp3=new Audio('menu_jingle_bells.'+fmt);
+    menuMp3=new Audio('menu_jingle_bells.'+fmt+'?v=262'); menuMp3.muted=false;
     menuMp3.loop=true; menuMp3.preload='auto'; menuMp3.volume=0.7;
     menuMp3.addEventListener('error',function(){ handleMenuAudioFailure(fmt); });
     return menuMp3;
@@ -468,12 +468,12 @@ function playMenuMp3(){
   if(!a||menuMp3Failed) return false;
   var fmt=menuAudioFormat;
   try{
-    a.volume=0.7;
+    a.volume=0.85; a.muted=false;
     var pr=a.play();
     if(pr&&typeof pr.catch==='function'){
       pr.catch(function(err){
         /* 未有用戶手勢被 autoplay 擋住唔算失敗，等下一次手勢再播 */
-        if(err&&err.name==='NotAllowedError') return;
+        if(err&&err.name==='NotAllowedError'){ musicToast('撳一下畫面或者 🔊 播放主頁歌'); updateMusicLabels(); return; }
         handleMenuAudioFailure(fmt);
       });
     }
@@ -484,9 +484,9 @@ function playMenuMp3(){
       menuWatchdog=setTimeout(function(){
         try{
           if(desiredTrack!=='menu'||!save.musicOn||!menuMp3||menuAudioFormat!==fmt) return;
-          if(menuMp3.paused||menuMp3.currentTime<=t0+0.05) handleMenuAudioFailure(fmt);
+          if(menuMp3.paused||menuMp3.currentTime<=t0+0.05) handleMenuAudioFailure(fmt); else updateMusicLabels();
         }catch(e){}
-      },2500);
+      },1800);
     }catch(e){}
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
@@ -764,7 +764,8 @@ function stopMusic(keepDesired){
 }
 function updateMusicLabels(){
   var m='🎵 音樂：'+(save.musicOn?'開':'關');
-  var mb=document.getElementById('musicBtn'); if(mb) mb.textContent=m;
+  var mb=document.getElementById('musicBtn');
+  if(mb) mb.textContent=!save.musicOn?'🔇 音樂已關・撳我開':(menuSongPlaying()?'🔊 主頁歌播放中・撳我關':'🔊 撳我播放主頁歌');
   var pm=document.getElementById('pauseMusicBtn'); if(pm) pm.textContent=m;
   var ps=document.getElementById('pauseSfxBtn'); if(ps) ps.textContent='🔊 音效：'+(save.sfxOn?'開':'關');
   var pv=document.getElementById('pauseVibrateBtn'); if(pv) pv.textContent='📳 震動：'+(save.vibrateOn?'開':'關');
@@ -6231,11 +6232,18 @@ el('fsBtn').addEventListener('click',function(e){
   setFullscreenPref(!isFullscreen());
 });
 
-el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); if(save.musicOn&&gameState==='menu') playMusic('menu'); });
+el('musicBtn').addEventListener('click',function(){
+  ensureAudio();
+  if(!save.musicOn){ menuMp3Failed=false; menuTriedFormats={}; setMusicOn(true); playMusic('menu'); }
+  else if(menuSongPlaying()){ setMusicOn(false); }
+  else { menuMp3Failed=false; menuTriedFormats={}; if(menuMp3&&menuMp3.error){menuMp3=null;menuAudioFormat=null;} playMusic('menu'); musicToast('播放主頁歌中…'); }
+  updateMusicLabels();
+});
 el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
 el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
 el('pauseVibrateBtn').addEventListener('click',function(){ save.vibrateOn=!save.vibrateOn; persist(); updateMusicLabels(); if(save.vibrateOn) vibrate(40); });
-function firstGesture(){
+function firstGesture(e){
+  if(e&&e.target&&e.target.id==='musicBtn') return;
   if(!save.musicOn) return;
   ensureAudio();
   /* 每次手勢都檢查：主頁歌 paused / 合成音樂冇行 / ctx suspended 就再播，
@@ -6251,6 +6259,7 @@ function firstGesture(){
 document.addEventListener('pointerdown',firstGesture);
 document.addEventListener('touchend',firstGesture);
 document.addEventListener('keydown',firstGesture);
+document.addEventListener('click',firstGesture);
 document.addEventListener('visibilitychange',function(){
   if(!document.hidden){ ensureAudio(); firstGesture(); }
 });
@@ -6262,7 +6271,7 @@ window.__audioDebug=function(){
     menuPaused:menuMp3?menuMp3.paused:null,
     menuTime:menuMp3?menuMp3.currentTime:null,
     menuReady:menuMp3?menuMp3.readyState:null,
-    menuSrc:menuMp3?menuMp3.src:null,version:APP_VERSION};
+    menuSrc:menuMp3?menuMp3.src:null,menuError:menuMp3&&menuMp3.error?menuMp3.error.code:null,menuNetwork:menuMp3?menuMp3.networkState:null,menuVolume:menuMp3?menuMp3.volume:null,version:APP_VERSION};
 };
 updateMusicLabels();
 updateFsLabels();
