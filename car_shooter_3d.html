@@ -259,7 +259,7 @@
 
 <div id="startScreen" class="overlay">
   <h1 class="title">荒野戰車 3D 🎄</h1>
-  <div class="subtitle">🌙 聖誕夜雪地戰場・星空流星・第一身 / 第三身自由切換 ❄️</div>
+  <div class="subtitle">🌙 聖誕夜雪地戰場・星空流星・第一身 / 第三身自由切換 ❄️<br><span style="font-size:12px;opacity:.85">3d-v26.1-music-fix</span></div>
   <button id="startBtn" class="bigBtn">啟動戰車</button>
   <button id="multiBtn" class="bigBtn blue">👥 多人合作（2-4 人）</button>
   <button id="garageBtn" class="bigBtn blue">🚗 車庫</button>
@@ -365,9 +365,10 @@ var VEHICLES=[
   {id:'umaru',  name:'小埋',     price:2000,  kind:'umaru',  color:0xf59a4e, accent:0xfff3e0, css:'#f59a4e'},
   {id:'yoyo',   name:'YOYO',     price:2000,  kind:'yoyo',   color:0xe63946, accent:0xffd60a, css:'#e63946'},
   {id:'yoyoLamp',name:'檸檬YOYO',price:2000,  kind:'yoyoLamp',color:0xf7d154, accent:0xf2a7bb, css:'#f7d154'},
-  {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'}
+  {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'},
+  {id:'guntank', name:'鋼坦克',  price:2000,  kind:'guntank', color:0x2f5fd0, accent:0xf26a1b, css:'#2f5fd0'}
 ];
-var APP_VERSION='3d-v26-pusheen-boss-music';
+var APP_VERSION='3d-v26.1-music-fix';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -401,7 +402,8 @@ var CAR_COMBAT={
   umaru:{weapon:'🥤 可樂薯片炮',wdesc:'可樂罐同薯片輪住射，宅家零食全開',skill:'零食雨爆發',icon:'🍟',type:'snackRain',cd:14,color:0xff8c42,sdesc:'薯片可樂由天而降，範圍傷害並減速周圍敵人'},
   yoyo:{weapon:'🍎 蘋果風車炮',wdesc:'紅蘋果同黃風車輪住射，轉住飛向敵人',skill:'風車旋風',icon:'🌪️',type:'pinwheelTornado',cd:15,color:0xffb703,sdesc:'捲起 4 秒風車旋風跟住自己，持續傷害、減速並吸住周圍敵人'},
   yoyoLamp:{weapon:'🔦 手電筒光炮',wdesc:'藍手電筒射出黃色光彈，照亮聖誕夜',skill:'強光照射',icon:'💡',type:'flashBlind',cd:14,color:0xffd60a,sdesc:'手電筒爆發強光，範圍傷害並令敵人致盲硬直'},
-  pusheen:{weapon:'🐟 小魚乾炮',wdesc:'射出香脆小魚乾，貓貓最愛',skill:'甜甜圈衝擊',icon:'🍩',type:'donutShock',cd:13,color:0xff8fab,sdesc:'爆發甜甜圈衝擊波，範圍傷害、震退並減速周圍敵人'}
+  pusheen:{weapon:'🐟 小魚乾炮',wdesc:'射出香脆小魚乾，貓貓最愛',skill:'甜甜圈衝擊',icon:'🍩',type:'donutShock',cd:13,color:0xff8fab,sdesc:'爆發甜甜圈衝擊波，範圍傷害、震退並減速周圍敵人'},
+  guntank:{weapon:'💥 雙聯加農炮',wdesc:'雙肩長炮齊射重型炮彈',skill:'全彈齊射',icon:'🎯',type:'fullSalvo',cd:15,color:0xff7b1c,sdesc:'雙炮全彈齊射，範圍 19 造成 140 傷害並震退敵人'}
 };
 function combatOf(id){ return CAR_COMBAT[id]||CAR_COMBAT.red; }
 
@@ -418,9 +420,12 @@ function setMusicDuck(on){
 /* 主頁音樂：公有領域《Jingle Bells》旋律純音樂編曲 menu_jingle_bells.ogg（鈴鐺主音＋雪橇鈴＋鋼琴＋低音＋弦樂墊，無人聲，與 HTML 同目錄）；
    唔支援 OGG 嘅瀏覽器（例如 iOS Safari）自動用 menu_jingle_bells.mp3；
    OGG 載入/播放失敗亦退回 MP3，MP3 再失敗先退回下方原創合成主頁主題，絕不阻遊戲。 */
-var menuMp3=null, menuMp3Failed=false, menuAudioFormat=null;
+var menuMp3=null, menuMp3Failed=false, menuAudioFormat=null, menuTriedFormats={}, menuWatchdog=null;
 function pickMenuAudioFormat(){
   try{
+    /* APK WebView (file://android_asset): MP3 native decoder 最穩；
+       舊 OGG 夾 Theora 影片軌會令 Android 靜默無聲又唔報 error */
+    if(location.protocol==='file:') return 'mp3';
     var probe=document.createElement('audio');
     if(probe.canPlayType&&probe.canPlayType('audio/ogg; codecs="vorbis"')) return 'ogg';
   }catch(e){}
@@ -430,11 +435,15 @@ function handleMenuAudioFailure(failedFormat){
   /* 舊格式嘅遲到 error 事件唔好影響已切換嘅新格式 */
   if(failedFormat&&menuAudioFormat&&failedFormat!==menuAudioFormat) return;
   try{ if(menuMp3) menuMp3.pause(); }catch(e){}
-  if(menuAudioFormat==='ogg'){
-    /* OGG 出事：切換 MP3 再試 */
-    menuMp3=null; menuAudioFormat='mp3';
-    if(save.musicOn&&desiredTrack==='menu') playMenuMp3();
-    return;
+  if(menuAudioFormat==='ogg'||menuAudioFormat==='mp3'){
+    /* 第一格式出事：切換另一格式再試（只切一次，靠 menuTriedFormats） */
+    var next=(menuAudioFormat==='ogg')?'mp3':'ogg';
+    if(!menuTriedFormats[next]){
+      menuTriedFormats[menuAudioFormat]=true;
+      menuMp3=null; menuAudioFormat=next;
+      if(save.musicOn&&desiredTrack==='menu') playMenuMp3();
+      return;
+    }
   }
   menuMp3Failed=true;
   if(save.musicOn&&desiredTrack==='menu') playSynthMusic('menu');
@@ -463,80 +472,24 @@ function playMenuMp3(){
     var pr=a.play();
     if(pr&&typeof pr.catch==='function'){
       pr.catch(function(err){
-        /* 未有用戶手勢被 autoplay 擋住唔算失敗，等 firstGesture 再播 */
+        /* 未有用戶手勢被 autoplay 擋住唔算失敗，等下一次手勢再播 */
         if(err&&err.name==='NotAllowedError') return;
         handleMenuAudioFailure(fmt);
       });
     }
+    /* Watchdog: Android WebView 播唔到有時唔報 error、play() 照 resolve 但 currentTime 唔郁 */
+    try{
+      if(menuWatchdog) clearTimeout(menuWatchdog);
+      var t0=a.currentTime;
+      menuWatchdog=setTimeout(function(){
+        try{
+          if(desiredTrack!=='menu'||!save.musicOn||!menuMp3||menuAudioFormat!==fmt) return;
+          if(menuMp3.paused||menuMp3.currentTime<=t0+0.05) handleMenuAudioFailure(fmt);
+        }catch(e){}
+      },2500);
+    }catch(e){}
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
-}
-/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
-var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
-function ensureBossMusic(){
-  if(bossMusicFailed) return null;
-  try{
-    if(!bossMusic){
-      bossMusic=new Audio('mission.mp3');
-      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.82;
-      bossMusic.addEventListener('error',function(){
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-    return bossMusic;
-  }catch(e){ bossMusicFailed=true; return null; }
-}
-function startBossMusic(){
-  if(!save.musicOn||bossMusicFailed) return;
-  var a=ensureBossMusic(); if(!a) return;
-  stopMusic(true); /* 停原本聖誕戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
-  bossMusicActive=true;
-  try{
-    a.currentTime=0; a.volume=0.82;
-    var pr=a.play();
-    if(pr&&typeof pr.catch==='function'){
-      pr.catch(function(err){
-        if(err&&err.name==='NotAllowedError') return;
-        bossMusicFailed=true;
-        if(bossMusicActive){
-          bossMusicActive=false;
-          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-        }
-      });
-    }
-  }catch(e){
-    bossMusicFailed=true; bossMusicActive=false;
-    if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
-  }
-}
-function stopBossMusic(){
-  bossMusicActive=false;
-  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
-}
-function syncBossMusic(){
-  var inBattle=(gameState==='playing'||gameState==='paused');
-  if(inBattle&&boss&&save.musicOn){
-    if(!bossMusicActive) startBossMusic();
-    if(bossMusicActive&&bossMusic){
-      try{
-        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
-        else if(bossMusic.paused){
-          var pr=bossMusic.play();
-          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
-        }
-      }catch(e){}
-    }
-    return;
-  }
-  if(bossMusicActive){
-    stopBossMusic();
-    /* Boss 被擊敗而戰鬥未完：恢復原本聖誕戰鬥音樂 */
-    if(save.musicOn&&gameState==='playing'&&!boss){ setMusicDuck(false); playMusic('xmas'); }
-  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -547,7 +500,15 @@ function ensureAudio(){
       musicGain=audioCtx.createGain(); musicGain.gain.value=0.5; musicGain.connect(audioCtx.destination);
       sfxGain=audioCtx.createGain(); sfxGain.gain.value=0.9; sfxGain.connect(audioCtx.destination);
     }
-    if(audioCtx.state==='suspended') audioCtx.resume();
+    if(audioCtx.state!=='running'){
+      var rp=audioCtx.resume();
+      if(rp&&rp.catch) rp.catch(function(){});
+      try{ /* silent buffer unlock (Android WebView) */
+        var buf=audioCtx.createBuffer(1,1,22050);
+        var src=audioCtx.createBufferSource(); src.buffer=buf;
+        src.connect(audioCtx.destination); src.start(0);
+      }catch(e2){}
+    }
     return true;
   }catch(e){ return false; }
 }
@@ -679,6 +640,9 @@ var TRACKS={
   pusheen:{bpm:96,wave:'sine',vol:0.125,drum:'soft',box:true,bell:true,
     mel:[72,0,76,79,0,76,72,0, 74,0,77,81,79,77,74,0, 72,0,76,79,84,79,76,74, 76,74,72,0,72,0,0,0],
     bass:[48,0,0,55,0,0,53,0, 48,0,0,55,0,0,43,0]},
+  guntank:{bpm:132,wave:'square',vol:0.05,drum:'battle',
+    mel:[57,0,57,60,64,0,62,60, 57,0,57,60,67,64,62,0, 69,0,67,64,62,60,57,0, 55,57,60,62,57,0,0,0],
+    bass:[45,0,45,0,41,0,43,0, 45,0,45,0,48,0,43,0]},
   /* 正常遊戲聖誕音樂：《Jingle Bells》（公有領域）鈴鐺編曲，8 小節循環 */
   xmas:{bpm:128,wave:'sine',vol:0.14,drum:'sleigh',box:true,bell:true,
     mel:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
@@ -766,7 +730,14 @@ function playSynthMusic(id){
     stopMusic(true);
     playingTrack=id; musicStep=0;
     nextStepTime=audioCtx.currentTime+0.06;
-    musicSchedulerTick();
+    if(audioCtx.state!=='running'){
+      var rp2=audioCtx.resume();
+      var restart=function(){
+        if(playingTrack!==id) return;
+        musicStep=0; nextStepTime=audioCtx.currentTime+0.06; musicSchedulerTick();
+      };
+      if(rp2&&rp2.then) rp2.then(restart).catch(function(){}); else restart();
+    } else musicSchedulerTick();
     musicTimer=setInterval(musicSchedulerTick,90);
   }catch(e){}
 }
@@ -800,14 +771,8 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){
-    ensureAudio();
-    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
-    if(desiredTrack) playMusic(desiredTrack);
-  }else{
-    stopBossMusic();
-    stopMusic(true);
-  }
+  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
+  else stopMusic(true);
 }
 
 /* ---------- 共用工具 ---------- */
@@ -1553,6 +1518,41 @@ function buildPusheen(v){
   });
   return finishCartoon(g,0x8a7a6d);
 }
+function buildGuntank(v){
+  /* 參考圖：藍色機身、橙色腰/胸口散熱口、灰色手臂拳頭、頭部面罩、雙肩長炮、藍色履帶 */
+  var g=new THREE.Group(); var BLUE=0x2f5fd0,BLUE_D=0x244a9e,ORANGE=0xf26a1b,GREY=0x6b7280,GREY_D=0x3f4652,CREAM=0xf3e5cf;
+  addTracks(g,BLUE,0x4a3b2c);
+  [-1,1].forEach(function(sd){ var side=box(0.62,0.55,2.9,BLUE,sd*1.02,0.82,0); g.add(side); });
+  var hull=box(1.9,0.55,3.0,BLUE,0,0.92,0); g.add(hull);
+  var nose=box(1.7,0.45,0.8,BLUE_D,0,0.82,1.65); nose.rotation.x=-0.35; g.add(nose);
+  var turret=new THREE.Group(); turret.position.set(0,1.2,-0.1); g.add(turret);
+  var waist=box(1.15,0.55,0.95,ORANGE,0,0.28,0); turret.add(waist);
+  var torso=box(1.55,1.05,1.0,BLUE,0,1.05,0); turret.add(torso);
+  var chest=box(1.35,0.72,0.18,BLUE_D,0,1.12,0.55); turret.add(chest);
+  [-1,1].forEach(function(sd){
+    var vent=box(0.42,0.28,0.1,ORANGE,sd*0.38,1.22,0.66); turret.add(vent);
+    for(var vi=0;vi<3;vi++) turret.add(box(0.36,0.045,0.05,0x7a2d12,sd*0.38,1.14+vi*0.09,0.72));
+    var shoulder=ball(0.42,GREY_D,sd*0.98,1.42,0,1,1,1); turret.add(shoulder);
+    var upper=cyl(0.28,0.32,0.85,GREY,sd*1.08,0.95,0.05,16); upper.rotation.z=sd*0.18; turret.add(upper);
+    var fore=cyl(0.36,0.3,0.85,GREY_D,sd*1.18,0.35,0.18,16); fore.rotation.z=sd*0.1; turret.add(fore);
+    var fist=ball(0.34,GREY_D,sd*1.2,-0.18,0.28,1,0.9,1.1); turret.add(fist);
+    for(var fi=0;fi<3;fi++) turret.add(ball(0.11,GREY,sd*1.2+(fi-1)*0.18,-0.42,0.48));
+    /* 雙肩長炮：向後上方斜伸，跟參考圖 */
+    var cannon=new THREE.Group(); cannon.position.set(sd*0.62,1.62,-0.25); cannon.rotation.x=-0.62; turret.add(cannon);
+    var barrel=cyl(0.13,0.18,2.7,0x8a6f5c,0,1.2,0,18); cannon.add(barrel);
+    var muzzle=cyl(0.17,0.17,0.42,0x5c4a3d,0,2.55,0,18); cannon.add(muzzle);
+    var base=cyl(0.26,0.3,0.55,GREY_D,0,0.05,0,16); cannon.add(base);
+  });
+  var head=box(0.62,0.55,0.62,BLUE,0,1.92,0.05); turret.add(head);
+  var face=box(0.52,0.34,0.1,CREAM,0,1.86,0.39); turret.add(face);
+  var visor=box(0.46,0.1,0.06,0x22223b,0,1.96,0.46); turret.add(visor);
+  [-0.12,0.12].forEach(function(x){ var eyeM=ball(0.045,0xffd60a,x,1.96,0.5); eyeM.material=new THREE.MeshBasicMaterial({color:0xffd60a}); turret.add(eyeM); });
+  for(var mi=0;mi<4;mi++) turret.add(box(0.05,0.16,0.04,GREY_D,-0.15+mi*0.1,1.76,0.46));
+  var crest=box(0.08,0.34,0.3,ORANGE,0,2.32,0); crest.rotation.x=-0.25; turret.add(crest);
+  var tip=new THREE.Object3D(); tip.position.set(0,1.15,1.15); turret.add(tip);
+  g.userData.turret=turret; g.userData.barrelTip=tip;
+  return g;
+}
 function buildVehicle(v){
   if(v.kind==='tank') return buildColorTank(v);
   if(v.kind==='melody') return buildMelody(v);
@@ -1568,6 +1568,7 @@ function buildVehicle(v){
   if(v.kind==='yoyo') return buildYoyo(v);
   if(v.kind==='yoyoLamp') return buildYoyoLamp(v);
   if(v.kind==='pusheen') return buildPusheen(v);
+  if(v.kind==='guntank') return buildGuntank(v);
   return buildMaltese(v);
 }
 function disposeGroup(g){
@@ -2821,6 +2822,15 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
     });
     mesh.add(fishShot); spinMesh=fishShot;
   }
+  if(opts.shell){
+    mesh.material.color.setHex(0xff7b1c);
+    var shellShot=new THREE.Group();
+    var shellBody=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.28,0.85,16),new THREE.MeshBasicMaterial({color:0x8a6f5c}));
+    shellBody.rotation.x=Math.PI/2; shellShot.add(shellBody);
+    var shellTip=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.45,16),new THREE.MeshBasicMaterial({color:0xff7b1c}));
+    shellTip.rotation.x=Math.PI/2; shellTip.position.z=0.62; shellShot.add(shellTip);
+    mesh.add(shellShot);
+  }
   mesh.position.copy(from);
   mesh.rotation.y=yaw;
   if(friendly) mesh.scale.set(1,1,1.55); /* 沿飛行方向拉長成曳光 */
@@ -2828,13 +2838,13 @@ function fireBullet(from,yaw,friendly,speed,damage,color,aoe,visualOnly,exceptSl
   bullets.push({mesh:mesh,vel:dirFromYaw(yaw).multiplyScalar(speed||58),friendly:friendly,
     damage:damage||26,life:2.2,aoe:aoe||0,visualOnly:!!visualOnly,
     homing:opts.homing||0,freeze:opts.freeze||0,pierce:opts.pierce||0,hitIds:{},
-    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish,spinMesh:spinMesh});
+    color:color||0xffd76a,trailT:0,snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish,shell:!!opts.shell,spinMesh:spinMesh});
   if(opts.pierce>0) mesh.scale.set(0.55,0.55,3.2); /* 雷射拉長 */
   if(aoe) mesh.scale.setScalar(2.1);
   if(mp.active&&mp.isHost&&mp.started&&!visualOnly){
     mpBroadcast({t:'bullet',x:from.x,y:from.y,z:from.z,yaw:yaw,friendly:friendly,
       speed:speed||58,damage:damage||26,color:color||0xffd76a,aoe:aoe||0,
-      snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish},exceptSlot);
+      snack:!!opts.snack,apple:!!opts.apple,lamp:!!opts.lamp,fish:!!opts.fish,shell:!!opts.shell},exceptSlot);
   }
 }
 function explode(pos,color,count){
@@ -3133,6 +3143,7 @@ function skillRangeFor(type){
   if(type==='pinwheelTornado') return {shape:'circle',r:18};
   if(type==='flashBlind') return {shape:'circle',r:18};
   if(type==='donutShock') return {shape:'circle',r:18};
+  if(type==='fullSalvo') return {shape:'circle',r:19};
   if(type==='beam') return {shape:'corridor',len:58,wid:7.2,back:0};
   if(type==='chain') return {shape:'targets',r:34};
   if(type==='barrage') return {shape:'corridor',len:34,wid:20,back:0};
@@ -3476,6 +3487,8 @@ function skillVisual(type,x,z,color,yaw,slot){
       scene.add(donutFx);
       fxRings.push({mesh:donutFx,life:0.75,maxLife:0.75,kind:'telegraph'});
     }
+  }else if(type==='fullSalvo'){
+    explode(c,0xff7b1c,34); explode(c,0xffd76a,24); explode(c,0xffffff,14);
   }else if(type==='flashBlind'){
     explode(c,0xfff3b0,34); explode(c,0xffd60a,22); explode(c,0xffffff,18);
     var flash=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),
@@ -3805,6 +3818,17 @@ function executeSkill(slot,carId,x,z,yaw){
       damageEnemyObj(en,120,{color:'#ff8fab',particleColor:0xff8fab,particles:12});
       spawnFloatingText(en.mesh.position.clone().add(new THREE.Vector3(0,en.isBoss?8.4:5,0)),'🍩 甜甜圈','#ffb3c9',3.4);
     });
+  }else if(cb.type==='fullSalvo'){
+    list=enemiesInRadius(x,z,19);
+    list.slice().forEach(function(en){
+      var dx=en.mesh.position.x-x, dz=en.mesh.position.z-z;
+      var d=Math.max(1,Math.sqrt(dx*dx+dz*dz));
+      if(en.isBoss){ en.kbX=(en.kbX||0)+dx/d*6; en.kbZ=(en.kbZ||0)+dz/d*6; }
+      else knockEnemy(en,dx,dz,24,0.65);
+      damageEnemyObj(en,140,{color:'#ffb703',particleColor:0xff7b1c,particles:14});
+      spawnFloatingText(en.mesh.position.clone().add(new THREE.Vector3(0,en.isBoss?8.4:5,0)),'🎯 全彈齊射','#ffd76a',3.4);
+    });
+    for(i=0;i<12;i++){ var sa=i/12*Math.PI*2; explode(new THREE.Vector3(x+Math.cos(sa)*7,2.4,z+Math.sin(sa)*7),0xff7b1c,7); }
   }else if(cb.type==='healShield'){
     applyHealToSlot(slot,300);
     if(slot===1||slot===0) shield=50;
@@ -4144,11 +4168,11 @@ function playerShoot(){
     snack:(save.equipped==='umaru'&&upg.laser<=0),
     apple:(save.equipped==='yoyo'&&upg.laser<=0),
     lamp:(save.equipped==='yoyoLamp'&&upg.laser<=0),
-    fish:(save.equipped==='pusheen'&&upg.laser<=0)};
+    fish:(save.equipped==='pusheen'&&upg.laser<=0),shell:(save.equipped==='guntank'&&upg.laser<=0)};
   var color=upg.laser>0?0x7df9ff:cb.color;
   /* 雙管：平行多發；散射：左右角度 */
   var shots=[];
-  var parallels=1+upg.double;
+  var parallels=(save.equipped==='guntank'?2:1)+upg.double;
   for(var pi2=0;pi2<parallels;pi2++){
     var sideOff=(pi2-(parallels-1)/2)*0.85;
     var perp=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -4269,7 +4293,6 @@ function clearField(){
   enemyHazards=[]; enemyWaves=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
-  stopBossMusic();
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -4307,7 +4330,6 @@ function beginRun(isMP){
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
-  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 戰音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -4329,7 +4351,6 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
-  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -4345,7 +4366,6 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
-  stopBossMusic();
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
@@ -5224,7 +5244,6 @@ function animate(){
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
-  syncBossMusic();
   renderer.render(scene,camera);
 }
 
@@ -5549,7 +5568,7 @@ function mpHostOnGuestMsg(msg){
     var gOpts={homing:THREE.MathUtils.clamp(+msg.homing||0,0,4),
       freeze:THREE.MathUtils.clamp(+msg.freeze||0,0,6),
       pierce:THREE.MathUtils.clamp(+msg.pierce||0,0,6),
-      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo'),lamp:(entry2.carId==='yoyoLamp'),fish:(entry2.carId==='pusheen')};
+      snack:(entry2.carId==='umaru'),apple:(entry2.carId==='yoyo'),lamp:(entry2.carId==='yoyoLamp'),fish:(entry2.carId==='pusheen'),shell:(entry2.carId==='guntank')};
     var gColor=(typeof msg.color==='number')?msg.color:0xffd76a;
     var shotList=Array.isArray(msg.shots)&&msg.shots.length?msg.shots.slice(0,11)
       :[{x:msg.x,y:msg.y,z:msg.z,yaw:msg.yaw}];
@@ -5683,7 +5702,7 @@ function mpGuestOnData(msg){
     mpApplySnapshot(msg);
   }else if(msg.t==='bullet'){
     fireBullet(new THREE.Vector3(msg.x,msg.y,msg.z),msg.yaw,msg.friendly,
-      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp,fish:!!msg.fish});
+      msg.speed,msg.damage,msg.color,msg.aoe,true,undefined,{snack:!!msg.snack,apple:!!msg.apple,lamp:!!msg.lamp,fish:!!msg.fish,shell:!!msg.shell});
   }else if(msg.t==='bossIntro'){
     mpGuestBossIntro(msg);
   }else if(msg.t==='enemyFx'){
@@ -6216,15 +6235,35 @@ el('musicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!s
 el('pauseMusicBtn').addEventListener('click',function(){ ensureAudio(); setMusicOn(!save.musicOn); });
 el('pauseSfxBtn').addEventListener('click',function(){ save.sfxOn=!save.sfxOn; persist(); updateMusicLabels(); if(save.sfxOn) sfx('click'); });
 el('pauseVibrateBtn').addEventListener('click',function(){ save.vibrateOn=!save.vibrateOn; persist(); updateMusicLabels(); if(save.vibrateOn) vibrate(40); });
-var firstGestureDone=false;
 function firstGesture(){
-  if(firstGestureDone) return; firstGestureDone=true;
+  if(!save.musicOn) return;
   ensureAudio();
-  if(gameState==='menu') playMusic('menu');
-  else if(gameState==='garage') playMusic(TRACKS[selectedId]?selectedId:'battle');
+  /* 每次手勢都檢查：主頁歌 paused / 合成音樂冇行 / ctx suspended 就再播，
+     唔好一次失敗就永遠無聲（舊版 firstGestureDone 一次過閘死） */
+  if(gameState==='menu'){
+    if(!menuMp3||menuMp3.paused||menuMp3Failed) playMusic('menu');
+  }else if(gameState==='garage'){
+    if(!musicTimer) playMusic(TRACKS[selectedId]?selectedId:'battle');
+  }else if(gameState==='playing'){
+    if(!musicTimer) playMusic('xmas');
+  }
 }
 document.addEventListener('pointerdown',firstGesture);
+document.addEventListener('touchend',firstGesture);
 document.addEventListener('keydown',firstGesture);
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden){ ensureAudio(); firstGesture(); }
+});
+/* 除錯鈎（headless 測試用，唔影響遊戲） */
+window.__audioDebug=function(){
+  return {ctxState:audioCtx?audioCtx.state:'none',desiredTrack:desiredTrack,
+    playingTrack:playingTrack,musicTimer:!!musicTimer,musicOn:save.musicOn,
+    menuFormat:menuAudioFormat,menuFailed:menuMp3Failed,
+    menuPaused:menuMp3?menuMp3.paused:null,
+    menuTime:menuMp3?menuMp3.currentTime:null,
+    menuReady:menuMp3?menuMp3.readyState:null,
+    menuSrc:menuMp3?menuMp3.src:null,version:APP_VERSION};
+};
 updateMusicLabels();
 updateFsLabels();
 updateCameraBtn();
