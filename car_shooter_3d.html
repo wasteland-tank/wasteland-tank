@@ -368,7 +368,7 @@ var VEHICLES=[
   {id:'pusheen', name:'胖吉貓',  price:2000,  kind:'pusheen', color:0xb8ada3, accent:0x8a7a6d, css:'#b8ada3'},
   {id:'guntank', name:'鋼坦克',  price:2000,  kind:'guntank', color:0x2f5fd0, accent:0xf26a1b, css:'#2f5fd0'}
 ];
-var APP_VERSION='3d-v26.2-music-fix';
+var APP_VERSION='3d-v26.3-boss-music';
 var SAVE_KEY='wasteland_tank_3d_save_v1';
 var save=loadSave();
 function loadSave(){
@@ -490,6 +490,73 @@ function playMenuMp3(){
     }catch(e){}
     return true;
   }catch(e){ handleMenuAudioFailure(fmt); return false; }
+}
+/* ---------- Boss 戰音樂：mission.mp3（Boss 一出場播，一直播到打完 Boss 先停） ---------- */
+var bossMusic=null, bossMusicActive=false, bossMusicFailed=false;
+function ensureBossMusic(){
+  if(bossMusicFailed) return null;
+  try{
+    if(!bossMusic){
+      bossMusic=new Audio('mission.mp3');
+      bossMusic.loop=true; bossMusic.preload='auto'; bossMusic.volume=0.82;
+      bossMusic.addEventListener('error',function(){
+        bossMusicFailed=true;
+        if(bossMusicActive){
+          bossMusicActive=false;
+          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
+        }
+      });
+    }
+    return bossMusic;
+  }catch(e){ bossMusicFailed=true; return null; }
+}
+function startBossMusic(){
+  if(!save.musicOn||bossMusicFailed) return;
+  var a=ensureBossMusic(); if(!a) return;
+  stopMusic(true); /* 停原本聖誕戰鬥音樂（保留 desiredTrack，打完 Boss 恢復） */
+  bossMusicActive=true;
+  try{
+    a.currentTime=0; a.volume=0.82;
+    var pr=a.play();
+    if(pr&&typeof pr.catch==='function'){
+      pr.catch(function(err){
+        if(err&&err.name==='NotAllowedError') return;
+        bossMusicFailed=true;
+        if(bossMusicActive){
+          bossMusicActive=false;
+          if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
+        }
+      });
+    }
+  }catch(e){
+    bossMusicFailed=true; bossMusicActive=false;
+    if(save.musicOn&&gameState==='playing'&&boss) playMusic('xmas');
+  }
+}
+function stopBossMusic(){
+  bossMusicActive=false;
+  try{ if(bossMusic){ bossMusic.pause(); bossMusic.currentTime=0; } }catch(e){}
+}
+function syncBossMusic(){
+  var inBattle=(gameState==='playing'||gameState==='paused');
+  if(inBattle&&boss&&save.musicOn){
+    if(!bossMusicActive) startBossMusic();
+    if(bossMusicActive&&bossMusic){
+      try{
+        if(gameState==='paused'){ if(!bossMusic.paused) bossMusic.pause(); }
+        else if(bossMusic.paused){
+          var pr=bossMusic.play();
+          if(pr&&typeof pr.catch==='function') pr.catch(function(){});
+        }
+      }catch(e){}
+    }
+    return;
+  }
+  if(bossMusicActive){
+    stopBossMusic();
+    /* Boss 被擊敗而戰鬥未完：恢復原本聖誕戰鬥音樂 */
+    if(save.musicOn&&gameState==='playing'&&!boss){ setMusicDuck(false); playMusic('xmas'); }
+  }
 }
 var lastVibrateAt=0, lastHitSfxAt=0, lastEnemyShotAt=0;
 function ensureAudio(){
@@ -772,8 +839,14 @@ function updateMusicLabels(){
 }
 function setMusicOn(on){
   save.musicOn=on; persist(); updateMusicLabels();
-  if(on){ ensureAudio(); if(desiredTrack) playMusic(desiredTrack); }
-  else stopMusic(true);
+  if(on){
+    ensureAudio();
+    if(boss&&(gameState==='playing'||gameState==='paused')) return; /* Boss 戰中：由 syncBossMusic 接手播 mission.mp3 */
+    if(desiredTrack) playMusic(desiredTrack);
+  }else{
+    stopBossMusic();
+    stopMusic(true);
+  }
 }
 
 /* ---------- 共用工具 ---------- */
@@ -4294,6 +4367,7 @@ function clearField(){
   enemyHazards=[]; enemyWaves=[];
   enemies=[]; bullets=[]; particles=[]; dyingEnemies=[]; fxRings=[]; activeGhosts=[];
   boss=null; bossIntro=0; mp.enemyMap={}; dashTrailT=0; setMusicDuck(false);
+  stopBossMusic();
   if(skillPreview) skillPreview.visible=false;
   while(healthPacks.length) removeHealthPackAt(healthPacks.length-1);
   while(drops.length) removeDropAt(drops.length-1);
@@ -4331,6 +4405,7 @@ function beginRun(isMP){
   ensureAudio();
   setMusicDuck(false);
   playMusic('xmas'); /* 正常遊戲：聖誕音樂做主音樂（車庫先播逐車預覽） */
+  if(save.musicOn) ensureBossMusic(); /* 預先載入 Boss 戰音樂，出場即播 */
   sfx('wave');
 }
 function endToMenu(){
@@ -4352,6 +4427,7 @@ function endToMenu(){
   el('garageScreen').classList.add('hidden');
   el('lobbyScreen').classList.add('hidden');
   el('startScreen').classList.remove('hidden');
+  stopBossMusic();
   playMusic('menu');
 }
 function gameOver(){
@@ -4367,6 +4443,7 @@ function gameOver(){
   runCoins=0;
   showGameUI(false);
   el('gameOverScreen').classList.remove('hidden');
+  stopBossMusic();
   stopMusic();
   sfx('gameover'); vibrate([100,50,100]);
   setTimeout(function(){ if(gameState==='over') playMusic('menu'); },2000);
@@ -5245,6 +5322,7 @@ function animate(){
   updateMeteors(dt);
   updateFx(dt,clock.elapsedTime);
   updateCamera(dt);
+  syncBossMusic();
   renderer.render(scene,camera);
 }
 
