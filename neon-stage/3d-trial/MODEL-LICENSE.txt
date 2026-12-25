@@ -6,6 +6,6 @@ License: CC0 1.0 Universal (public domain) as stated on the model page:
 You can use it for free in personal and commercial projects, modify it, and redistribute it,
 with no attribution required."
 Modifications for Neon Stage: hair/eye texture recolour to pink, material roughness/metalness
-adjustment, added procedural star accessories and microphone in the viewer.
+adjustment, added procedural star accessories in the viewer (microphone is the model's own).
 Attribution is not required; credit line is shown in the viewer anyway.
 Three.js r147 (MIT) and GLTFLoader (MIT) embedded in index.html.
