@@ -161,7 +161,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
    <button class="sideBtn sb-set" onclick="show('settings')">⚙ 設定</button>
   </div>
  </div>
- <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v35 近水平版</span></div>
+ <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v36 更水平版</span></div>
 </section>
 <section class="screen" id="liveMenu">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
@@ -443,7 +443,7 @@ function hitLane(lane,flickDir){if(!G||!G.playing||G.ended||G.paused)return;
  applyJudge(name,bestDt,lane);}
 var pointers={};
 function laneFromEvent(e){var r=cv.getBoundingClientRect(),lane12;
- if(settings.mode3d){var yy=(e.clientY-r.top)/r.height,ee=Math.max(0,Math.min(1,(yy-.35)/.55)),hw=.5*(.3448+.6552*ee);
+ if(settings.mode3d){var yy=(e.clientY-r.top)/r.height,ee=Math.max(0,Math.min(1.2,(yy-.45)/.47)),hw=.5*(.20+.80*ee); // v36 invert eye-level projection
   lane12=Math.min(11,Math.max(0,Math.floor(((e.clientX-r.left)/r.width-.5)/hw*6+6)));}
  else lane12=Math.min(11,Math.max(0,Math.floor((e.clientX-r.left)/r.width*12)));
  return Math.floor(lane12/2);} // 12 display lanes, note spans 2
@@ -477,17 +477,17 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
  var m3=settings.mode3d;
  if(m3)ctx.clearRect(0,0,w,h);else{var grad=ctx.createLinearGradient(0,0,0,h);
   grad.addColorStop(0,"#160a45");grad.addColorStop(1,"#07031a");ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);}
- var laneW=w/6,laneW12=w/12,judgeY=h*.90,approach=2.85-(settings.speed-3)*.16;
+ var laneW=w/6,laneW12=w/12,judgeY=h*.92,approach=3.25-(settings.speed-3)*.16;
  var t=!G.playing?-9:demo?(performance.now()-G.t0)/1000:G.audio.currentTime+settings.offset/1000;
  if(m3)renderStage3D(t);
  var beat=G.playing?(t*G.sg.bpm/60)%1:0,bounce=Math.abs(Math.sin(beat*Math.PI))*8*dpr;
  ctx.save();ctx.globalAlpha=m3?.42:.30;var img=draw._img;if(!m3||!S3.ready){
  if(!img||img._c!==settings.char){img=new Image();img.src="art/char"+settings.char+".webp";img._c=settings.char;draw._img=img;}
- if(img.complete&&img.naturalWidth){var ih=h*(m3?.35:.42),iw=ih*img.naturalWidth/img.naturalHeight;
+ if(img.complete&&img.naturalWidth){var ih=h*(m3?.45:.42),iw=ih*img.naturalWidth/img.naturalHeight;
   ctx.drawImage(img,(w-iw)/2,h*(m3?.005:.06)-bounce,iw,ih);}}ctx.restore();
- var horizonY=h*.35,botHW=w*.5,KP=1.9,Q0=1/(1+KP),topHW=botHW*Q0;
+ var horizonY=h*.45,botHW=w*.5,KP=4.0,Q0=1/(1+KP),topHW=botHW*Q0;
  function persp(u){var uu=Math.max(0,Math.min(1.03,u)),q=1/(1+KP*(1-uu)),e=(q-Q0)/(1-Q0);
-  return{y:horizonY+(judgeY-horizonY)*e,hw:botHW*q,s:q};} // v35 near-horizontal: 1/z ground plane, horizon 35%, top width 35%, note scale .35 -> 1.0, spacing expands toward viewer
+  return{y:horizonY+(judgeY-horizonY)*e,hw:botHW*q,s:q,ns:.12+1.28*Math.max(0,e)};} // v36 eye-level horizontal: horizon 45%, top width 20%, note scale .12 -> 1.40, far spacing heavily compressed
  function laneBotX(i){var xt=w/2-topHW+topHW*2*i/12,xj=laneW12*i;
   return xj+(xj-xt)*(h-judgeY)/(judgeY-horizonY);} // lane lines extended past judgement to bottom edge
  if(m3){
@@ -500,7 +500,7 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
   // stage edge glow at horizon, under character feet
   ctx.save();ctx.shadowBlur=18*dpr;ctx.shadowColor="#ff6fb5";
   ctx.strokeStyle="rgba(255,150,205,.55)";ctx.lineWidth=2.5*dpr;ctx.beginPath();
-  ctx.ellipse(w/2,horizonY,topHW*1.08,9*dpr,0,0,6.29);ctx.stroke();ctx.restore();
+  ctx.ellipse(w/2,horizonY,topHW*1.15,6*dpr,0,0,6.29);ctx.stroke();ctx.restore();
   for(var i=0;i<12;i++){var tx0=w/2-topHW+topHW*2*i/12,tx1=w/2-topHW+topHW*2*(i+1)/12;
    ctx.fillStyle=i%2?"rgba(255,255,255,.05)":"rgba(53,224,255,.07)";
    ctx.beginPath();ctx.moveTo(tx0,horizonY);ctx.lineTo(tx1,horizonY);
@@ -508,7 +508,7 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
   for(var i=0;i<6;i++)if(G.pressed[i]>0){var pg=ctx.createLinearGradient(0,judgeY-110*dpr,0,judgeY+24*dpr);
     pg.addColorStop(0,"rgba(53,224,255,0)");pg.addColorStop(1,"rgba(53,224,255,.5)");
     ctx.fillStyle=pg;ctx.beginPath();
-    var pu=persp(.90),px0=w/2-pu.hw+pu.hw*2*i/6,px1=w/2-pu.hw+pu.hw*2*(i+1)/6;
+    var pu=persp(.92),px0=w/2-pu.hw+pu.hw*2*i/6,px1=w/2-pu.hw+pu.hw*2*(i+1)/6;
     ctx.moveTo(px0,pu.y);ctx.lineTo(px1,pu.y);ctx.lineTo(laneW*(i+1),judgeY+24*dpr);
     ctx.lineTo(laneW*i,judgeY+24*dpr);ctx.closePath();ctx.fill();}
   for(var i=0;i<=12;i++){ctx.strokeStyle=i%2?"rgba(160,230,255,.28)":"rgba(160,230,255,.6)";
@@ -516,8 +516,8 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
    ctx.moveTo(w/2-topHW+topHW*2*i/12,horizonY);ctx.lineTo(laneBotX(i),h);ctx.stroke();}
   // beat lines travelling
   if(G.playing){var bp2=(t*G.sg.bpm/60)%1;
-   for(var k=0;k<6;k++){var bu=(k+bp2)/6,pp=persp(bu);
-    ctx.strokeStyle="rgba(255,255,255,"+(.10+bu*.22)+")";ctx.lineWidth=(1+bu*2)*dpr;
+   for(var k=0;k<5;k++){var bu=(k+bp2)/5,pp=persp(bu);
+    ctx.strokeStyle="rgba(255,255,255,"+(.04+bu*.26)+")";ctx.lineWidth=(1+bu*2)*dpr;
     ctx.beginPath();ctx.moveTo(w/2-pp.hw,pp.y);ctx.lineTo(w/2+pp.hw,pp.y);ctx.stroke();}}
  }else{
   for(var i=0;i<12;i++){ctx.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(53,224,255,.05)";
@@ -558,16 +558,16 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
   var dt=n.time-t;if(dt>approach)return;if(n.type==="hold"){if(t>n.time+n.dur+.15)return;}else if(dt<-0.4)return; // hold tail stays visible until release point
   var x,y,nw,nh,tx=null,ty=null,ts=1;
   if(m3){var u=1-dt/approach,pp2=persp(u);
-   x=w/2+(n.lane-2.5)*(pp2.hw*2/6);y=pp2.y;nw=laneW*1.30*pp2.s;nh=Math.max(5*dpr,24*dpr*Math.pow(pp2.s,.75));
+   x=w/2+(n.lane-2.5)*(pp2.hw*2/6);y=pp2.y;nw=laneW*pp2.ns;nh=Math.max(4*dpr,26*dpr*Math.pow(pp2.ns/1.4,.7));
    if(n.type==="hold"){var tu=1-(n.time+n.dur-t)/approach,tp=persp(tu);
-    tx=w/2+(n.lane+(n.slide||0)-2.5)*(tp.hw*2/6);ty=tp.y;ts=tp.s;}}
+    tx=w/2+(n.lane+(n.slide||0)-2.5)*(tp.hw*2/6);ty=tp.y;ts=tp.ns;}}
   else{x=laneW*(n.lane+.5);y=judgeY-(dt/approach)*(judgeY-h*.08);nw=laneW*1.30;nh=34*dpr;
    if(n.type==="hold"){ty=judgeY-((n.time+n.dur-t)/approach)*(judgeY-h*.08);
     tx=laneW*(n.lane+(n.slide||0)+.5);ts=1;}}
   if(n.type==="hold"&&tx!==null){
    var remain=n.time+n.dur-t,prog=Math.max(0,Math.min(1,(t-n.time)/(n.dur||1)));
    var hw2=nw*.38,tw2=nw*.38*(m3?ts/Math.max(.12,(nh/(36*dpr))):1);
-   if(m3)tw2=laneW*1.30*ts*.38;
+   if(m3)tw2=laneW*ts*.38;
    // thick bright tail
    var tg=ctx.createLinearGradient(0,ty,0,y);
    tg.addColorStop(0,"rgba(61,255,176,.55)");tg.addColorStop(1,"rgba(61,255,176,.95)");
@@ -591,7 +591,7 @@ function draw(){var w=cv.width,h=cv.height;if(!w)return;var dpr=devicePixelRatio
    for(var bt=Math.ceil(n.time/beatSec)*beatSec;bt<n.time+n.dur;bt+=beatSec){
     var bf=(bt-t)/(n.dur||1);if(bf<0||bf>1.2)continue;
     var bx,by,bw;
-    if(m3){var bp=persp(1-(bt-t)/approach);bx=w/2+(n.lane+(n.slide||0)*Math.max(0,Math.min(1,(bt-n.time)/(n.dur||1)))-2.5)*(bp.hw*2/6);by=bp.y;bw=laneW*1.30*bp.s*.44;}
+    if(m3){var bp=persp(1-(bt-t)/approach);bx=w/2+(n.lane+(n.slide||0)*Math.max(0,Math.min(1,(bt-n.time)/(n.dur||1)))-2.5)*(bp.hw*2/6);by=bp.y;bw=laneW*bp.ns*.44;}
     else{bx=x+(tx-x)*((bt-n.time)/(n.dur||1));by=judgeY-((bt-t)/approach)*(judgeY-h*.08);bw=nw*.44;}
     ctx.save();ctx.strokeStyle="rgba(255,255,255,.95)";ctx.lineWidth=3.5*dpr;
     ctx.beginPath();ctx.moveTo(bx-bw,by);ctx.lineTo(bx+bw,by);ctx.stroke();ctx.restore();}
@@ -694,7 +694,7 @@ function buildStage3D(){
  var scene=new THREE.Scene();scene.background=new THREE.Color(0x0d0526);
  scene.fog=new THREE.Fog(0x160838,10,20);
  var camera=new THREE.PerspectiveCamera(36,r.width/r.height,.1,100);
- camera.position.set(0,.62,8.8);camera.lookAt(0,-.18,0); // v35 low near-horizontal camera: head ~2%, feet ~35%
+ camera.position.set(0,1.55,9.4);camera.lookAt(0,1.28,0); // v36 eye-level camera, slight downward tilt: head ~top, feet ~45%
  scene.add(new THREE.HemisphereLight(0xffffff,0x664488,1.05));
  var key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(2.5,4,4);key.castShadow=true;scene.add(key);
  var rim=new THREE.DirectionalLight(0xff8fc7,1.5);rim.position.set(-3,2.5,-3);scene.add(rim);
@@ -712,7 +712,7 @@ function buildStage3D(){
   pts.push(Math.cos(a)*rr,-.6+Math.random()*3.6,Math.sin(a)*rr-1.8);}
  var dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.Float32BufferAttribute(pts,3));
  scene.add(new THREE.Points(dg,new THREE.PointsMaterial({color:0xffb7dd,size:.05,transparent:true,opacity:.8})));
- // stage floor at character feet (horizon ~35% screen height, near-horizontal v35)
+ // stage floor at character feet (horizon ~45% screen height, eye-level v36)
  var stage=new THREE.Mesh(new THREE.CylinderGeometry(.72,.86,.12,48),
   new THREE.MeshStandardMaterial({color:0x20103f,roughness:.35,metalness:.25}));
  stage.position.y=.60;stage.receiveShadow=true;scene.add(stage);
