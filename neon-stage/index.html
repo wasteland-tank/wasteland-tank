@@ -161,7 +161,7 @@ table{margin:12px auto;border-collapse:collapse;font-size:18px}td{padding:4px 18
    <button class="sideBtn sb-set" onclick="show('settings')">⚙ 設定</button>
   </div>
  </div>
- <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v40 打橫全螢幕版</span></div>
+ <div class="banner" onclick="show('liveMenu')"><span>🎤 15首原創日文歌・10位角色・3D舞台演出中！</span><span class="ver">版本 v41 女聲分別＋倒數同步版</span></div>
 </section>
 <section class="screen" id="liveMenu">
  <img class="bgimg" src="art/bg-stage.webp" alt=""><div class="shade"></div>
@@ -400,10 +400,19 @@ function startGame(songIdx,lv){stopPreview();sel.song=songIdx;sel.lv=lv;
  $("judge").textContent="";$("fastslow").textContent="";$("combo").innerHTML="";$("pauseBtn").textContent="⏸";
  $("cutin").src="art/char"+settings.char+".webp";
  var v=CHARS[settings.char].voice;
- if(v&&settings.voice){var va=new Audio("voices/count-"+v+".mp3");va.volume=settings.sfx/100;va.play().catch(function(){});}
- ["3","2","1","START!"].forEach(function(c,i){setTimeout(function(){if(G&&!G.ended)$("count").textContent=c;},i*800);});
- setTimeout(function(){if(!G||G.ended)return;$("count").textContent="";G.playing=true;
-  audio.play().catch(function(){});G.t0=performance.now();showCutin();},3400);
+ // v41: countdown visuals driven by measured voice onsets on the audio clock; music starts on START onset
+ var ONSETS={"xiaoni": [0.02, 0.82, 1.62, 2.5], "luoer": [0.01, 0.81, 1.61, 2.41], "qingyin": [0.01, 0.815, 1.61, 2.41], "xingcheng": [0.01, 0.815, 1.61, 2.41], "sakurano": [0.01, 0.81, 1.61, 2.41], "mila": [0.01, 0.81, 1.615, 2.41], "natsumi": [0.01, 0.81, 1.61, 2.475], "yuening": [0.01, 0.81, 1.61, 2.41], "yaoyin": [0.01, 0.81, 1.61, 2.41], "xinyin": [0.01, 0.81, 1.61, 2.41]};
+ var onsets=ONSETS[v]||[0.01,0.81,1.61,2.41],labels=["3","2","1","START!"],shown=-1,started=false;
+ var va=null;if(v&&settings.voice){va=new Audio("voices/count-"+v+".mp3");va.volume=settings.sfx/100;va.preload="auto";}
+ var tStart=performance.now();
+ if(va)va.play().catch(function(){va=null;});
+ (function tick(){if(!G||G.ended)return;
+  var t=(va&&!va.paused&&va.currentTime>0)?va.currentTime:(performance.now()-tStart)/1000;
+  for(var i=0;i<4;i++)if(t>=onsets[i]&&shown<i){shown=i;$("count").textContent=labels[i];}
+  if(!started&&t>=onsets[3]){started=true;G.playing=true;audio.play().catch(function(){});
+   G.t0=performance.now()-(t-onsets[3])*1000;showCutin();
+   setTimeout(function(){if(G&&!G.ended&&$("count").textContent==="START!")$("count").textContent="";},700);return;}
+  requestAnimationFrame(tick);})();
  cancelAnimationFrame(raf);loop();}
 function showCutin(){var el=$("cutin");el.classList.add("show");
  setTimeout(function(){el.classList.remove("show");},1800);}
